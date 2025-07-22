@@ -20,6 +20,17 @@ interface ConversionSettings {
   transparentColor: string;
   autoOrient: boolean;
   stripMetadata: boolean;
+  outputFormat: 'png-8' | 'png-24' | 'png-32';
+  dpi: number;
+  colorSpace: 'srgb' | 'rgb' | 'keep';
+  backgroundColor: string;
+  replaceBackground: boolean;
+  rotation: 0 | 90 | 180 | 270;
+  cropEnabled: boolean;
+  cropX: number;
+  cropY: number;
+  cropWidth: number;
+  cropHeight: number;
 }
 
 interface UploadedFile {
@@ -43,6 +54,17 @@ const ImageConverter: React.FC = () => {
     transparentColor: '#ffffff',
     autoOrient: true,
     stripMetadata: true,
+    outputFormat: 'png-24',
+    dpi: 72,
+    colorSpace: 'srgb',
+    backgroundColor: '#ffffff',
+    replaceBackground: false,
+    rotation: 0,
+    cropEnabled: false,
+    cropX: 0,
+    cropY: 0,
+    cropWidth: 100,
+    cropHeight: 100,
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -126,14 +148,39 @@ const ImageConverter: React.FC = () => {
         canvas.width = width;
         canvas.height = height;
 
+        // Handle rotation
+        if (settings.rotation !== 0) {
+          const centerX = width / 2;
+          const centerY = height / 2;
+          ctx.translate(centerX, centerY);
+          ctx.rotate((settings.rotation * Math.PI) / 180);
+          ctx.translate(-centerX, -centerY);
+        }
+
         // Handle auto-orient (simplified - in real app would parse EXIF)
         if (settings.autoOrient) {
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
         }
 
+        // Handle background replacement
+        if (settings.replaceBackground) {
+          ctx.fillStyle = settings.backgroundColor;
+          ctx.fillRect(0, 0, width, height);
+        }
+
         // Draw image
-        ctx.drawImage(img, 0, 0, width, height);
+        let sourceX = 0, sourceY = 0, sourceWidth = img.width, sourceHeight = img.height;
+        
+        // Handle cropping
+        if (settings.cropEnabled) {
+          sourceX = (settings.cropX / 100) * img.width;
+          sourceY = (settings.cropY / 100) * img.height;
+          sourceWidth = (settings.cropWidth / 100) * img.width;
+          sourceHeight = (settings.cropHeight / 100) * img.height;
+        }
+        
+        ctx.drawImage(img, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
 
         // Handle transparency
         if (settings.makeTransparent) {
@@ -415,7 +462,7 @@ const ImageConverter: React.FC = () => {
                       </p>
                     </div>
 
-                    {/* Strip Metadata */}
+                     {/* Strip Metadata */}
                     <div className="flex items-center space-x-2">
                       <Switch
                         checked={settings.stripMetadata}
@@ -425,6 +472,166 @@ const ImageConverter: React.FC = () => {
                       <p className="text-xs text-muted-foreground">
                         Strip the image of any profiles, EXIF, and comments to reduce size
                       </p>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+
+                <AccordionItem value="output-format">
+                  <AccordionTrigger>Output Format & Quality</AccordionTrigger>
+                  <AccordionContent className="space-y-6">
+                    {/* PNG Format */}
+                    <div className="space-y-3">
+                      <Label className="text-sm font-medium">PNG Format</Label>
+                      <Select 
+                        value={settings.outputFormat} 
+                        onValueChange={(value: any) => setSettings(prev => ({ ...prev, outputFormat: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="png-8">PNG-8 (256 colors, smaller file)</SelectItem>
+                          <SelectItem value="png-24">PNG-24 (16M colors, recommended)</SelectItem>
+                          <SelectItem value="png-32">PNG-32 (16M colors + transparency)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* DPI Setting */}
+                    <div className="space-y-3">
+                      <Label className="text-sm font-medium">DPI/Resolution: {settings.dpi}</Label>
+                      <Slider
+                        value={[settings.dpi]}
+                        onValueChange={([value]) => setSettings(prev => ({ ...prev, dpi: value }))}
+                        max={600}
+                        min={72}
+                        step={1}
+                        className="w-full"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Higher DPI for print quality (300+ recommended for printing)
+                      </p>
+                    </div>
+
+                    {/* Color Space */}
+                    <div className="space-y-3">
+                      <Label className="text-sm font-medium">Color Space</Label>
+                      <Select 
+                        value={settings.colorSpace} 
+                        onValueChange={(value: any) => setSettings(prev => ({ ...prev, colorSpace: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="keep">Keep original</SelectItem>
+                          <SelectItem value="srgb">sRGB (standard)</SelectItem>
+                          <SelectItem value="rgb">RGB</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+
+                <AccordionItem value="transform">
+                  <AccordionTrigger>Transform & Effects</AccordionTrigger>
+                  <AccordionContent className="space-y-6">
+                    {/* Background Replacement */}
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          checked={settings.replaceBackground}
+                          onCheckedChange={(checked) => setSettings(prev => ({ ...prev, replaceBackground: checked }))}
+                        />
+                        <Label className="text-sm font-medium">Replace Background Color</Label>
+                      </div>
+                      {settings.replaceBackground && (
+                        <div className="flex items-center space-x-2">
+                          <Input
+                            type="color"
+                            value={settings.backgroundColor}
+                            onChange={(e) => setSettings(prev => ({ ...prev, backgroundColor: e.target.value }))}
+                            className="w-16 h-10"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Replace the entire background with this color
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Rotation */}
+                    <div className="space-y-3">
+                      <Label className="text-sm font-medium">Rotation</Label>
+                      <Select 
+                        value={settings.rotation.toString()} 
+                        onValueChange={(value) => setSettings(prev => ({ ...prev, rotation: Number(value) as 0 | 90 | 180 | 270 }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0">No rotation</SelectItem>
+                          <SelectItem value="90">90° clockwise</SelectItem>
+                          <SelectItem value="180">180° (flip)</SelectItem>
+                          <SelectItem value="270">270° clockwise</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Crop */}
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          checked={settings.cropEnabled}
+                          onCheckedChange={(checked) => setSettings(prev => ({ ...prev, cropEnabled: checked }))}
+                        />
+                        <Label className="text-sm font-medium">Enable Crop</Label>
+                      </div>
+                      {settings.cropEnabled && (
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label className="text-xs">X Position (%)</Label>
+                            <Input
+                              type="number"
+                              value={settings.cropX}
+                              onChange={(e) => setSettings(prev => ({ ...prev, cropX: Number(e.target.value) }))}
+                              min="0"
+                              max="100"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Y Position (%)</Label>
+                            <Input
+                              type="number"
+                              value={settings.cropY}
+                              onChange={(e) => setSettings(prev => ({ ...prev, cropY: Number(e.target.value) }))}
+                              min="0"
+                              max="100"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Width (%)</Label>
+                            <Input
+                              type="number"
+                              value={settings.cropWidth}
+                              onChange={(e) => setSettings(prev => ({ ...prev, cropWidth: Number(e.target.value) }))}
+                              min="1"
+                              max="100"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Height (%)</Label>
+                            <Input
+                              type="number"
+                              value={settings.cropHeight}
+                              onChange={(e) => setSettings(prev => ({ ...prev, cropHeight: Number(e.target.value) }))}
+                              min="1"
+                              max="100"
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </AccordionContent>
                 </AccordionItem>
