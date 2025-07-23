@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronDown } from "lucide-react";
-import { navigationData } from "@/data/navLinks";
+import { ChevronDown, Video, Image, FileText, Zap, Folder } from "lucide-react";
+import { navigationData, convertSections } from "@/data/navLinks";
 import { cn } from "@/lib/utils";
 
 interface MegaMenuProps {
@@ -17,6 +17,17 @@ export const MegaMenu = ({ className }: MegaMenuProps) => {
 
   const handleMouseLeave = () => {
     setActiveMenu(null);
+  };
+
+  const getIcon = (iconName: string) => {
+    switch (iconName) {
+      case "Video": return Video;
+      case "Image": return Image;
+      case "FileText": return FileText;
+      case "Zap": return Zap;
+      case "Folder": return Folder;
+      default: return FileText;
+    }
   };
 
   return (
@@ -39,35 +50,45 @@ export const MegaMenu = ({ className }: MegaMenuProps) => {
             <ChevronDown className="ml-1 h-4 w-4" />
           </Button>
 
-          {/* Mega Menu Dropdown */}
-          {activeMenu === category.title && (
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-screen max-w-4xl bg-background border border-border shadow-lg rounded-none mt-0 px-8 py-6 z-50">
-              <div className={cn(
-                "grid gap-8",
-                category.sections.length <= 2 ? "grid-cols-2" :
-                category.sections.length === 3 ? "grid-cols-3" :
-                category.sections.length === 4 ? "grid-cols-4" : "grid-cols-5"
-              )}>
-                {category.sections.map((section) => (
-                  <div key={section.title} className="space-y-3">
-                    <h3 className="font-semibold text-foreground text-sm uppercase tracking-wide border-b border-border pb-2">
-                      {section.title}
-                    </h3>
-                    <ul className="space-y-2">
-                      {section.items.map((item) => (
-                        <li key={item.href}>
-                          <a
-                            href={item.href}
-                            className="block text-sm text-muted-foreground hover:text-primary transition-colors py-1 hover:bg-muted/50 px-2 rounded"
-                          >
-                            {item.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+          {/* Convert Mega Menu Dropdown */}
+          {activeMenu === category.title && category.title === "Convert" && (
+            <div className="fixed top-full left-0 w-full bg-white border-t border-gray-200 shadow-lg z-50" style={{ marginTop: '0px' }}>
+              <div className="container mx-auto px-8 py-8">
+                <div className="grid grid-cols-5 gap-8">
+                  {convertSections.map((section) => {
+                    const IconComponent = getIcon(section.icon);
+                    return (
+                      <div key={section.title} className="space-y-4">
+                        <div className="flex items-center space-x-2 pb-2">
+                          <IconComponent className="h-5 w-5 text-gray-600" />
+                          <h3 className="font-semibold text-gray-900 text-sm">
+                            {section.title}
+                          </h3>
+                        </div>
+                        <ul className="space-y-2">
+                          {section.items.map((item) => (
+                            <li key={item.href}>
+                              <a
+                                href={item.href}
+                                className="block text-sm text-gray-600 hover:text-blue-600 transition-colors py-1"
+                              >
+                                {item.title}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
+            </div>
+          )}
+
+          {/* Other dropdowns placeholder */}
+          {activeMenu === category.title && category.title !== "Convert" && (
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-64 bg-white border border-gray-200 shadow-lg rounded-lg mt-1 p-4 z-50">
+              <p className="text-sm text-gray-600">Coming soon...</p>
             </div>
           )}
         </div>
