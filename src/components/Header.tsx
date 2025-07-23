@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ChevronDown, Search, User } from "lucide-react";
+import { MegaMenu } from "./MegaMenu";
 
 export const Header = () => {
   return (
@@ -16,102 +17,7 @@ export const Header = () => {
           </div>
 
           {/* Navigation */}
-          <nav className="hidden lg:flex items-center space-x-1">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center text-foreground hover:text-primary">
-                  Convert <ChevronDown className="ml-1 h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 bg-background border shadow-elegant">
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/video-converter" className="w-full">Video Converter</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/audio-converter" className="w-full">Audio Converter</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/image-converter" className="w-full">Image Converter</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/document-converter" className="w-full">Document Converter</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/archive-converter" className="w-full">Archive Converter</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/unit-converter" className="w-full">Unit Converter</a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center text-foreground hover:text-primary">
-                  Compress <ChevronDown className="ml-1 h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-48 bg-background border shadow-elegant">
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/compress-pdf" className="w-full">Compress PDF</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/compress-image" className="w-full">Compress Image</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/compress-video" className="w-full">Compress Video</a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center text-foreground hover:text-primary">
-                  Tools <ChevronDown className="ml-1 h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-48 bg-background border shadow-elegant">
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/collage-maker" className="w-full">Collage Maker</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/image-resizer" className="w-full">Image Resizer</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/crop-image" className="w-full">Crop Image</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/color-picker" className="w-full">Color Picker</a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center text-foreground hover:text-primary">
-                  API <ChevronDown className="ml-1 h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-52 bg-background border shadow-elegant">
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/api/docs" className="w-full">API Documentation</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/api/keys" className="w-full">API Keys</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/api/pricing" className="w-full">API Pricing</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/api/status" className="w-full">API Status</a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Button variant="ghost" className="text-foreground hover:text-primary">
-              <a href="/pricing">Pricing</a>
-            </Button>
-          </nav>
+          <MegaMenu />
 
           {/* Right side */}
           <div className="flex items-center space-x-2">
