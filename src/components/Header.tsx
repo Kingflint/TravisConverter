@@ -9,52 +9,28 @@ export const Header = () => {
       <div className="container px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center">
-              <span className="text-white font-bold text-sm">F</span>
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+              <span className="text-primary-foreground font-bold text-sm">F</span>
             </div>
-            <span className="font-bold text-xl text-primary">FreeConvert</span>
+            <span className="font-bold text-xl text-foreground">FreeConvert</span>
           </div>
 
           {/* Navigation */}
           <MegaMenu />
 
           {/* Right side */}
-          <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm" className="hidden md:flex">
+          <div className="flex items-center space-x-3">
+            <Button variant="ghost" size="sm" className="hidden md:flex p-2">
               <Search className="h-4 w-4" />
             </Button>
             
-            {/* Account Dropdown for logged out users */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="flex items-center space-x-1">
-                  <User className="h-4 w-4" />
-                  <span className="hidden md:inline">My Account</span>
-                  <ChevronDown className="h-3 w-3" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-background border shadow-elegant">
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/auth/login" className="w-full">Log In</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/pricing" className="w-full">Sign Up</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/account/billing-plan" className="w-full">Billing Plan</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/account/tasks" className="w-full">Tasks</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted">
-                  <a href="/account/api-keys" className="w-full">API Keys</a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button variant="ghost" size="sm" className="text-foreground hover:text-primary">
+              Log In
+            </Button>
 
-            <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground">
-              <a href="/pricing">Sign Up</a>
+            <Button size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground px-6">
+              Sign Up
             </Button>
           </div>
         </div>

@@ -1,7 +1,7 @@
-import ImageConverter from "@/components/ImageConverter";
+import Homepage from "@/components/Homepage";
 
 const Index = () => {
-  return <ImageConverter />;
+  return <Homepage />;
 };
 
 export default Index;

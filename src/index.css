@@ -17,9 +17,9 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 231 90% 65%;
+    --primary: 248 84% 65%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 231 90% 60%;
+    --primary-hover: 248 84% 60%;
 
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -35,17 +35,17 @@ All colors MUST be HSL.
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 231 90% 65%;
+    --ring: 248 84% 65%;
 
-    --upload-zone: 231 15% 97%;
-    --upload-border: 231 30% 85%;
-    --upload-active: 231 90% 95%;
+    --upload-zone: 248 15% 97%;
+    --upload-border: 248 30% 85%;
+    --upload-active: 248 84% 95%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(231 90% 65%), hsl(248 85% 70%));
-    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%), hsl(231 15% 98%));
+    --gradient-primary: linear-gradient(135deg, hsl(248 84% 65%), hsl(261 80% 70%));
+    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%), hsl(248 15% 98%));
 
-    --shadow-elegant: 0 10px 30px -10px hsl(231 90% 65% / 0.3);
-    --shadow-soft: 0 4px 20px -2px hsl(231 30% 85% / 0.4);
+    --shadow-elegant: 0 10px 30px -10px hsl(248 84% 65% / 0.3);
+    --shadow-soft: 0 4px 20px -2px hsl(248 30% 85% / 0.4);
 
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
