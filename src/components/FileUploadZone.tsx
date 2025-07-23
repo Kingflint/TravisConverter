@@ -1,15 +1,9 @@
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
-import { Upload, Cloud, HardDrive, Link, ChevronDown, Folder } from "lucide-react";
+import { Upload, Cloud, HardDrive, Link } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 interface FileUploadZoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -28,14 +22,13 @@ export const FileUploadZone = ({
     onFilesSelected(acceptedFiles);
   }, [onFilesSelected]);
 
-  const { getRootProps, getInputProps, open } = useDropzone({
+  const { getRootProps, getInputProps } = useDropzone({
     onDrop,
     maxSize: maxFileSize,
     onDragEnter: () => setIsDragActive(true),
     onDragLeave: () => setIsDragActive(false),
     onDropAccepted: () => setIsDragActive(false),
     onDropRejected: () => setIsDragActive(false),
-    noClick: true,
   });
 
   return (
@@ -48,44 +41,32 @@ export const FileUploadZone = ({
         <CardContent className="p-8">
           <div className="text-center space-y-6">
             {/* Upload Options */}
-            <div className="flex justify-center mb-6">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    className="bg-primary text-primary-foreground hover:bg-primary-hover min-w-[140px]"
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Choose Files
-                    <ChevronDown className="w-4 h-4 ml-2" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 bg-background border border-border shadow-lg" align="center">
-                  <DropdownMenuItem 
-                    className="cursor-pointer hover:bg-accent"
-                    onSelect={() => open()}
-                  >
-                    <Folder className="w-4 h-4 mr-2" />
-                    From Device
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer hover:bg-accent">
-                    <Cloud className="w-4 h-4 mr-2" />
-                    From Dropbox
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer hover:bg-accent">
-                    <HardDrive className="w-4 h-4 mr-2" />
-                    From Google Drive
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer hover:bg-accent">
-                    <HardDrive className="w-4 h-4 mr-2" />
-                    From OneDrive
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer hover:bg-accent">
-                    <Link className="w-4 h-4 mr-2" />
-                    From Url
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            <div className="flex flex-wrap justify-center gap-3 mb-6">
+              <Button 
+                variant="outline" 
+                className="bg-primary text-primary-foreground hover:bg-primary-hover"
+                {...getRootProps()}
+              >
+                <input {...getInputProps()} />
+                <Upload className="w-4 h-4 mr-2" />
+                Choose Files
+              </Button>
+              <Button variant="outline">
+                <Cloud className="w-4 h-4 mr-2" />
+                From Dropbox
+              </Button>
+              <Button variant="outline">
+                <HardDrive className="w-4 h-4 mr-2" />
+                From Google Drive
+              </Button>
+              <Button variant="outline">
+                <HardDrive className="w-4 h-4 mr-2" />
+                From OneDrive
+              </Button>
+              <Button variant="outline">
+                <Link className="w-4 h-4 mr-2" />
+                From URL
+              </Button>
             </div>
 
             {/* Drop Zone */}
