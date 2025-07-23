@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/use-toast";
 import { Upload, Download, FileImage, Check, Shield, Zap } from "lucide-react";
+import { SEOHead } from "@/components/SEOHead";
+import { trackConversion, trackPerformance } from "@/utils/analytics";
 
 interface ConvertedFile {
   id: string;
@@ -32,7 +34,11 @@ const PngToJpg = () => {
   };
 
   const startConversion = async () => {
+    const startTime = Date.now();
     const pendingFiles = files.filter(f => f.status === 'pending');
+    
+    // Track conversion start
+    trackConversion('PNG', 'PNG to JPG');
     
     for (const file of pendingFiles) {
       setFiles(prev => prev.map(f => 
@@ -63,6 +69,10 @@ const PngToJpg = () => {
         description: `${file.originalFile.name} converted to JPG successfully.`,
       });
     }
+    
+    // Track performance
+    const duration = Date.now() - startTime;
+    trackPerformance('png_to_jpg_batch_conversion', duration);
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -78,6 +88,11 @@ const PngToJpg = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead 
+        title="PNG to JPG Converter - Free Online Tool"
+        description="Convert PNG images to JPG format online for free. Fast, secure, and high-quality image conversion with no downloads required."
+        keywords="PNG to JPG, image converter, online converter, free converter"
+      />
       <Header />
       
       <main className="container mx-auto px-4 py-8">
