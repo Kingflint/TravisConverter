@@ -41,7 +41,7 @@ export const MegaMenu = ({ className }: MegaMenuProps) => {
 
           {/* Mega Menu Dropdown */}
           {activeMenu === category.title && (
-            <div className="absolute top-full left-0 w-screen max-w-6xl bg-background border border-border shadow-elegant rounded-lg mt-1 p-6 z-50">
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-screen max-w-4xl bg-background border border-border shadow-lg rounded-none mt-0 px-8 py-6 z-50">
               <div className={cn(
                 "grid gap-8",
                 category.sections.length <= 2 ? "grid-cols-2" :
