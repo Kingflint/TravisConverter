@@ -4,6 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
+import VideoConverter from "./pages/VideoConverter";
+import AudioConverter from "./pages/AudioConverter";
+import DocumentConverter from "./pages/DocumentConverter";
+import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -16,7 +20,11 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="/video-converter" element={<VideoConverter />} />
+          <Route path="/audio-converter" element={<AudioConverter />} />
+          <Route path="/image-converter" element={<Index />} />
+          <Route path="/document-converter" element={<DocumentConverter />} />
+          <Route path="/pricing" element={<Pricing />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

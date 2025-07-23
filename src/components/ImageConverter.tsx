@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Header } from "./Header";
+import { Breadcrumb } from "./Breadcrumb";
 import { FileUploadZone } from "./FileUploadZone";
 import { AdvancedSettings } from "./AdvancedSettings";
+import { HowToSection } from "./HowToSection";
+import { MobileAppSection } from "./MobileAppSection";
 import { FeatureSection } from "./FeatureSection";
 import { ConverterCategories } from "./ConverterCategories";
 import { Footer } from "./Footer";
@@ -153,17 +156,58 @@ const ImageConverter = () => {
       <Header />
       
       <main>
+        <div className="container px-4">
+          <Breadcrumb items={[{ label: "Image Converter" }]} />
+        </div>
+        
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
             <div className="text-center mb-12">
-              <h1 className="text-4xl md:text-5xl font-bold mb-6">File Converter</h1>
+              <h1 className="text-4xl md:text-5xl font-bold mb-6">Image Converter</h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                Easily convert files from one format to another, online.
+                Convert images online, for free.
               </p>
             </div>
 
-            <FileUploadZone onFilesSelected={handleFilesSelected} />
+            <FileUploadZone 
+              onFilesSelected={handleFilesSelected}
+              acceptedFileTypes="image/*"
+              maxFileSize={1024 * 1024 * 1024} // 1GB
+            />
             <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+          </div>
+        </section>
+
+        <div className="container px-4 py-8">
+          <MobileAppSection />
+        </div>
+
+        <HowToSection type="image" />
+        
+        <section className="py-16">
+          <div className="container px-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="text-center">
+                <h3 className="text-xl font-semibold mb-4">Convert Any Image</h3>
+                <p className="text-muted-foreground">
+                  Convert more than 800 image formats to JPG, PNG, SVG, GIF, WebP, and more.
+                </p>
+              </div>
+              
+              <div className="text-center">
+                <h3 className="text-xl font-semibold mb-4">Best Quality</h3>
+                <p className="text-muted-foreground">
+                  We use both open source and proprietary software to make sure our conversions are of the highest quality.
+                </p>
+              </div>
+              
+              <div className="text-center">
+                <h3 className="text-xl font-semibold mb-4">Free & Secure</h3>
+                <p className="text-muted-foreground">
+                  Our Image converter is free and works on any web browser. We guarantee file security and privacy. Files are protected with 256-bit SSL encryption and automatically delete after a few hours.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
