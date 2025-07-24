@@ -45,30 +45,32 @@ export const MegaMenu = ({ className }: MegaMenuProps) => {
           </Button>
           
           {openDropdown === category.title && (
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-1 w-screen max-w-6xl bg-background border border-border rounded-lg shadow-lg z-50 p-8">
-              <div className="grid grid-cols-5 gap-8">
-                {category.sections.map((section) => (
-                  <div key={section.title} className="space-y-4">
-                    <div className="flex items-center">
-                      {getSectionIcon(section.title)}
-                      <h3 className="font-semibold text-foreground text-sm">
-                        {section.title}
-                      </h3>
+            <div className="fixed left-0 top-[73px] w-full bg-background border-b border-border shadow-lg z-50">
+              <div className="max-w-7xl mx-auto px-6 py-8">
+                <div className="grid grid-cols-5 gap-8">
+                  {category.sections.map((section) => (
+                    <div key={section.title} className="space-y-3">
+                      <div className="flex items-center">
+                        {getSectionIcon(section.title)}
+                        <h3 className="font-semibold text-foreground text-sm">
+                          {section.title}
+                        </h3>
+                      </div>
+                      <ul className="space-y-1">
+                        {section.items.map((item) => (
+                          <li key={item.href}>
+                            <a
+                              href={item.href}
+                              className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1 px-2 rounded hover:bg-muted/30"
+                            >
+                              {item.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <ul className="space-y-2">
-                      {section.items.map((item) => (
-                        <li key={item.href}>
-                          <a
-                            href={item.href}
-                            className="block text-sm text-muted-foreground hover:text-primary transition-colors py-1 hover:bg-muted/50 px-2 rounded"
-                          >
-                            {item.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           )}
