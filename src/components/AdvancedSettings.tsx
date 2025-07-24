@@ -21,6 +21,23 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
     onSettingsChange({ ...settings, [key]: value });
   };
 
+  const validateNumericInput = (value: string, min: number = 0, max: number = 10000): string => {
+    if (value === '') return '';
+    const numValue = parseInt(value);
+    if (isNaN(numValue)) return '';
+    if (numValue < min) return min.toString();
+    if (numValue > max) return max.toString();
+    return numValue.toString();
+  };
+
+  const sanitizeColorInput = (value: string): string => {
+    // Ensure hex color format
+    if (value.startsWith('#') && /^#[0-9A-Fa-f]{6}$/.test(value)) {
+      return value;
+    }
+    return '#ffffff';
+  };
+
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full max-w-4xl mx-auto mt-6">
       <CollapsibleTrigger asChild>
@@ -102,8 +119,10 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                       id="width"
                       type="number"
                       value={settings.width || ""}
-                      onChange={(e) => updateSetting('width', e.target.value)}
+                      onChange={(e) => updateSetting('width', validateNumericInput(e.target.value, 1, 9999))}
                       placeholder="Auto"
+                      min="1"
+                      max="9999"
                     />
                   </div>
 
@@ -113,8 +132,10 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                       id="height"
                       type="number"
                       value={settings.height || ""}
-                      onChange={(e) => updateSetting('height', e.target.value)}
+                      onChange={(e) => updateSetting('height', validateNumericInput(e.target.value, 1, 9999))}
                       placeholder="Auto"
+                      min="1"
+                      max="9999"
                     />
                   </div>
                 </div>
@@ -173,8 +194,10 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                   id="dpi"
                   type="number"
                   value={settings.dpi || ""}
-                  onChange={(e) => updateSetting('dpi', e.target.value)}
+                  onChange={(e) => updateSetting('dpi', validateNumericInput(e.target.value, 72, 600))}
                   placeholder="72"
+                  min="72"
+                  max="600"
                 />
               </div>
 
@@ -219,9 +242,10 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                     <Input
                       type="text"
                       value={settings.backgroundColor || "#ffffff"}
-                      onChange={(e) => updateSetting('backgroundColor', e.target.value)}
+                      onChange={(e) => updateSetting('backgroundColor', sanitizeColorInput(e.target.value))}
                       placeholder="#ffffff"
                       className="flex-1"
+                      pattern="^#[0-9A-Fa-f]{6}$"
                     />
                   </div>
                 </div>
@@ -292,8 +316,9 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                     id="crop-x"
                     type="number"
                     value={settings.cropX || ""}
-                    onChange={(e) => updateSetting('cropX', e.target.value)}
+                    onChange={(e) => updateSetting('cropX', validateNumericInput(e.target.value, 0, 9999))}
                     placeholder="0"
+                    min="0"
                   />
                 </div>
                 <div className="space-y-2">
@@ -302,8 +327,9 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                     id="crop-y"
                     type="number"
                     value={settings.cropY || ""}
-                    onChange={(e) => updateSetting('cropY', e.target.value)}
+                    onChange={(e) => updateSetting('cropY', validateNumericInput(e.target.value, 0, 9999))}
                     placeholder="0"
+                    min="0"
                   />
                 </div>
                 <div className="space-y-2">
@@ -312,8 +338,9 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                     id="crop-width"
                     type="number"
                     value={settings.cropWidth || ""}
-                    onChange={(e) => updateSetting('cropWidth', e.target.value)}
+                    onChange={(e) => updateSetting('cropWidth', validateNumericInput(e.target.value, 1, 9999))}
                     placeholder="Auto"
+                    min="1"
                   />
                 </div>
                 <div className="space-y-2">
@@ -322,8 +349,9 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
                     id="crop-height"
                     type="number"
                     value={settings.cropHeight || ""}
-                    onChange={(e) => updateSetting('cropHeight', e.target.value)}
+                    onChange={(e) => updateSetting('cropHeight', validateNumericInput(e.target.value, 1, 9999))}
                     placeholder="Auto"
+                    min="1"
                   />
                 </div>
               </div>
