@@ -39,30 +39,32 @@ export const MegaMenu = ({ className }: MegaMenuProps) => {
               <ChevronDown className="ml-1 h-4 w-4" />
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-7xl w-full p-8">
-            <div className="grid grid-cols-5 gap-8">
-              {category.sections.map((section) => (
-                <div key={section.title} className="space-y-3">
-                  <div className="flex items-center">
-                    {getSectionIcon(section.title)}
-                    <h3 className="font-semibold text-foreground text-sm">
-                      {section.title}
-                    </h3>
+          <DialogContent className="fixed top-[73px] left-0 right-0 max-w-none w-full p-8 rounded-none border-0 border-b shadow-lg translate-x-0 translate-y-0">
+            <div className="max-w-7xl mx-auto">
+              <div className="grid grid-cols-5 gap-8">
+                {category.sections.map((section) => (
+                  <div key={section.title} className="space-y-3">
+                    <div className="flex items-center">
+                      {getSectionIcon(section.title)}
+                      <h3 className="font-semibold text-foreground text-sm">
+                        {section.title}
+                      </h3>
+                    </div>
+                    <ul className="space-y-1">
+                      {section.items.map((item) => (
+                        <li key={item.href}>
+                          <a
+                            href={item.href}
+                            className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1 px-2 rounded hover:bg-muted/30"
+                          >
+                            {item.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <ul className="space-y-1">
-                    {section.items.map((item) => (
-                      <li key={item.href}>
-                        <a
-                          href={item.href}
-                          className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1 px-2 rounded hover:bg-muted/30"
-                        >
-                          {item.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </DialogContent>
         </Dialog>
