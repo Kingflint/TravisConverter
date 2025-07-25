@@ -17,34 +17,7 @@ export const FileUploadZone = ({
 }: FileUploadZoneProps) => {
   const [isDragActive, setIsDragActive] = useState(false);
 
-  const logSecurityEvent = (event: string, details: any) => {
-    console.log(`[SECURITY] ${event}:`, {
-      timestamp: new Date().toISOString(),
-      userAgent: navigator.userAgent,
-      ...details
-    });
-  };
-
-  const onDrop = useCallback((acceptedFiles: File[], fileRejections: any[]) => {
-    // Log successful uploads
-    if (acceptedFiles.length > 0) {
-      logSecurityEvent('FILE_UPLOAD_ATTEMPT', {
-        fileCount: acceptedFiles.length,
-        fileTypes: acceptedFiles.map(f => f.type),
-        fileSizes: acceptedFiles.map(f => f.size),
-        status: 'accepted'
-      });
-    }
-
-    // Log rejected files
-    if (fileRejections.length > 0) {
-      logSecurityEvent('FILE_UPLOAD_REJECTED', {
-        rejectionCount: fileRejections.length,
-        rejectionReasons: fileRejections.map(r => r.errors.map(e => e.code)),
-        status: 'rejected'
-      });
-    }
-
+  const onDrop = useCallback((acceptedFiles: File[]) => {
     onFilesSelected(acceptedFiles);
   }, [onFilesSelected]);
 
