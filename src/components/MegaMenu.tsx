@@ -56,15 +56,24 @@ export const MegaMenu = ({ className }: MegaMenuProps) => {
       </DropdownMenuTrigger>
       
       <DropdownMenuContent 
-        className="w-[800px] max-w-6xl p-0 bg-background border border-border shadow-2xl"
+        className="w-[900px] max-w-5xl p-0 bg-background border border-border shadow-lg"
         align="start"
         sideOffset={5}
       >
         {/* Dropdown Content */}
         <div className="p-8">
-          <div className={cn("grid gap-8", getGridColumns(category))}>
-            {category.sections.map((section) => (
-              <div key={section.title} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-0">
+            {category.sections.map((section, index) => (
+              <div 
+                key={section.title} 
+                className={cn(
+                  "space-y-4 px-4 first:pl-0 last:pr-0",
+                  "border-r border-border last:border-r-0",
+                  "md:border-r md:last:border-r-0",
+                  "border-r-0 border-b border-b-border last:border-b-0",
+                  "md:border-b-0"
+                )}
+              >
                 <div className="flex items-center">
                   {getSectionIcon(section.title)}
                   <h3 className="font-semibold text-foreground text-sm">
