@@ -57,7 +57,7 @@ export const MegaMenu = ({ className }: MegaMenuProps) => {
       
       <DropdownMenuContent 
         className="w-[900px] max-w-5xl p-0 bg-background border border-border shadow-lg"
-        align="start"
+        align="center"
         sideOffset={5}
       >
         {/* Dropdown Content */}
