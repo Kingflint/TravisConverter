@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { X, FileIcon, Settings } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { X, Download, RotateCw, AlertCircle } from "lucide-react";
 import { FileFormat, formatFileSize, getCategoryIcon, getAvailableOutputFormats } from "@/utils/formatDetection";
 import { ConversionSettings, ConversionOptions } from "./ConversionSettings";
+import { ConversionService, ConversionJob } from "@/services/conversionService";
+import { useToast } from "@/hooks/use-toast";
 
 interface UploadedFileItemProps {
   file: File;
@@ -24,6 +27,10 @@ export const UploadedFileItem = ({
 }: UploadedFileItemProps) => {
   const [selectedOutputFormat, setSelectedOutputFormat] = useState<string>("");
   const [settings, setSettings] = useState<ConversionOptions>({});
+  const [conversionJob, setConversionJob] = useState<ConversionJob | null>(null);
+  const [isConverting, setIsConverting] = useState(false);
+  const { toast } = useToast();
+  
   const availableFormats = getAvailableOutputFormats(detectedFormat);
 
   const handleFormatChange = (formatExtension: string) => {
@@ -31,6 +38,99 @@ export const UploadedFileItem = ({
     const format = availableFormats.find(f => f.extension === formatExtension);
     if (format) {
       onFormatSelect(format);
+    }
+  };
+
+  const handleConvert = async () => {
+    if (!selectedOutputFormat) return;
+    
+    setIsConverting(true);
+    try {
+      // Upload file
+      toast({ title: "Uploading file..." });
+      const filePath = await ConversionService.uploadFile(file);
+      
+      // Create conversion job
+      const jobId = await ConversionService.createConversionJob(
+        file.name,
+        detectedFormat.extension,
+        selectedOutputFormat,
+        filePath
+      );
+      
+      // Start conversion
+      await ConversionService.startConversion(
+        jobId,
+        detectedFormat.extension,
+        selectedOutputFormat,
+        filePath,
+        settings
+      );
+      
+      // Subscribe to job updates
+      const unsubscribe = ConversionService.subscribeToJobUpdates(jobId, (job) => {
+        setConversionJob(job);
+        if (job.status === 'completed') {
+          toast({ title: "Conversion completed!", description: "Your file is ready for download." });
+          setIsConverting(false);
+        } else if (job.status === 'error') {
+          toast({ 
+            title: "Conversion failed", 
+            description: job.error_message || "An error occurred during conversion.",
+            variant: "destructive"
+          });
+          setIsConverting(false);
+        }
+      });
+      
+      // Cleanup subscription when component unmounts or conversion completes
+      return () => unsubscribe();
+      
+    } catch (error) {
+      console.error('Conversion error:', error);
+      toast({ 
+        title: "Conversion failed", 
+        description: error instanceof Error ? error.message : "An error occurred",
+        variant: "destructive"
+      });
+      setIsConverting(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!conversionJob?.converted_file_path) return;
+    
+    try {
+      const downloadUrl = await ConversionService.getDownloadUrl(conversionJob.converted_file_path);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `${file.name.split('.')[0]}.${selectedOutputFormat}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      toast({ 
+        title: "Download failed", 
+        description: "Failed to download the converted file.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const getStatusBadge = () => {
+    if (!conversionJob) return null;
+    
+    switch (conversionJob.status) {
+      case 'pending':
+      case 'uploading':
+      case 'converting':
+        return <Badge variant="secondary" className="text-xs">Converting...</Badge>;
+      case 'completed':
+        return <Badge variant="default" className="text-xs bg-green-500">Ready</Badge>;
+      case 'error':
+        return <Badge variant="destructive" className="text-xs">Failed</Badge>;
+      default:
+        return null;
     }
   };
 
@@ -87,9 +187,54 @@ export const UploadedFileItem = ({
             </Select>
           </div>
 
-          {/* Settings & Remove */}
-          <div className="flex items-center gap-1">
-            {selectedOutputFormat && (
+          {/* Settings, Actions & Status */}
+          <div className="flex items-center gap-2">
+            {/* Status Badge */}
+            {getStatusBadge()}
+            
+            {/* Convert Button */}
+            {selectedOutputFormat && !conversionJob && (
+              <Button
+                onClick={handleConvert}
+                disabled={isConverting}
+                size="sm"
+                className="h-8 px-3"
+              >
+                {isConverting ? (
+                  <RotateCw className="h-3 w-3 animate-spin mr-1" />
+                ) : null}
+                Convert
+              </Button>
+            )}
+            
+            {/* Download Button */}
+            {conversionJob?.status === 'completed' && (
+              <Button
+                onClick={handleDownload}
+                variant="default"
+                size="sm"
+                className="h-8 px-3 bg-green-600 hover:bg-green-700"
+              >
+                <Download className="h-3 w-3 mr-1" />
+                Download
+              </Button>
+            )}
+            
+            {/* Error Indicator */}
+            {conversionJob?.status === 'error' && (
+              <Button
+                variant="destructive"
+                size="sm"
+                className="h-8 px-3"
+                disabled
+              >
+                <AlertCircle className="h-3 w-3 mr-1" />
+                Failed
+              </Button>
+            )}
+
+            {/* Settings */}
+            {selectedOutputFormat && !conversionJob && (
               <ConversionSettings
                 inputFormat={detectedFormat}
                 outputFormat={availableFormats.find(f => f.extension === selectedOutputFormat)!}
@@ -97,16 +242,37 @@ export const UploadedFileItem = ({
                 onSettingsChange={setSettings}
               />
             )}
+            
+            {/* Remove Button */}
             <Button
               variant="ghost"
               size="sm"
               onClick={onRemove}
               className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+              disabled={isConverting}
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
         </div>
+        
+        {/* Progress Bar */}
+        {conversionJob && conversionJob.status !== 'completed' && conversionJob.status !== 'error' && (
+          <div className="mt-3 space-y-2">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Converting...</span>
+              <span>{conversionJob.progress}%</span>
+            </div>
+            <Progress value={conversionJob.progress} className="h-2" />
+          </div>
+        )}
+        
+        {/* Error Message */}
+        {conversionJob?.status === 'error' && conversionJob.error_message && (
+          <div className="mt-3 p-2 bg-destructive/10 border border-destructive/20 rounded text-xs text-destructive">
+            {conversionJob.error_message}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
