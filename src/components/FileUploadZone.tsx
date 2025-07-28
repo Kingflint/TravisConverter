@@ -5,8 +5,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Upload, ChevronDown, Cloud, HardDrive, Link } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Upload, ChevronDown, Cloud, HardDrive, Link, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+
+interface UploadingFile {
+  id: string;
+  file: File;
+  progress: number;
+  status: 'uploading' | 'completed' | 'error';
+  error?: string;
+  storagePath?: string;
+}
 
 interface FileUploadZoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -22,11 +33,116 @@ export const FileUploadZone = ({
   const [isDragActive, setIsDragActive] = useState(false);
   const [showUrlDialog, setShowUrlDialog] = useState(false);
   const [urlInput, setUrlInput] = useState("");
+  const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
   const { toast } = useToast();
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    onFilesSelected(acceptedFiles);
-  }, [onFilesSelected]);
+  const validateFileSize = (file: File): boolean => {
+    if (file.size > maxFileSize) {
+      toast({
+        title: "File too large",
+        description: `"${file.name}" exceeds the 1GB size limit.`,
+        variant: "destructive",
+      });
+      return false;
+    }
+    return true;
+  };
+
+  const uploadFileToStorage = async (file: File): Promise<string> => {
+    const fileName = `${Date.now()}-${file.name}`;
+    
+    // Simulate upload progress
+    const simulateProgress = async () => {
+      for (let progress = 0; progress <= 90; progress += 10) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        setUploadingFiles(prev => 
+          prev.map(f => f.file === file ? { ...f, progress } : f)
+        );
+      }
+    };
+
+    // Start progress simulation
+    const progressPromise = simulateProgress();
+    
+    const { data, error } = await supabase.storage
+      .from('temp-uploads')
+      .upload(fileName, file);
+
+    await progressPromise;
+    
+    if (error) throw error;
+    return fileName;
+  };
+
+  const handleFileUpload = async (files: File[]) => {
+    const validFiles = files.filter(validateFileSize);
+    if (validFiles.length === 0) return;
+
+    // Add files to uploading state
+    const uploadingFileItems: UploadingFile[] = validFiles.map(file => ({
+      id: crypto.randomUUID(),
+      file,
+      progress: 0,
+      status: 'uploading' as const
+    }));
+
+    setUploadingFiles(prev => [...prev, ...uploadingFileItems]);
+
+    // Upload files one by one
+    const uploadedFiles: File[] = [];
+    for (const file of validFiles) {
+      try {
+        const storagePath = await uploadFileToStorage(file);
+        setUploadingFiles(prev => 
+          prev.map(f => f.file === file ? { 
+            ...f, 
+            status: 'completed' as const, 
+            progress: 100,
+            storagePath 
+          } : f)
+        );
+        uploadedFiles.push(file);
+      } catch (error) {
+        setUploadingFiles(prev => 
+          prev.map(f => f.file === file ? { 
+            ...f, 
+            status: 'error' as const,
+            error: error instanceof Error ? error.message : 'Upload failed'
+          } : f)
+        );
+        toast({
+          title: "Upload failed",
+          description: `Failed to upload "${file.name}".`,
+          variant: "destructive",
+        });
+      }
+    }
+
+    // Notify parent component of successfully uploaded files
+    if (uploadedFiles.length > 0) {
+      onFilesSelected(uploadedFiles);
+    }
+  };
+
+  const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: any[]) => {
+    if (rejectedFiles.length > 0) {
+      rejectedFiles.forEach(({ file, errors }) => {
+        errors.forEach((error: any) => {
+          if (error.code === 'file-too-large') {
+            toast({
+              title: "File too large",
+              description: `"${file.name}" exceeds the 1GB size limit.`,
+              variant: "destructive",
+            });
+          }
+        });
+      });
+    }
+    
+    if (acceptedFiles.length > 0) {
+      handleFileUpload(acceptedFiles);
+    }
+  }, [handleFileUpload]);
 
   const { getRootProps, getInputProps } = useDropzone({
     onDrop,
@@ -45,10 +161,21 @@ export const FileUploadZone = ({
       if (!response.ok) throw new Error('Failed to fetch file from URL');
       
       const blob = await response.blob();
+      
+      // Validate file size
+      if (blob.size > maxFileSize) {
+        toast({
+          title: "File too large",
+          description: "The file from URL exceeds the 1GB size limit.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       const filename = urlInput.split('/').pop() || 'downloaded-file';
       const file = new File([blob], filename, { type: blob.type });
       
-      onFilesSelected([file]);
+      await handleFileUpload([file]);
       setShowUrlDialog(false);
       setUrlInput("");
       
@@ -66,10 +193,15 @@ export const FileUploadZone = ({
   };
 
   const handleCloudUpload = (provider: string) => {
+    // Simulate cloud upload for now
     toast({
-      title: "Coming Soon",
-      description: `${provider} integration is coming soon!`,
+      title: "Cloud Upload",
+      description: `${provider} integration would allow you to select files from your cloud storage.`,
     });
+  };
+
+  const removeUploadingFile = (id: string) => {
+    setUploadingFiles(prev => prev.filter(f => f.id !== id));
   };
 
   return (
@@ -141,6 +273,43 @@ export const FileUploadZone = ({
           </p>
         </div>
       </div>
+
+      {/* Upload Progress Section */}
+      {uploadingFiles.length > 0 && (
+        <div className="mt-6 space-y-3">
+          <h3 className="text-sm font-medium text-foreground">Uploading Files</h3>
+          {uploadingFiles.map((uploadFile) => (
+            <div key={uploadFile.id} className="bg-muted/50 rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-foreground truncate max-w-xs">
+                  {uploadFile.file.name}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {uploadFile.status === 'uploading' && `${uploadFile.progress}%`}
+                    {uploadFile.status === 'completed' && 'Uploaded'}
+                    {uploadFile.status === 'error' && 'Failed'}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeUploadingFile(uploadFile.id)}
+                    className="h-6 w-6 p-0"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              </div>
+              {uploadFile.status === 'uploading' && (
+                <Progress value={uploadFile.progress} className="h-2" />
+              )}
+              {uploadFile.status === 'error' && (
+                <p className="text-xs text-destructive mt-1">{uploadFile.error}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* URL Upload Dialog */}
       <Dialog open={showUrlDialog} onOpenChange={setShowUrlDialog}>
