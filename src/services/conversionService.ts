@@ -155,4 +155,73 @@ export class ConversionService {
       supabase.removeChannel(channel);
     };
   }
+
+  static async batchConvert(
+    files: Array<{
+      id: string;
+      file: File;
+      outputFormat: string;
+      settings?: ConversionOptions;
+    }>,
+    onProgress: (fileId: string, job: ConversionJob) => void
+  ): Promise<void> {
+    const conversions = files.map(async (fileItem) => {
+      try {
+        // Upload file
+        const filePath = await this.uploadFile(fileItem.file);
+        
+        // Create conversion job
+        const jobId = await this.createConversionJob(
+          fileItem.file.name,
+          fileItem.file.name.split('.').pop() || '',
+          fileItem.outputFormat,
+          filePath
+        );
+        
+        // Subscribe to updates
+        const unsubscribe = this.subscribeToJobUpdates(jobId, (job) => {
+          onProgress(fileItem.id, job);
+        });
+        
+        // Start conversion
+        await this.startConversion(
+          jobId,
+          fileItem.file.name.split('.').pop() || '',
+          fileItem.outputFormat,
+          filePath,
+          fileItem.settings
+        );
+        
+        return { fileId: fileItem.id, jobId, unsubscribe };
+      } catch (error) {
+        onProgress(fileItem.id, {
+          id: '',
+          status: 'error',
+          progress: 0,
+          error_message: error instanceof Error ? error.message : 'Conversion failed',
+          file_name: fileItem.file.name,
+          original_format: fileItem.file.name.split('.').pop() || '',
+          target_format: fileItem.outputFormat
+        });
+        throw error;
+      }
+    });
+
+    // Execute conversions in parallel (limited concurrency could be added here)
+    await Promise.allSettled(conversions);
+  }
+
+  static async downloadMultipleFiles(downloadUrls: { name: string; url: string }[]): Promise<void> {
+    for (const { name, url } of downloadUrls) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Small delay between downloads to avoid browser blocking
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
 }

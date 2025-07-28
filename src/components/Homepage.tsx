@@ -1,12 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { Header } from "./Header";
 import { FileUploadZone } from "./FileUploadZone";
 import { UploadedFileItem } from "./UploadedFileItem";
+import { BatchConversionControls } from "./BatchConversionControls";
 import { Footer } from "./Footer";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { ChevronDown, FileText, Globe, Shield } from "lucide-react";
 import { detectFileFormat, formatFileSize, FileFormat } from "@/utils/formatDetection";
-import { supabase } from "@/integrations/supabase/client";
+import { ConversionService, ConversionJob } from "@/services/conversionService";
+import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedFile {
@@ -14,10 +18,16 @@ interface UploadedFile {
   file: File;
   detectedFormat: FileFormat;
   selectedOutputFormat?: FileFormat;
+  settings?: ConversionOptions;
+  conversionStatus?: 'idle' | 'converting' | 'completed' | 'error';
+  conversionJob?: ConversionJob;
+  progress?: number;
+  downloadUrl?: string;
 }
 
 const Homepage = () => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [isBatchConverting, setIsBatchConverting] = useState(false);
   const { toast } = useToast();
 
   const handleFilesSelected = (selectedFiles: File[]) => {
@@ -36,6 +46,7 @@ const Homepage = () => {
         id: crypto.randomUUID(),
         file,
         detectedFormat,
+        conversionStatus: 'idle'
       };
     }).filter(Boolean) as UploadedFile[];
 
@@ -49,18 +60,114 @@ const Homepage = () => {
     }
   };
 
-  const handleFormatSelect = (fileId: string, outputFormat: FileFormat) => {
+  const updateFile = useCallback((fileId: string, updates: Partial<UploadedFile>) => {
     setUploadedFiles(prev =>
       prev.map(file =>
-        file.id === fileId ? { ...file, selectedOutputFormat: outputFormat } : file
+        file.id === fileId ? { ...file, ...updates } : file
       )
     );
+  }, []);
+
+  const handleFormatSelect = (fileId: string, outputFormat: FileFormat) => {
+    updateFile(fileId, { selectedOutputFormat: outputFormat });
   };
 
   const handleRemoveFile = (fileId: string) => {
     setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
   };
 
+  const handleBatchConvert = async () => {
+    const filesToConvert = uploadedFiles.filter(f => f.selectedOutputFormat && f.conversionStatus === 'idle');
+    
+    if (filesToConvert.length === 0) {
+      toast({
+        title: "No files ready for conversion",
+        description: "Please select output formats for your files.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsBatchConverting(true);
+    
+    try {
+      // Mark all files as converting
+      filesToConvert.forEach(file => {
+        updateFile(file.id, { conversionStatus: 'converting', progress: 0 });
+      });
+
+      await ConversionService.batchConvert(
+        filesToConvert.map(file => ({
+          id: file.id,
+          file: file.file,
+          outputFormat: file.selectedOutputFormat!.extension,
+          settings: file.settings
+        })),
+        (fileId: string, job: ConversionJob) => {
+          updateFile(fileId, {
+            conversionJob: job,
+            progress: job.progress,
+            conversionStatus: job.status === 'completed' ? 'completed' : 
+                            job.status === 'error' ? 'error' : 'converting'
+          });
+
+          if (job.status === 'completed' && job.converted_file_path) {
+            ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
+              updateFile(fileId, { downloadUrl });
+            });
+          }
+        }
+      );
+
+      toast({
+        title: "Batch conversion completed",
+        description: "All files have been processed successfully.",
+      });
+
+    } catch (error) {
+      toast({
+        title: "Batch conversion failed",
+        description: "Some files failed to convert. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsBatchConverting(false);
+    }
+  };
+
+  const handleBatchDownload = async () => {
+    const completedFiles = uploadedFiles.filter(f => f.conversionStatus === 'completed' && f.downloadUrl);
+    
+    if (completedFiles.length === 0) {
+      toast({
+        title: "No files ready for download",
+        description: "Complete some conversions first.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const downloadUrls = completedFiles.map(file => ({
+      name: `${file.file.name.split('.')[0]}.${file.selectedOutputFormat!.extension}`,
+      url: file.downloadUrl!
+    }));
+
+    try {
+      await ConversionService.downloadMultipleFiles(downloadUrls);
+      toast({
+        title: "Download started",
+        description: `Downloading ${completedFiles.length} files...`,
+      });
+    } catch (error) {
+      toast({
+        title: "Download failed",
+        description: "Failed to download files. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const completedCount = uploadedFiles.filter(f => f.conversionStatus === 'completed').length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -75,7 +182,7 @@ const Homepage = () => {
                 File Converter
               </h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                Easily convert files from one format to another, online.
+                Easily convert files from one format to another, online. Support for batch conversion.
               </p>
             </div>
 
@@ -89,43 +196,82 @@ const Homepage = () => {
           </div>
         </section>
 
-        {/* Uploaded Files Section */}
+        {/* Batch Controls & Files Section */}
         {uploadedFiles.length > 0 && (
           <section className="py-8 bg-muted/30">
             <div className="container px-4">
               <div className="max-w-6xl mx-auto">
                 <h2 className="text-2xl font-semibold mb-6 text-foreground">
-                  Ready for Conversion
+                  File Conversion Center
                 </h2>
-                <div className="space-y-4">
-                  {uploadedFiles.map((uploadedFile) => (
-                    <UploadedFileItem
-                      key={uploadedFile.id}
-                      file={uploadedFile.file}
-                      detectedFormat={uploadedFile.detectedFormat}
-                      onRemove={() => handleRemoveFile(uploadedFile.id)}
-                      onFormatSelect={(outputFormat) => handleFormatSelect(uploadedFile.id, outputFormat)}
-                    />
-                  ))}
-                </div>
-                <div className="mt-6 flex justify-between items-center">
-                  <p className="text-sm text-muted-foreground">
-                    {uploadedFiles.length} file{uploadedFiles.length !== 1 ? 's' : ''} ready for conversion
-                  </p>
-                  <div className="flex gap-2">
+                
+                {/* Batch Controls */}
+                <BatchConversionControls
+                  files={uploadedFiles}
+                  onUpdateFile={updateFile}
+                  onBatchConvert={handleBatchConvert}
+                  onBatchDownload={handleBatchDownload}
+                  isConverting={isBatchConverting}
+                  completedCount={completedCount}
+                />
+
+                {/* Files List */}
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-medium text-foreground">
+                      Uploaded Files ({uploadedFiles.length})
+                    </h3>
                     <Button 
                       variant="outline" 
+                      size="sm"
                       onClick={() => setUploadedFiles([])}
+                      disabled={isBatchConverting}
                     >
                       Clear All
                     </Button>
-                    <Button 
-                      disabled={!uploadedFiles.some(f => f.selectedOutputFormat)}
-                      className="bg-primary hover:bg-primary-hover"
-                    >
-                      Convert Files
-                    </Button>
                   </div>
+                  
+                  {uploadedFiles.length > 10 ? (
+                    <ScrollArea className="h-96 border rounded-lg">
+                      <div className="space-y-3 p-4">
+                        {uploadedFiles.map((uploadedFile) => (
+                          <UploadedFileItem
+                            key={uploadedFile.id}
+                            file={uploadedFile.file}
+                            detectedFormat={uploadedFile.detectedFormat}
+                            selectedOutputFormat={uploadedFile.selectedOutputFormat}
+                            conversionJob={uploadedFile.conversionJob}
+                            progress={uploadedFile.progress}
+                            downloadUrl={uploadedFile.downloadUrl}
+                            conversionStatus={uploadedFile.conversionStatus || 'idle'}
+                            onRemove={() => handleRemoveFile(uploadedFile.id)}
+                            onFormatSelect={(outputFormat) => handleFormatSelect(uploadedFile.id, outputFormat)}
+                            onUpdateFile={(updates) => updateFile(uploadedFile.id, updates)}
+                            disabled={isBatchConverting}
+                          />
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  ) : (
+                    <div className="space-y-3">
+                      {uploadedFiles.map((uploadedFile) => (
+                        <UploadedFileItem
+                          key={uploadedFile.id}
+                          file={uploadedFile.file}
+                          detectedFormat={uploadedFile.detectedFormat}
+                          selectedOutputFormat={uploadedFile.selectedOutputFormat}
+                          conversionJob={uploadedFile.conversionJob}
+                          progress={uploadedFile.progress}
+                          downloadUrl={uploadedFile.downloadUrl}
+                          conversionStatus={uploadedFile.conversionStatus || 'idle'}
+                          onRemove={() => handleRemoveFile(uploadedFile.id)}
+                          onFormatSelect={(outputFormat) => handleFormatSelect(uploadedFile.id, outputFormat)}
+                          onUpdateFile={(updates) => updateFile(uploadedFile.id, updates)}
+                          disabled={isBatchConverting}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -142,10 +288,9 @@ const Homepage = () => {
                 </div>
                 <h3 className="text-xl font-semibold mb-4 text-foreground">Convert Any File</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  FreeConvert supports more than 1500 file conversions. 
-                  You can convert videos, images, audio files, or e-books. 
-                  The conversion is handled online, so you don't need 
-                  to install any tools on your device.
+                  Convert multiple files at once with our batch conversion feature. 
+                  Support for images, documents, videos, audio files, and more. 
+                  All processing is handled securely online.
                 </p>
               </div>
               
@@ -155,10 +300,9 @@ const Homepage = () => {
                 </div>
                 <h3 className="text-xl font-semibold mb-4 text-foreground">Works Anywhere</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  FreeConvert is an online file converter. So it works on 
-                  Windows, Mac, Linux, or any mobile device. All major 
-                  browsers are supported, and there's no need to install 
-                  any software.
+                  Our file converter works on any device with a web browser. 
+                  No software installation required. Convert files on 
+                  Windows, Mac, Linux, or mobile devices.
                 </p>
               </div>
               
@@ -168,9 +312,9 @@ const Homepage = () => {
                 </div>
                 <h3 className="text-xl font-semibold mb-4 text-foreground">Privacy Guaranteed</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  We know that file security and privacy are important to you. 
-                  That is why we use 256-bit SSL encryption when handling 
-                  uploaded files. We'll never look at or take ownership of your content.
+                  Your files are processed securely with 256-bit SSL encryption. 
+                  We never store your files permanently and your data 
+                  remains completely private and secure.
                 </p>
               </div>
             </div>

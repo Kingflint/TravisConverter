@@ -13,28 +13,55 @@ import { useToast } from "@/hooks/use-toast";
 interface UploadedFileItemProps {
   file: File;
   detectedFormat: FileFormat;
+  selectedOutputFormat?: FileFormat;
+  conversionJob?: ConversionJob;
+  progress?: number;
+  downloadUrl?: string;
+  conversionStatus?: 'idle' | 'converting' | 'completed' | 'error';
   onRemove: () => void;
   onFormatSelect: (outputFormat: FileFormat) => void;
+  onUpdateFile?: (updates: any) => void;
   onSettingsClick?: () => void;
+  disabled?: boolean;
 }
 
 export const UploadedFileItem = ({
   file,
   detectedFormat,
+  selectedOutputFormat,
+  conversionJob,
+  progress = 0,
+  downloadUrl,
+  conversionStatus = 'idle',
   onRemove,
   onFormatSelect,
-  onSettingsClick
+  onUpdateFile,
+  onSettingsClick,
+  disabled = false
 }: UploadedFileItemProps) => {
-  const [selectedOutputFormat, setSelectedOutputFormat] = useState<string>("");
+  const [selectedOutputFormatState, setSelectedOutputFormatState] = useState<string>(
+    selectedOutputFormat?.extension || ""
+  );
   const [settings, setSettings] = useState<ConversionOptions>({});
-  const [conversionJob, setConversionJob] = useState<ConversionJob | null>(null);
-  const [isConverting, setIsConverting] = useState(false);
+  const [conversionJobState, setConversionJobState] = useState<ConversionJob | null>(conversionJob || null);
+  const [isConverting, setIsConverting] = useState(conversionStatus === 'converting');
   const { toast } = useToast();
   
   const availableFormats = getAvailableOutputFormats(detectedFormat);
 
+  // Update state when props change
+  useEffect(() => {
+    if (selectedOutputFormat?.extension) {
+      setSelectedOutputFormatState(selectedOutputFormat.extension);
+    }
+    if (conversionJob) {
+      setConversionJobState(conversionJob);
+    }
+    setIsConverting(conversionStatus === 'converting');
+  }, [selectedOutputFormat, conversionJob, conversionStatus]);
+
   const handleFormatChange = (formatExtension: string) => {
-    setSelectedOutputFormat(formatExtension);
+    setSelectedOutputFormatState(formatExtension);
     const format = availableFormats.find(f => f.extension === formatExtension);
     if (format) {
       onFormatSelect(format);
@@ -42,7 +69,7 @@ export const UploadedFileItem = ({
   };
 
   const handleConvert = async () => {
-    if (!selectedOutputFormat) return;
+    if (!selectedOutputFormatState) return;
     
     setIsConverting(true);
     try {
@@ -54,7 +81,7 @@ export const UploadedFileItem = ({
       const jobId = await ConversionService.createConversionJob(
         file.name,
         detectedFormat.extension,
-        selectedOutputFormat,
+        selectedOutputFormatState,
         filePath
       );
       
@@ -62,14 +89,14 @@ export const UploadedFileItem = ({
       await ConversionService.startConversion(
         jobId,
         detectedFormat.extension,
-        selectedOutputFormat,
+        selectedOutputFormatState,
         filePath,
         settings
       );
       
       // Subscribe to job updates
       const unsubscribe = ConversionService.subscribeToJobUpdates(jobId, (job) => {
-        setConversionJob(job);
+        setConversionJobState(job);
         if (job.status === 'completed') {
           toast({ title: "Conversion completed!", description: "Your file is ready for download." });
           setIsConverting(false);
@@ -98,13 +125,16 @@ export const UploadedFileItem = ({
   };
 
   const handleDownload = async () => {
-    if (!conversionJob?.converted_file_path) return;
+    const jobToUse = conversionJobState || conversionJob;
+    const urlToUse = downloadUrl || (jobToUse?.converted_file_path ? 
+      await ConversionService.getDownloadUrl(jobToUse.converted_file_path) : null);
+    
+    if (!urlToUse) return;
     
     try {
-      const downloadUrl = await ConversionService.getDownloadUrl(conversionJob.converted_file_path);
       const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = `${file.name.split('.')[0]}.${selectedOutputFormat}`;
+      link.href = urlToUse;
+      link.download = `${file.name.split('.')[0]}.${selectedOutputFormatState}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -163,7 +193,7 @@ export const UploadedFileItem = ({
             <span className="text-sm text-muted-foreground whitespace-nowrap">
               Convert to:
             </span>
-            <Select value={selectedOutputFormat} onValueChange={handleFormatChange}>
+            <Select value={selectedOutputFormatState} onValueChange={handleFormatChange}>
               <SelectTrigger className="w-32 bg-background border shadow-sm">
                 <SelectValue placeholder="Choose format" />
               </SelectTrigger>
@@ -193,7 +223,7 @@ export const UploadedFileItem = ({
             {getStatusBadge()}
             
             {/* Convert Button */}
-            {selectedOutputFormat && !conversionJob && (
+            {selectedOutputFormatState && !conversionJob && (
               <Button
                 onClick={handleConvert}
                 disabled={isConverting}
@@ -234,10 +264,10 @@ export const UploadedFileItem = ({
             )}
 
             {/* Settings */}
-            {selectedOutputFormat && !conversionJob && (
+            {selectedOutputFormatState && !conversionJob && (
               <ConversionSettings
                 inputFormat={detectedFormat}
-                outputFormat={availableFormats.find(f => f.extension === selectedOutputFormat)!}
+                outputFormat={availableFormats.find(f => f.extension === selectedOutputFormatState)!}
                 settings={settings}
                 onSettingsChange={setSettings}
               />
