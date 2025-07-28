@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { X, FileIcon, Settings } from "lucide-react";
 import { FileFormat, formatFileSize, getCategoryIcon, getAvailableOutputFormats } from "@/utils/formatDetection";
+import { ConversionSettings, ConversionOptions } from "./ConversionSettings";
 
 interface UploadedFileItemProps {
   file: File;
@@ -22,6 +23,7 @@ export const UploadedFileItem = ({
   onSettingsClick
 }: UploadedFileItemProps) => {
   const [selectedOutputFormat, setSelectedOutputFormat] = useState<string>("");
+  const [settings, setSettings] = useState<ConversionOptions>({});
   const availableFormats = getAvailableOutputFormats(detectedFormat);
 
   const handleFormatChange = (formatExtension: string) => {
@@ -87,16 +89,13 @@ export const UploadedFileItem = ({
 
           {/* Settings & Remove */}
           <div className="flex items-center gap-1">
-            {onSettingsClick && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onSettingsClick}
-                className="h-8 w-8 p-0"
-                disabled={!selectedOutputFormat}
-              >
-                <Settings className="h-4 w-4" />
-              </Button>
+            {selectedOutputFormat && (
+              <ConversionSettings
+                inputFormat={detectedFormat}
+                outputFormat={availableFormats.find(f => f.extension === selectedOutputFormat)!}
+                settings={settings}
+                onSettingsChange={setSettings}
+              />
             )}
             <Button
               variant="ghost"
