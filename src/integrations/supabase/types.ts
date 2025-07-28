@@ -14,45 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      conversion_jobs: {
-        Row: {
-          converted_file_path: string | null
-          created_at: string
-          error_message: string | null
-          file_name: string
-          id: string
-          original_file_path: string
-          original_format: string
-          status: string
-          target_format: string
-          updated_at: string
-        }
-        Insert: {
-          converted_file_path?: string | null
-          created_at?: string
-          error_message?: string | null
-          file_name: string
-          id?: string
-          original_file_path: string
-          original_format: string
-          status?: string
-          target_format: string
-          updated_at?: string
-        }
-        Update: {
-          converted_file_path?: string | null
-          created_at?: string
-          error_message?: string | null
-          file_name?: string
-          id?: string
-          original_file_path?: string
-          original_format?: string
-          status?: string
-          target_format?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           avatar_url: string | null

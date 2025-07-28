@@ -12,7 +12,6 @@ import ImageConverter from "./pages/ImageConverter";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 import { Auth } from "./pages/Auth";
-import FileConverter from "./pages/FileConverter";
 
 // Video/Audio Converters
 import VideoToGif from "./pages/convert/VideoToGif";
@@ -100,7 +99,6 @@ const App = () => (
             <Route path="/image-converter" element={<ImageConverter />} />
             <Route path="/document-converter" element={<DocumentConverter />} />
             <Route path="/pricing" element={<Pricing />} />
-            <Route path="/file-converter" element={<FileConverter />} />
           
           {/* Convert Routes */}
           <Route path="/convert/mp3-converter" element={<Mp3Converter />} />
