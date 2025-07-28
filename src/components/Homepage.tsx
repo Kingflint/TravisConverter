@@ -1,22 +1,29 @@
 import { useState, useEffect } from "react";
 import { Header } from "./Header";
 import { FileUploadZone } from "./FileUploadZone";
+import { UploadedFileItem } from "./UploadedFileItem";
 import { Footer } from "./Footer";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, FileText, Globe, Shield } from "lucide-react";
-import { FileConversionItem, ConversionFile } from "./FileConversionItem";
-import { detectFileFormat, formatFileSize } from "@/utils/formatDetection";
+import { detectFileFormat, formatFileSize, FileFormat } from "@/utils/formatDetection";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
+interface UploadedFile {
+  id: string;
+  file: File;
+  detectedFormat: FileFormat;
+  selectedOutputFormat?: FileFormat;
+}
+
 const Homepage = () => {
-  const [conversionFiles, setConversionFiles] = useState<ConversionFile[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const { toast } = useToast();
 
   const handleFilesSelected = (selectedFiles: File[]) => {
-    const newConversionFiles: ConversionFile[] = selectedFiles.map(file => {
-      const inputFormat = detectFileFormat(file);
-      if (!inputFormat) {
+    const newUploadedFiles: UploadedFile[] = selectedFiles.map(file => {
+      const detectedFormat = detectFileFormat(file);
+      if (!detectedFormat) {
         toast({
           title: "Unsupported file format",
           description: `File "${file.name}" is not supported for conversion.`,
@@ -28,158 +35,32 @@ const Homepage = () => {
       return {
         id: crypto.randomUUID(),
         file,
-        inputFormat,
-        status: 'pending' as const,
-        progress: 0,
-        settings: {
-          quality: 90,
-          dpi: 300,
-          compression: 'medium',
-          orientation: 'portrait',
-          colorSpace: 'rgb',
-          preserveMetadata: false,
-          resolution: '1920x1080',
-          bitrate: inputFormat.category === 'audio' ? 320 : 1000,
-        },
+        detectedFormat,
       };
-    }).filter(Boolean) as ConversionFile[];
+    }).filter(Boolean) as UploadedFile[];
 
-    setConversionFiles(prev => [...prev, ...newConversionFiles]);
-  };
-
-  const handleUpdateFile = (id: string, updates: Partial<ConversionFile>) => {
-    setConversionFiles(prev => 
-      prev.map(file => file.id === id ? { ...file, ...updates } : file)
-    );
-  };
-
-  const handleRemoveFile = (id: string) => {
-    setConversionFiles(prev => prev.filter(file => file.id !== id));
-  };
-
-  const handleStartConversion = async (id: string) => {
-    const file = conversionFiles.find(f => f.id === id);
-    if (!file || !file.outputFormat) return;
-
-    try {
-      // Update status to uploading
-      handleUpdateFile(id, { status: 'uploading', progress: 0 });
-
-      // Create conversion job in database
-      const { data: job, error: jobError } = await supabase
-        .from('conversion_jobs' as any)
-        .insert({
-          file_name: file.file.name,
-          original_format: file.inputFormat.extension,
-          target_format: file.outputFormat.extension,
-          status: 'queued'
-        })
-        .select()
-        .single();
-
-      if (jobError) throw jobError;
-
-      // Simulate upload progress
-      for (let progress = 0; progress <= 100; progress += 10) {
-        await new Promise(resolve => setTimeout(resolve, 200));
-        handleUpdateFile(id, { progress });
-      }
-
-      // Upload file to storage
-      const fileName = `${Date.now()}-${file.file.name}`;
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('original-files')
-        .upload(fileName, file.file);
-
-      if (uploadError) throw uploadError;
-
-      // Update job with file path
-      await supabase
-        .from('conversion_jobs' as any)
-        .update({ original_file_path: fileName })
-        .eq('id', (job as any).id);
-
-      // Update status to queued
-      handleUpdateFile(id, { status: 'queued', progress: 0 });
-
-      // Start conversion via edge function
-      const { data: conversionResult, error: conversionError } = await supabase.functions.invoke('convert-file', {
-        body: {
-          jobId: (job as any).id,
-          inputFormat: file.inputFormat.extension,
-          outputFormat: file.outputFormat.extension,
-          originalFilePath: fileName,
-          settings: file.settings
-        }
-      });
-
-      if (conversionError) throw conversionError;
-
-      // Poll for completion (simulate real-time updates)
-      const pollInterval = setInterval(async () => {
-        const { data: updatedJob } = await supabase
-          .from('conversion_jobs' as any)
-          .select('*')
-          .eq('id', (job as any).id)
-          .single();
-
-        if (updatedJob) {
-          if ((updatedJob as any).status === 'converting') {
-            // Simulate progress
-            const currentFile = conversionFiles.find(f => f.id === id);
-            const newProgress = Math.min((currentFile?.progress || 0) + 15, 90);
-            handleUpdateFile(id, { status: 'converting', progress: newProgress });
-          } else if ((updatedJob as any).status === 'completed') {
-            clearInterval(pollInterval);
-            
-            // Get download URL
-            const { data: { publicUrl } } = supabase.storage
-              .from('converted-files')
-              .getPublicUrl((updatedJob as any).converted_file_path);
-
-            handleUpdateFile(id, { 
-              status: 'completed', 
-              progress: 100,
-              downloadUrl: publicUrl 
-            });
-
-            toast({
-              title: "Conversion completed",
-              description: `${file.file.name} has been converted successfully.`,
-            });
-          } else if ((updatedJob as any).status === 'error') {
-            clearInterval(pollInterval);
-            handleUpdateFile(id, { 
-              status: 'error', 
-              errorMessage: (updatedJob as any).error_message || 'Conversion failed' 
-            });
-
-            toast({
-              title: "Conversion failed",
-              description: (updatedJob as any).error_message || 'An error occurred during conversion.',
-              variant: "destructive",
-            });
-          }
-        }
-      }, 2000);
-
-      // Set timeout to clear interval after 5 minutes
-      setTimeout(() => clearInterval(pollInterval), 300000);
-
-    } catch (error) {
-      console.error('Conversion error:', error);
-      handleUpdateFile(id, { 
-        status: 'error', 
-        errorMessage: error instanceof Error ? error.message : 'Unknown error occurred' 
-      });
-
+    setUploadedFiles(prev => [...prev, ...newUploadedFiles]);
+    
+    if (newUploadedFiles.length > 0) {
       toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : 'Failed to start conversion.',
-        variant: "destructive",
+        title: "Files uploaded successfully",
+        description: `${newUploadedFiles.length} file(s) ready for conversion.`,
       });
     }
   };
+
+  const handleFormatSelect = (fileId: string, outputFormat: FileFormat) => {
+    setUploadedFiles(prev =>
+      prev.map(file =>
+        file.id === fileId ? { ...file, selectedOutputFormat: outputFormat } : file
+      )
+    );
+  };
+
+  const handleRemoveFile = (fileId: string) => {
+    setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
+  };
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -208,36 +89,43 @@ const Homepage = () => {
           </div>
         </section>
 
-        {/* File Conversion Queue */}
-        {conversionFiles.length > 0 && (
+        {/* Uploaded Files Section */}
+        {uploadedFiles.length > 0 && (
           <section className="py-8 bg-muted/30">
             <div className="container px-4">
               <div className="max-w-6xl mx-auto">
                 <h2 className="text-2xl font-semibold mb-6 text-foreground">
-                  File Conversion Queue
+                  Ready for Conversion
                 </h2>
                 <div className="space-y-4">
-                  {conversionFiles.map((file) => (
-                    <FileConversionItem
-                      key={file.id}
-                      conversionFile={file}
-                      onUpdateFile={handleUpdateFile}
-                      onRemoveFile={handleRemoveFile}
-                      onStartConversion={handleStartConversion}
+                  {uploadedFiles.map((uploadedFile) => (
+                    <UploadedFileItem
+                      key={uploadedFile.id}
+                      file={uploadedFile.file}
+                      detectedFormat={uploadedFile.detectedFormat}
+                      onRemove={() => handleRemoveFile(uploadedFile.id)}
+                      onFormatSelect={(outputFormat) => handleFormatSelect(uploadedFile.id, outputFormat)}
                     />
                   ))}
                 </div>
                 <div className="mt-6 flex justify-between items-center">
                   <p className="text-sm text-muted-foreground">
-                    {conversionFiles.length} file{conversionFiles.length !== 1 ? 's' : ''} in queue
+                    {uploadedFiles.length} file{uploadedFiles.length !== 1 ? 's' : ''} ready for conversion
                   </p>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setConversionFiles([])}
-                    disabled={conversionFiles.some(f => f.status === 'converting' || f.status === 'uploading')}
-                  >
-                    Clear All
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setUploadedFiles([])}
+                    >
+                      Clear All
+                    </Button>
+                    <Button 
+                      disabled={!uploadedFiles.some(f => f.selectedOutputFormat)}
+                      className="bg-primary hover:bg-primary-hover"
+                    >
+                      Convert Files
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>

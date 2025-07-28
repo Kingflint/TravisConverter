@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Download, FileText, Trash2, AlertCircle } from "lucide-react";
-import { FileFormat, getCompatibleFormats, formatFileSize } from "@/utils/formatDetection";
+import { FileFormat, getAvailableOutputFormats, formatFileSize } from "@/utils/formatDetection";
 import { ConversionSettings, ConversionOptions } from "./ConversionSettings";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -37,7 +37,7 @@ export const FileConversionItem = ({
   const [compatibleFormats, setCompatibleFormats] = useState<FileFormat[]>([]);
 
   useEffect(() => {
-    const formats = getCompatibleFormats(conversionFile.inputFormat);
+    const formats = getAvailableOutputFormats(conversionFile.inputFormat);
     setCompatibleFormats(formats);
     
     // Auto-select first compatible format if none selected

@@ -3,6 +3,7 @@ export interface FileFormat {
   mimeType: string;
   category: 'image' | 'document' | 'video' | 'audio' | 'archive';
   name: string;
+  displayName?: string; // For backward compatibility
 }
 
 export const SUPPORTED_FORMATS: Record<string, FileFormat> = {
@@ -42,21 +43,42 @@ export const SUPPORTED_FORMATS: Record<string, FileFormat> = {
   '7z': { extension: '7z', mimeType: 'application/x-7z-compressed', category: 'archive', name: '7-Zip' },
 };
 
+// Specific conversion matrix for each format
 export const CONVERSION_MATRIX: Record<string, string[]> = {
   // Image conversions
-  image: ['jpg', 'png', 'gif', 'webp', 'svg', 'bmp', 'tiff', 'pdf'],
+  jpg: ['png', 'gif', 'webp', 'bmp', 'tiff', 'pdf'],
+  jpeg: ['png', 'gif', 'webp', 'bmp', 'tiff', 'pdf'],
+  png: ['jpg', 'gif', 'webp', 'bmp', 'tiff', 'pdf'],
+  gif: ['jpg', 'png', 'webp', 'bmp', 'mp4'],
+  webp: ['jpg', 'png', 'gif', 'bmp', 'tiff'],
+  svg: ['png', 'jpg', 'pdf'],
+  bmp: ['jpg', 'png', 'gif', 'webp', 'tiff'],
+  tiff: ['jpg', 'png', 'gif', 'webp', 'bmp', 'pdf'],
   
   // Document conversions
-  document: ['pdf', 'docx', 'txt', 'rtf', 'jpg', 'png'],
+  pdf: ['docx', 'txt', 'rtf', 'jpg', 'png'],
+  docx: ['pdf', 'txt', 'rtf', 'doc'],
+  doc: ['pdf', 'txt', 'rtf', 'docx'],
+  txt: ['pdf', 'docx', 'rtf'],
+  rtf: ['pdf', 'docx', 'txt'],
   
   // Video conversions
-  video: ['mp4', 'avi', 'mov', 'mkv', 'webm', 'gif', 'mp3'],
+  mp4: ['avi', 'mov', 'mkv', 'webm', 'gif', 'mp3'],
+  avi: ['mp4', 'mov', 'mkv', 'webm', 'gif'],
+  mov: ['mp4', 'avi', 'mkv', 'webm', 'gif'],
+  mkv: ['mp4', 'avi', 'mov', 'webm'],
+  webm: ['mp4', 'avi', 'mov', 'mkv', 'gif'],
   
   // Audio conversions
-  audio: ['mp3', 'wav', 'flac', 'aac'],
+  mp3: ['wav', 'flac', 'aac'],
+  wav: ['mp3', 'flac', 'aac'],
+  flac: ['mp3', 'wav', 'aac'],
+  aac: ['mp3', 'wav', 'flac'],
   
   // Archive conversions
-  archive: ['zip', '7z'],
+  zip: ['rar', '7z'],
+  rar: ['zip', '7z'],
+  '7z': ['zip', 'rar'],
 };
 
 export function detectFileFormat(file: File): FileFormat | null {
@@ -76,12 +98,20 @@ export function detectFileFormat(file: File): FileFormat | null {
   return null;
 }
 
-export function getCompatibleFormats(inputFormat: FileFormat): FileFormat[] {
-  const compatibleExtensions = CONVERSION_MATRIX[inputFormat.category] || [];
-  return compatibleExtensions
-    .filter(ext => ext !== inputFormat.extension)
-    .map(ext => SUPPORTED_FORMATS[ext])
-    .filter(Boolean);
+export function getAvailableOutputFormats(inputFormat: FileFormat): FileFormat[] {
+  const availableExtensions = CONVERSION_MATRIX[inputFormat.extension] || [];
+  return availableExtensions.map(ext => SUPPORTED_FORMATS[ext]).filter(Boolean);
+}
+
+export function getCategoryIcon(category: string): string {
+  switch (category) {
+    case 'image': return '🖼️';
+    case 'document': return '📄';
+    case 'video': return '🎥';
+    case 'audio': return '🎵';
+    case 'archive': return '📦';
+    default: return '📁';
+  }
 }
 
 export function formatFileSize(bytes: number): string {
