@@ -82,12 +82,12 @@ export const BatchConversionControls = ({
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <span>Batch Conversion Controls</span>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">{files.length} files</Badge>
+        <CardTitle className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <span className="text-lg sm:text-xl">Batch Conversion Controls</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary" className="text-xs">{files.length} files</Badge>
             {completedCount > 0 && (
-              <Badge variant="default" className="bg-green-500">
+              <Badge variant="default" className="bg-green-500 text-xs">
                 {completedCount} completed
               </Badge>
             )}
@@ -97,9 +97,9 @@ export const BatchConversionControls = ({
       <CardContent className="space-y-4">
         {/* Global Settings */}
         <div className="space-y-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
             <Select value={globalOutputFormat} onValueChange={setGlobalOutputFormat}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-full sm:w-48">
                 <SelectValue placeholder="Apply format to all" />
               </SelectTrigger>
               <SelectContent>
@@ -116,25 +116,29 @@ export const BatchConversionControls = ({
               </SelectContent>
             </Select>
 
-            {globalOutputFormat && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowGlobalSettings(!showGlobalSettings)}
-              >
-                <Settings className="h-4 w-4 mr-1" />
-                Settings
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+              {globalOutputFormat && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowGlobalSettings(!showGlobalSettings)}
+                  className="flex-1 sm:flex-none"
+                >
+                  <Settings className="h-4 w-4 mr-1" />
+                  Settings
+                </Button>
+              )}
 
-            <Button
-              onClick={handleApplyToAll}
-              disabled={!globalOutputFormat}
-              variant="secondary"
-              size="sm"
-            >
-              Apply to All
-            </Button>
+              <Button
+                onClick={handleApplyToAll}
+                disabled={!globalOutputFormat}
+                variant="secondary"
+                size="sm"
+                className="flex-1 sm:flex-none"
+              >
+                Apply to All
+              </Button>
+            </div>
           </div>
 
           {showGlobalSettings && globalOutputFormat && (
@@ -161,21 +165,27 @@ export const BatchConversionControls = ({
         )}
 
         {/* Batch Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <Button
             onClick={onBatchConvert}
             disabled={!canStartBatch || isConverting}
-            className="flex-1 max-w-xs"
+            className="flex-1 sm:max-w-xs"
           >
             {isConverting ? (
               <>
                 <RotateCw className="h-4 w-4 mr-2 animate-spin" />
-                Converting...
+                <span className="hidden sm:inline">Converting...</span>
+                <span className="sm:hidden">Converting</span>
               </>
             ) : (
               <>
                 <Play className="h-4 w-4 mr-2" />
-                Convert All ({files.filter(f => f.selectedOutputFormat).length})
+                <span className="hidden sm:inline">
+                  Convert All ({files.filter(f => f.selectedOutputFormat).length})
+                </span>
+                <span className="sm:hidden">
+                  Convert ({files.filter(f => f.selectedOutputFormat).length})
+                </span>
               </>
             )}
           </Button>
@@ -184,10 +194,11 @@ export const BatchConversionControls = ({
             onClick={onBatchDownload}
             disabled={!canDownloadBatch}
             variant="outline"
-            className="flex-1 max-w-xs"
+            className="flex-1 sm:max-w-xs"
           >
             <Download className="h-4 w-4 mr-2" />
-            Download All ({completedCount})
+            <span className="hidden sm:inline">Download All ({completedCount})</span>
+            <span className="sm:hidden">Download ({completedCount})</span>
           </Button>
         </div>
 

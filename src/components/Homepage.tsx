@@ -1,8 +1,9 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Header } from "./Header";
 import { FileUploadZone } from "./FileUploadZone";
 import { UploadedFileItem } from "./UploadedFileItem";
 import { BatchConversionControls } from "./BatchConversionControls";
+import { ConversionHistory, ConversionHistoryItem } from "./ConversionHistory";
 import { Footer } from "./Footer";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -27,8 +28,46 @@ interface UploadedFile {
 
 const Homepage = () => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [conversionHistory, setConversionHistory] = useState<ConversionHistoryItem[]>([]);
   const [isBatchConverting, setIsBatchConverting] = useState(false);
   const { toast } = useToast();
+
+  // Auto-cleanup expired files from history
+  useEffect(() => {
+    const checkExpiredFiles = () => {
+      const now = new Date();
+      setConversionHistory(prev => 
+        prev.filter(item => item.expiresAt.getTime() > now.getTime())
+      );
+    };
+
+    // Check every minute for expired files
+    const interval = setInterval(checkExpiredFiles, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Add completed conversions to history
+  const addToHistory = useCallback((file: UploadedFile) => {
+    if (file.conversionStatus === 'completed' && file.downloadUrl && file.selectedOutputFormat) {
+      const historyItem: ConversionHistoryItem = {
+        id: crypto.randomUUID(),
+        originalFileName: file.file.name,
+        originalFormat: file.detectedFormat.extension,
+        targetFormat: file.selectedOutputFormat.extension,
+        fileSize: file.file.size,
+        downloadUrl: file.downloadUrl,
+        convertedAt: new Date(),
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000) // 10 minutes from now
+      };
+
+      setConversionHistory(prev => [historyItem, ...prev]);
+      
+      // Set auto-cleanup for this specific file
+      setTimeout(() => {
+        setConversionHistory(prev => prev.filter(item => item.id !== historyItem.id));
+      }, 10 * 60 * 1000); // 10 minutes
+    }
+  }, []);
 
   const handleFilesSelected = (selectedFiles: File[]) => {
     const newUploadedFiles: UploadedFile[] = selectedFiles.map(file => {
@@ -62,11 +101,19 @@ const Homepage = () => {
 
   const updateFile = useCallback((fileId: string, updates: Partial<UploadedFile>) => {
     setUploadedFiles(prev =>
-      prev.map(file =>
-        file.id === fileId ? { ...file, ...updates } : file
-      )
+      prev.map(file => {
+        if (file.id === fileId) {
+          const updatedFile = { ...file, ...updates };
+          // Add to history when file conversion is completed
+          if (updates.conversionStatus === 'completed' && file.conversionStatus !== 'completed') {
+            addToHistory(updatedFile);
+          }
+          return updatedFile;
+        }
+        return file;
+      })
     );
-  }, []);
+  }, [addToHistory]);
 
   const handleFormatSelect = (fileId: string, outputFormat: FileFormat) => {
     updateFile(fileId, { selectedOutputFormat: outputFormat });
@@ -168,6 +215,36 @@ const Homepage = () => {
   };
 
   const completedCount = uploadedFiles.filter(f => f.conversionStatus === 'completed').length;
+
+  // History handlers
+  const handleHistoryDownload = async (item: ConversionHistoryItem) => {
+    try {
+      const link = document.createElement('a');
+      link.href = item.downloadUrl;
+      link.download = `${item.originalFileName.split('.')[0]}.${item.targetFormat}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      toast({
+        title: "Download failed",
+        description: "Failed to download the file.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleClearHistory = () => {
+    setConversionHistory([]);
+    toast({
+      title: "History cleared",
+      description: "All conversion history has been cleared."
+    });
+  };
+
+  const handleRemoveHistoryItem = (id: string) => {
+    setConversionHistory(prev => prev.filter(item => item.id !== id));
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -278,7 +355,21 @@ const Homepage = () => {
           </section>
         )}
 
-        {/* Features Section */}
+        {/* Conversion History Section */}
+        {conversionHistory.length > 0 && (
+          <section className="py-8 bg-background">
+            <div className="container px-4">
+              <div className="max-w-6xl mx-auto">
+                <ConversionHistory
+                  history={conversionHistory}
+                  onDownload={handleHistoryDownload}
+                  onClearHistory={handleClearHistory}
+                  onRemoveItem={handleRemoveHistoryItem}
+                />
+              </div>
+            </div>
+          </section>
+        )}
         <section className="py-16">
           <div className="container px-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12">

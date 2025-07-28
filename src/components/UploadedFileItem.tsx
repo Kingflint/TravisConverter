@@ -167,7 +167,7 @@ export const UploadedFileItem = ({
   return (
     <Card className="w-full">
       <CardContent className="p-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           {/* File Icon & Info */}
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <div className="flex-shrink-0 w-10 h-10 bg-muted rounded-lg flex items-center justify-center">
@@ -177,7 +177,7 @@ export const UploadedFileItem = ({
               <p className="text-sm font-medium text-foreground truncate">
                 {file.name}
               </p>
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex flex-wrap items-center gap-2 mt-1">
                 <Badge variant="secondary" className="text-xs">
                   {detectedFormat.name}
                 </Badge>
@@ -188,101 +188,110 @@ export const UploadedFileItem = ({
             </div>
           </div>
 
-          {/* Convert To Dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground whitespace-nowrap">
-              Convert to:
-            </span>
-            <Select value={selectedOutputFormatState} onValueChange={handleFormatChange}>
-              <SelectTrigger className="w-32 bg-background border shadow-sm">
-                <SelectValue placeholder="Choose format" />
-              </SelectTrigger>
-              <SelectContent className="bg-background border shadow-elegant z-50 max-h-60">
-                {availableFormats.map((format) => (
-                  <SelectItem 
-                    key={format.extension} 
-                    value={format.extension}
-                    className="hover:bg-muted cursor-pointer"
+          {/* Convert To Dropdown - Mobile: Full width, Desktop: Fixed width */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <span className="text-sm text-muted-foreground whitespace-nowrap hidden sm:inline">
+                Convert to:
+              </span>
+              <Select value={selectedOutputFormatState} onValueChange={handleFormatChange}>
+                <SelectTrigger className="w-full sm:w-32 bg-background border shadow-sm">
+                  <SelectValue placeholder="Choose format" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border shadow-elegant z-50 max-h-60">
+                  {availableFormats.map((format) => (
+                    <SelectItem 
+                      key={format.extension} 
+                      value={format.extension}
+                      className="hover:bg-muted cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs">{getCategoryIcon(format.category)}</span>
+                        <span className="font-medium">{format.name}</span>
+                        <span className="text-xs text-muted-foreground uppercase">
+                          .{format.extension}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Settings, Actions & Status */}
+            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+              {/* Status Badge */}
+              <div className="flex items-center gap-2">
+                {getStatusBadge()}
+              </div>
+              
+              <div className="flex items-center gap-1">
+                {/* Convert Button */}
+                {selectedOutputFormatState && !conversionJob && (
+                  <Button
+                    onClick={handleConvert}
+                    disabled={isConverting || disabled}
+                    size="sm"
+                    className="h-8 px-3"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs">{getCategoryIcon(format.category)}</span>
-                      <span className="font-medium">{format.name}</span>
-                      <span className="text-xs text-muted-foreground uppercase">
-                        .{format.extension}
-                      </span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                    {isConverting ? (
+                      <RotateCw className="h-3 w-3 animate-spin mr-1" />
+                    ) : null}
+                    <span className="hidden sm:inline">Convert</span>
+                    <span className="sm:hidden">Conv</span>
+                  </Button>
+                )}
+                
+                {/* Download Button */}
+                {conversionJob?.status === 'completed' && (
+                  <Button
+                    onClick={handleDownload}
+                    variant="default"
+                    size="sm"
+                    className="h-8 px-3 bg-green-600 hover:bg-green-700"
+                  >
+                    <Download className="h-3 w-3 mr-1" />
+                    <span className="hidden sm:inline">Download</span>
+                    <span className="sm:hidden">DL</span>
+                  </Button>
+                )}
+                
+                {/* Error Indicator */}
+                {conversionJob?.status === 'error' && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="h-8 px-3"
+                    disabled
+                  >
+                    <AlertCircle className="h-3 w-3 mr-1" />
+                    <span className="hidden sm:inline">Failed</span>
+                    <span className="sm:hidden">Err</span>
+                  </Button>
+                )}
 
-          {/* Settings, Actions & Status */}
-          <div className="flex items-center gap-2">
-            {/* Status Badge */}
-            {getStatusBadge()}
-            
-            {/* Convert Button */}
-            {selectedOutputFormatState && !conversionJob && (
-              <Button
-                onClick={handleConvert}
-                disabled={isConverting}
-                size="sm"
-                className="h-8 px-3"
-              >
-                {isConverting ? (
-                  <RotateCw className="h-3 w-3 animate-spin mr-1" />
-                ) : null}
-                Convert
-              </Button>
-            )}
-            
-            {/* Download Button */}
-            {conversionJob?.status === 'completed' && (
-              <Button
-                onClick={handleDownload}
-                variant="default"
-                size="sm"
-                className="h-8 px-3 bg-green-600 hover:bg-green-700"
-              >
-                <Download className="h-3 w-3 mr-1" />
-                Download
-              </Button>
-            )}
-            
-            {/* Error Indicator */}
-            {conversionJob?.status === 'error' && (
-              <Button
-                variant="destructive"
-                size="sm"
-                className="h-8 px-3"
-                disabled
-              >
-                <AlertCircle className="h-3 w-3 mr-1" />
-                Failed
-              </Button>
-            )}
-
-            {/* Settings */}
-            {selectedOutputFormatState && !conversionJob && (
-              <ConversionSettings
-                inputFormat={detectedFormat}
-                outputFormat={availableFormats.find(f => f.extension === selectedOutputFormatState)!}
-                settings={settings}
-                onSettingsChange={setSettings}
-              />
-            )}
-            
-            {/* Remove Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onRemove}
-              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-              disabled={isConverting}
-            >
-              <X className="h-4 w-4" />
-            </Button>
+                {/* Settings */}
+                {selectedOutputFormatState && !conversionJob && (
+                  <ConversionSettings
+                    inputFormat={detectedFormat}
+                    outputFormat={availableFormats.find(f => f.extension === selectedOutputFormatState)!}
+                    settings={settings}
+                    onSettingsChange={setSettings}
+                  />
+                )}
+                
+                {/* Remove Button */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onRemove}
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                  disabled={isConverting || disabled}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
         
