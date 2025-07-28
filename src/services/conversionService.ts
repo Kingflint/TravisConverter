@@ -4,7 +4,7 @@ import { FileFormat } from "@/utils/formatDetection";
 
 export interface ConversionJob {
   id: string;
-  status: 'pending' | 'uploading' | 'converting' | 'completed' | 'error';
+  status: 'queued' | 'converting' | 'completed' | 'error';
   progress: number;
   error_message?: string;
   original_file_path?: string;
@@ -46,7 +46,7 @@ export class ConversionService {
         original_format: originalFormat,
         target_format: targetFormat,
         original_file_path: filePath,
-        status: 'pending'
+        status: 'queued'
       })
       .select('id')
       .single();
@@ -114,8 +114,8 @@ export class ConversionService {
 
   private static getProgressFromStatus(status: string): number {
     switch (status) {
-      case 'pending': return 0;
-      case 'uploading': return 10;
+      case 'queued': return 0;
+      case 'queued': return 10;
       case 'converting': return 50;
       case 'completed': return 100;
       case 'error': return 0;

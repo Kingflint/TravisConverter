@@ -151,8 +151,7 @@ export const UploadedFileItem = ({
     if (!conversionJob) return null;
     
     switch (conversionJob.status) {
-      case 'pending':
-      case 'uploading':
+      case 'queued':
       case 'converting':
         return <Badge variant="secondary" className="text-xs">Converting...</Badge>;
       case 'completed':
