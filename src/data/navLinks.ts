@@ -148,53 +148,5 @@ export const navigationData: NavCategory[] = [
         ]
       }
     ]
-  },
-  {
-    title: "API",
-    sections: [
-      {
-        title: "Documentation",
-        items: [
-          { title: "API Job Builder", href: "/api/job-builder" },
-          { title: "API Documentation", href: "/api/documentation" },
-        ]
-      },
-      {
-        title: "Conversion APIs",
-        items: [
-          { title: "File Conversion API", href: "/api/file-conversion" },
-          { title: "Image Conversion API", href: "/api/image-conversion" },
-          { title: "Audio Conversion API", href: "/api/audio-conversion" },
-          { title: "Document Conversion API", href: "/api/document-conversion" },
-          { title: "PDF Conversion API", href: "/api/pdf-conversion" },
-          { title: "MP4 Conversion API", href: "/api/mp4-conversion" },
-          { title: "Video Conversion API", href: "/api/video-conversion" },
-        ]
-      },
-      {
-        title: "Specific APIs",
-        items: [
-          { title: "JPG to PDF API", href: "/api/jpg-to-pdf" },
-          { title: "Video to MP3 API", href: "/api/video-to-mp3" },
-          { title: "HEIC to JPG API", href: "/api/heic-to-jpg" },
-          { title: "PDF to JPG API", href: "/api/pdf-to-jpg" },
-          { title: "Webp to PNG API", href: "/api/webp-to-png" },
-          { title: "PDF to WORD API", href: "/api/pdf-to-word" },
-          { title: "MP4 to MP3 API", href: "/api/mp4-to-mp3" },
-          { title: "Webp to JPG API", href: "/api/webp-to-jpg" },
-          { title: "WORD to PDF API", href: "/api/word-to-pdf" },
-          { title: "HTML to PDF API", href: "/api/html-to-pdf" },
-          { title: "Website Screenshot API", href: "/api/website-screenshot" },
-        ]
-      },
-      {
-        title: "Compression APIs",
-        items: [
-          { title: "Video Compression API", href: "/api/video-compression" },
-          { title: "Compress PDF API", href: "/api/compress-pdf" },
-          { title: "Image Compression API", href: "/api/image-compression" },
-        ]
-      }
-    ]
   }
 ];

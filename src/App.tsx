@@ -81,30 +81,6 @@ import UnlockPdf from "./pages/tools/UnlockPdf";
 import RotatePdf from "./pages/tools/RotatePdf";
 import ExtractImageFromPdf from "./pages/tools/ExtractImageFromPdf";
 
-// API Pages
-import JobBuilder from "./pages/api/JobBuilder";
-import Documentation from "./pages/api/Documentation";
-import FileConversion from "./pages/api/FileConversion";
-import ImageConversion from "./pages/api/ImageConversion";
-import AudioConversion from "./pages/api/AudioConversion";
-import DocumentConversion from "./pages/api/DocumentConversion";
-import PdfConversion from "./pages/api/PdfConversion";
-import Mp4Conversion from "./pages/api/Mp4Conversion";
-import VideoConversion from "./pages/api/VideoConversion";
-import ApiJpgToPdf from "./pages/api/JpgToPdf";
-import ApiVideoToMp3 from "./pages/api/VideoToMp3";
-import ApiHeicToJpg from "./pages/api/HeicToJpg";
-import ApiPdfToJpg from "./pages/api/PdfToJpg";
-import ApiWebpToPng from "./pages/api/WebpToPng";
-import ApiPdfToWord from "./pages/api/PdfToWord";
-import ApiMp4ToMp3 from "./pages/api/Mp4ToMp3";
-import ApiWebpToJpg from "./pages/api/WebpToJpg";
-import WordToPdf from "./pages/api/WordToPdf";
-import HtmlToPdf from "./pages/api/HtmlToPdf";
-import WebsiteScreenshot from "./pages/api/WebsiteScreenshot";
-import VideoCompression from "./pages/api/VideoCompression";
-import CompressPdf from "./pages/api/CompressPdf";
-import ImageCompression from "./pages/api/ImageCompression";
 
 const queryClient = new QueryClient();
 
@@ -189,31 +165,6 @@ const App = () => (
           <Route path="/tools/unlock-pdf" element={<UnlockPdf />} />
           <Route path="/tools/rotate-pdf" element={<RotatePdf />} />
           <Route path="/tools/extract-image-from-pdf" element={<ExtractImageFromPdf />} />
-          
-          {/* API Routes */}
-          <Route path="/api/job-builder" element={<JobBuilder />} />
-          <Route path="/api/documentation" element={<Documentation />} />
-          <Route path="/api/file-conversion" element={<FileConversion />} />
-          <Route path="/api/image-conversion" element={<ImageConversion />} />
-          <Route path="/api/audio-conversion" element={<AudioConversion />} />
-          <Route path="/api/document-conversion" element={<DocumentConversion />} />
-          <Route path="/api/pdf-conversion" element={<PdfConversion />} />
-          <Route path="/api/mp4-conversion" element={<Mp4Conversion />} />
-          <Route path="/api/video-conversion" element={<VideoConversion />} />
-          <Route path="/api/jpg-to-pdf" element={<ApiJpgToPdf />} />
-          <Route path="/api/video-to-mp3" element={<ApiVideoToMp3 />} />
-          <Route path="/api/heic-to-jpg" element={<ApiHeicToJpg />} />
-          <Route path="/api/pdf-to-jpg" element={<ApiPdfToJpg />} />
-          <Route path="/api/webp-to-png" element={<ApiWebpToPng />} />
-          <Route path="/api/pdf-to-word" element={<ApiPdfToWord />} />
-          <Route path="/api/mp4-to-mp3" element={<ApiMp4ToMp3 />} />
-          <Route path="/api/webp-to-jpg" element={<ApiWebpToJpg />} />
-          <Route path="/api/word-to-pdf" element={<WordToPdf />} />
-          <Route path="/api/html-to-pdf" element={<HtmlToPdf />} />
-          <Route path="/api/website-screenshot" element={<WebsiteScreenshot />} />
-          <Route path="/api/video-compression" element={<VideoCompression />} />
-          <Route path="/api/compress-pdf" element={<CompressPdf />} />
-          <Route path="/api/image-compression" element={<ImageCompression />} />
           
           <Route path="*" element={<NotFound />} />
         </Routes>
