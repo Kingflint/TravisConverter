@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./hooks/useAuth";
 import Index from "./pages/Index";
 import VideoConverter from "./pages/VideoConverter";
 import AudioConverter from "./pages/AudioConverter";
@@ -10,6 +11,7 @@ import DocumentConverter from "./pages/DocumentConverter";
 import ImageConverter from "./pages/ImageConverter";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
+import { Auth } from "./pages/Auth";
 
 // Video/Audio Converters
 import VideoToGif from "./pages/convert/VideoToGif";
@@ -109,16 +111,18 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/video-converter" element={<VideoConverter />} />
-          <Route path="/audio-converter" element={<AudioConverter />} />
-          <Route path="/image-converter" element={<ImageConverter />} />
-          <Route path="/document-converter" element={<DocumentConverter />} />
-          <Route path="/pricing" element={<Pricing />} />
+      <AuthProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/video-converter" element={<VideoConverter />} />
+            <Route path="/audio-converter" element={<AudioConverter />} />
+            <Route path="/image-converter" element={<ImageConverter />} />
+            <Route path="/document-converter" element={<DocumentConverter />} />
+            <Route path="/pricing" element={<Pricing />} />
           
           {/* Convert Routes */}
           <Route path="/convert/mp3-converter" element={<Mp3Converter />} />
@@ -213,7 +217,8 @@ const App = () => (
           
           <Route path="*" element={<NotFound />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

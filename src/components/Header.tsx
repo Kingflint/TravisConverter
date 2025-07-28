@@ -2,8 +2,12 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ChevronDown, Search, User } from "lucide-react";
 import { MegaMenu } from "./MegaMenu";
+import { useAuth } from "@/hooks/useAuth";
+import { Link } from "react-router-dom";
 
 export const Header = () => {
+  const { user, signOut } = useAuth();
+
   return (
     <header className="border-b bg-background sticky top-0 z-50">
       <div className="container px-4 py-3">
@@ -25,13 +29,37 @@ export const Header = () => {
               <Search className="h-4 w-4" />
             </Button>
             
-            <Button variant="ghost" size="sm" className="text-foreground hover:text-primary">
-              Log In
-            </Button>
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="flex items-center space-x-2">
+                    <User className="h-4 w-4" />
+                    <span className="hidden md:inline">Account</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem className="cursor-pointer text-foreground">
+                    {user.email}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <button onClick={signOut} className="w-full text-left cursor-pointer">
+                      Sign Out
+                    </button>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm" className="text-foreground hover:text-primary">
+                  <Link to="/auth">Log In</Link>
+                </Button>
 
-            <Button size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground px-6">
-              Sign Up
-            </Button>
+                <Button asChild size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground px-6">
+                  <Link to="/auth">Sign Up</Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </div>
