@@ -21,7 +21,14 @@ export const Header = () => {
           </div>
 
           {/* Navigation */}
-          <MegaMenu />
+          <div className="flex items-center space-x-4">
+            <Link to="/file-converter">
+              <Button variant="ghost" className="text-foreground hover:text-primary">
+                File Converter
+              </Button>
+            </Link>
+            <MegaMenu />
+          </div>
 
           {/* Right side */}
           <div className="flex items-center space-x-3">
