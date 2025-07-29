@@ -237,7 +237,20 @@ export const FileUploadZone = ({
                 
                 <DropdownMenuItem 
                   className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
-                  onClick={() => (document.querySelector('input[type="file"]') as HTMLInputElement)?.click()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.multiple = true;
+                    input.accept = acceptedFileTypes;
+                    input.onchange = (event) => {
+                      const files = Array.from((event.target as HTMLInputElement).files || []);
+                      if (files.length > 0) {
+                        handleFileUpload(files);
+                      }
+                    };
+                    input.click();
+                  }}
                 >
                   <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary/10 mr-3">
                     <Upload className="w-4 h-4 text-primary" />
