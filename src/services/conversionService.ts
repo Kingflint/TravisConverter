@@ -64,20 +64,36 @@ export class ConversionService {
     outputFormat: string,
     originalFilePath: string,
     settings?: ConversionOptions
-  ): Promise<void> {
+  ): Promise<ConversionJob> {
     const { data, error } = await supabase.functions.invoke('convert-file', {
       body: {
         jobId,
         inputFormat,
         outputFormat,
         originalFilePath,
-        settings
+        settings: settings || {}
       }
     });
 
     if (error) {
       throw new Error(`Conversion failed: ${error.message}`);
     }
+
+    if (!data?.success) {
+      throw new Error('Conversion failed: Unknown error');
+    }
+
+    // Return the conversion job data from the response
+    return {
+      id: jobId,
+      status: 'converting',
+      progress: 25,
+      file_name: originalFilePath.split('/').pop() || '',
+      original_format: inputFormat,
+      target_format: outputFormat,
+      converted_file_path: data.convertedFilePath,
+      original_file_path: originalFilePath
+    };
   }
 
   static async getConversionStatus(jobId: string): Promise<ConversionJob | null> {
@@ -114,7 +130,6 @@ export class ConversionService {
 
   private static getProgressFromStatus(status: string): number {
     switch (status) {
-      case 'queued': return 0;
       case 'queued': return 10;
       case 'converting': return 50;
       case 'completed': return 100;

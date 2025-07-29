@@ -85,8 +85,8 @@ export const UploadedFileItem = ({
         filePath
       );
       
-      // Start conversion
-      await ConversionService.startConversion(
+      // Start conversion and get initial job data
+      const jobData = await ConversionService.startConversion(
         jobId,
         detectedFormat.extension,
         selectedOutputFormatState,
@@ -94,12 +94,33 @@ export const UploadedFileItem = ({
         settings
       );
       
+      // Update with initial job data
+      setConversionJobState(jobData);
+      onUpdateFile?.({ 
+        conversionJob: jobData, 
+        conversionStatus: 'converting',
+        progress: jobData.progress 
+      });
+      
       // Subscribe to job updates
       const unsubscribe = ConversionService.subscribeToJobUpdates(jobId, (job) => {
         setConversionJobState(job);
+        onUpdateFile?.({ 
+          conversionJob: job, 
+          conversionStatus: job.status,
+          progress: job.progress 
+        });
+        
         if (job.status === 'completed') {
           toast({ title: "Conversion completed!", description: "Your file is ready for download." });
           setIsConverting(false);
+          
+          // Get download URL
+          if (job.converted_file_path) {
+            ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
+              onUpdateFile?.({ downloadUrl });
+            });
+          }
         } else if (job.status === 'error') {
           toast({ 
             title: "Conversion failed", 

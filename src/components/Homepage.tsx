@@ -143,38 +143,73 @@ const Homepage = () => {
         updateFile(file.id, { conversionStatus: 'converting', progress: 0 });
       });
 
-      await ConversionService.batchConvert(
-        filesToConvert.map(file => ({
-          id: file.id,
-          file: file.file,
-          outputFormat: file.selectedOutputFormat!.extension,
-          settings: file.settings
-        })),
-        (fileId: string, job: ConversionJob) => {
-          updateFile(fileId, {
-            conversionJob: job,
-            progress: job.progress,
-            conversionStatus: job.status === 'completed' ? 'completed' : 
-                            job.status === 'error' ? 'error' : 'converting'
+      // Start conversions for each file
+      const conversionPromises = filesToConvert.map(async (file) => {
+        try {
+          // Upload file
+          const filePath = await ConversionService.uploadFile(file.file);
+          
+          // Create conversion job
+          const jobId = await ConversionService.createConversionJob(
+            file.file.name,
+            file.detectedFormat.extension,
+            file.selectedOutputFormat!.extension,
+            filePath
+          );
+          
+          // Start conversion and get initial job data
+          const jobData = await ConversionService.startConversion(
+            jobId,
+            file.detectedFormat.extension,
+            file.selectedOutputFormat!.extension,
+            filePath,
+            file.settings
+          );
+          
+          // Update with initial job data
+          updateFile(file.id, {
+            conversionJob: jobData,
+            progress: jobData.progress,
+            conversionStatus: 'converting'
           });
-
-          if (job.status === 'completed' && job.converted_file_path) {
-            ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
-              updateFile(fileId, { downloadUrl });
+          
+          // Subscribe to updates
+          const unsubscribe = ConversionService.subscribeToJobUpdates(jobId, (job) => {
+            updateFile(file.id, {
+              conversionJob: job,
+              progress: job.progress,
+              conversionStatus: job.status === 'completed' ? 'completed' : 
+                              job.status === 'error' ? 'error' : 'converting'
             });
-          }
+
+            if (job.status === 'completed' && job.converted_file_path) {
+              ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
+                updateFile(file.id, { downloadUrl });
+              });
+            }
+          });
+          
+          return { fileId: file.id, unsubscribe };
+        } catch (error) {
+          updateFile(file.id, {
+            conversionStatus: 'error',
+            progress: 0
+          });
+          throw error;
         }
-      );
+      });
+
+      await Promise.allSettled(conversionPromises);
 
       toast({
-        title: "Batch conversion completed",
-        description: "All files have been processed successfully.",
+        title: "Batch conversion started",
+        description: "Your files are being processed.",
       });
 
     } catch (error) {
       toast({
         title: "Batch conversion failed",
-        description: "Some files failed to convert. Please try again.",
+        description: "Some files failed to start conversion. Please try again.",
         variant: "destructive"
       });
     } finally {
