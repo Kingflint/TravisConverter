@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Upload, ChevronDown, Cloud, HardDrive, Link, X, ExternalLink } from "lucide-react";
+import { Upload, ChevronDown, Cloud, HardDrive, Link as LinkIcon, X, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -312,8 +313,8 @@ export const FileUploadZone = ({
                   className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
                   onClick={() => setShowUrlDialog(true)}
                 >
-                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
-                    <ExternalLink className="w-4 h-4 text-orange-500" />
+                   <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
+                    <LinkIcon className="w-4 h-4 text-orange-500" />
                   </div>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">From URL</span>
@@ -327,8 +328,8 @@ export const FileUploadZone = ({
           {/* File Size Limit */}
           <div className="text-sm text-muted-foreground">
             Max file size 1GB.{" "}
-            <Button variant="link" className="p-0 h-auto text-sm text-primary">
-              Sign Up
+            <Button asChild variant="link" className="p-0 h-auto text-sm text-primary">
+              <Link to="/auth">Sign Up</Link>
             </Button>
             {" "}for more
           </div>
