@@ -1,12 +1,12 @@
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Upload, ChevronDown, Cloud, HardDrive, Link, X } from "lucide-react";
+import { Upload, ChevronDown, Cloud, HardDrive, Link, X, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -230,26 +230,82 @@ export const FileUploadZone = ({
                   <ChevronDown className="w-4 h-4 ml-2" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-48 bg-background border shadow-elegant z-50">
-                <DropdownMenuItem className="hover:bg-muted cursor-pointer" onClick={() => (document.querySelector('input[type="file"]') as HTMLInputElement)?.click()}>
-                  <Upload className="w-4 h-4 mr-2" />
-                  Choose Files
+              <DropdownMenuContent align="center" className="w-56 bg-background border border-border shadow-lg z-50 p-1">
+                <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  Upload Source
+                </DropdownMenuLabel>
+                
+                <DropdownMenuItem 
+                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
+                  onClick={() => (document.querySelector('input[type="file"]') as HTMLInputElement)?.click()}
+                >
+                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary/10 mr-3">
+                    <Upload className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">From Device</span>
+                    <span className="text-xs text-muted-foreground">Select files locally</span>
+                  </div>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted cursor-pointer" onClick={() => handleCloudUpload('Dropbox')}>
-                  <Cloud className="w-4 h-4 mr-2" />
-                  From Dropbox
+
+                <DropdownMenuSeparator className="my-1" />
+                
+                <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  Cloud Storage
+                </DropdownMenuLabel>
+                
+                <DropdownMenuItem 
+                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
+                  onClick={() => handleCloudUpload('Dropbox')}
+                >
+                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
+                    <Cloud className="w-4 h-4 text-blue-500" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">Dropbox</span>
+                    <span className="text-xs text-muted-foreground">Import from Dropbox</span>
+                  </div>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted cursor-pointer" onClick={() => handleCloudUpload('Google Drive')}>
-                  <HardDrive className="w-4 h-4 mr-2" />
-                  From Google Drive
+                
+                <DropdownMenuItem 
+                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
+                  onClick={() => handleCloudUpload('Google Drive')}
+                >
+                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
+                    <HardDrive className="w-4 h-4 text-green-500" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">Google Drive</span>
+                    <span className="text-xs text-muted-foreground">Import from Drive</span>
+                  </div>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted cursor-pointer" onClick={() => handleCloudUpload('OneDrive')}>
-                  <HardDrive className="w-4 h-4 mr-2" />
-                  From OneDrive
+                
+                <DropdownMenuItem 
+                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
+                  onClick={() => handleCloudUpload('OneDrive')}
+                >
+                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
+                    <HardDrive className="w-4 h-4 text-purple-500" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">OneDrive</span>
+                    <span className="text-xs text-muted-foreground">Import from OneDrive</span>
+                  </div>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-muted cursor-pointer" onClick={() => setShowUrlDialog(true)}>
-                  <Link className="w-4 h-4 mr-2" />
-                  From URL
+
+                <DropdownMenuSeparator className="my-1" />
+                
+                <DropdownMenuItem 
+                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
+                  onClick={() => setShowUrlDialog(true)}
+                >
+                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
+                    <ExternalLink className="w-4 h-4 text-orange-500" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">From URL</span>
+                    <span className="text-xs text-muted-foreground">Download from link</span>
+                  </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
