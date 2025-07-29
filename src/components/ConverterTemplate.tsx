@@ -1,12 +1,20 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { FileUploadZone } from "@/components/FileUploadZone";
+import { UploadedFileItem } from "@/components/UploadedFileItem";
+import { BatchConversionControls } from "@/components/BatchConversionControls";
 import { AdvancedSettings } from "@/components/AdvancedSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { detectFileFormat, FileFormat } from "@/utils/formatDetection";
+import { ConversionService, ConversionJob } from "@/services/conversionService";
+import { ConversionOptions } from "@/components/ConversionSettings";
+import { useToast } from "@/hooks/use-toast";
 
 interface ConverterConfig {
   title: string;
@@ -23,17 +31,166 @@ interface ConverterTemplateProps {
   config: ConverterConfig;
 }
 
+interface UploadedFile {
+  id: string;
+  file: File;
+  detectedFormat: FileFormat;
+  selectedOutputFormat?: FileFormat;
+  settings?: ConversionOptions;
+  conversionStatus?: 'idle' | 'converting' | 'completed' | 'error';
+  conversionJob?: ConversionJob;
+  progress?: number;
+  downloadUrl?: string;
+}
+
 export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
-  const [files, setFiles] = useState<File[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [isBatchConverting, setIsBatchConverting] = useState(false);
   const [settings, setSettings] = useState({
     outputFormat: config.outputFormat,
     quality: 'high',
     resolution: 'original',
   });
+  const { toast } = useToast();
 
   const handleFilesSelected = (selectedFiles: File[]) => {
-    setFiles(selectedFiles);
+    const newUploadedFiles: UploadedFile[] = selectedFiles.map(file => {
+      const detectedFormat = detectFileFormat(file);
+      if (!detectedFormat) {
+        toast({
+          title: "Unsupported file format",
+          description: `File "${file.name}" is not supported for conversion.`,
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      return {
+        id: crypto.randomUUID(),
+        file,
+        detectedFormat,
+        conversionStatus: 'idle'
+      };
+    }).filter(Boolean) as UploadedFile[];
+
+    setUploadedFiles(prev => [...prev, ...newUploadedFiles]);
+    
+    if (newUploadedFiles.length > 0) {
+      toast({
+        title: "Files uploaded successfully",
+        description: `${newUploadedFiles.length} file(s) ready for conversion.`,
+      });
+    }
   };
+
+  const updateFile = useCallback((fileId: string, updates: Partial<UploadedFile>) => {
+    setUploadedFiles(prev =>
+      prev.map(file => 
+        file.id === fileId ? { ...file, ...updates } : file
+      )
+    );
+  }, []);
+
+  const handleFormatSelect = (fileId: string, outputFormat: FileFormat) => {
+    updateFile(fileId, { selectedOutputFormat: outputFormat });
+  };
+
+  const handleRemoveFile = (fileId: string) => {
+    setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
+  };
+
+  const handleBatchConvert = async () => {
+    const filesToConvert = uploadedFiles.filter(f => f.selectedOutputFormat && f.conversionStatus === 'idle');
+    
+    if (filesToConvert.length === 0) {
+      toast({
+        title: "No files ready for conversion",
+        description: "Please select output formats for your files.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsBatchConverting(true);
+    
+    try {
+      // Mark all files as converting
+      filesToConvert.forEach(file => {
+        updateFile(file.id, { conversionStatus: 'converting', progress: 0 });
+      });
+
+      await ConversionService.batchConvert(
+        filesToConvert.map(file => ({
+          id: file.id,
+          file: file.file,
+          outputFormat: file.selectedOutputFormat!.extension,
+          settings: file.settings
+        })),
+        (fileId: string, job: ConversionJob) => {
+          updateFile(fileId, {
+            conversionJob: job,
+            progress: job.progress,
+            conversionStatus: job.status === 'completed' ? 'completed' : 
+                            job.status === 'error' ? 'error' : 'converting'
+          });
+
+          if (job.status === 'completed' && job.converted_file_path) {
+            ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
+              updateFile(fileId, { downloadUrl });
+            });
+          }
+        }
+      );
+
+      toast({
+        title: "Batch conversion completed",
+        description: "All files have been processed successfully.",
+      });
+
+    } catch (error) {
+      toast({
+        title: "Batch conversion failed",
+        description: "Some files failed to convert. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsBatchConverting(false);
+    }
+  };
+
+  const handleBatchDownload = async () => {
+    const completedFiles = uploadedFiles.filter(f => f.conversionStatus === 'completed' && f.downloadUrl);
+    
+    if (completedFiles.length === 0) {
+      toast({
+        title: "No files ready for download",
+        description: "Complete some conversions first.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const downloadUrls = completedFiles.map(file => ({
+      name: `${file.file.name.split('.')[0]}.${file.selectedOutputFormat!.extension}`,
+      url: file.downloadUrl!
+    }));
+
+    try {
+      await ConversionService.downloadMultipleFiles(downloadUrls);
+      toast({
+        title: "Download started",
+        description: `Downloading ${completedFiles.length} files...`,
+      });
+    } catch (error) {
+      toast({
+        title: "Download failed",
+        description: "Failed to download files. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const completedCount = uploadedFiles.filter(f => f.conversionStatus === 'completed').length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -62,9 +219,98 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
               acceptedFileTypes={config.acceptedFileTypes}
               maxFileSize={config.maxFileSize}
             />
-            <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
           </div>
         </section>
+
+        {/* File Conversion Section */}
+        {uploadedFiles.length > 0 && (
+          <section className="py-8 bg-muted/30">
+            <div className="container px-4">
+              <div className="max-w-6xl mx-auto">
+                <h2 className="text-2xl font-semibold mb-6 text-foreground">
+                  File Conversion Center
+                </h2>
+                
+                {/* Batch Controls */}
+                <BatchConversionControls
+                  files={uploadedFiles}
+                  onUpdateFile={updateFile}
+                  onBatchConvert={handleBatchConvert}
+                  onBatchDownload={handleBatchDownload}
+                  isConverting={isBatchConverting}
+                  completedCount={completedCount}
+                />
+
+                {/* Files List */}
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-medium text-foreground">
+                      Uploaded Files ({uploadedFiles.length})
+                    </h3>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setUploadedFiles([])}
+                      disabled={isBatchConverting}
+                    >
+                      Clear All
+                    </Button>
+                  </div>
+                  
+                  {uploadedFiles.length > 10 ? (
+                    <ScrollArea className="h-96 border rounded-lg">
+                      <div className="space-y-3 p-4">
+                        {uploadedFiles.map((uploadedFile) => (
+                          <UploadedFileItem
+                            key={uploadedFile.id}
+                            file={uploadedFile.file}
+                            detectedFormat={uploadedFile.detectedFormat}
+                            selectedOutputFormat={uploadedFile.selectedOutputFormat}
+                            conversionJob={uploadedFile.conversionJob}
+                            progress={uploadedFile.progress}
+                            downloadUrl={uploadedFile.downloadUrl}
+                            conversionStatus={uploadedFile.conversionStatus || 'idle'}
+                            onRemove={() => handleRemoveFile(uploadedFile.id)}
+                            onFormatSelect={(outputFormat) => handleFormatSelect(uploadedFile.id, outputFormat)}
+                            onUpdateFile={(updates) => updateFile(uploadedFile.id, updates)}
+                            disabled={isBatchConverting}
+                          />
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  ) : (
+                    <div className="space-y-3">
+                      {uploadedFiles.map((uploadedFile) => (
+                        <UploadedFileItem
+                          key={uploadedFile.id}
+                          file={uploadedFile.file}
+                          detectedFormat={uploadedFile.detectedFormat}
+                          selectedOutputFormat={uploadedFile.selectedOutputFormat}
+                          conversionJob={uploadedFile.conversionJob}
+                          progress={uploadedFile.progress}
+                          downloadUrl={uploadedFile.downloadUrl}
+                          conversionStatus={uploadedFile.conversionStatus || 'idle'}
+                          onRemove={() => handleRemoveFile(uploadedFile.id)}
+                          onFormatSelect={(outputFormat) => handleFormatSelect(uploadedFile.id, outputFormat)}
+                          onUpdateFile={(updates) => updateFile(uploadedFile.id, updates)}
+                          disabled={isBatchConverting}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {!uploadedFiles.length && (
+          <section className="py-8">
+            <div className="container px-4">
+              <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+            </div>
+          </section>
+        )}
 
         <HowToSection type={config.category as "video" | "audio" | "image" | "document"} />
         
