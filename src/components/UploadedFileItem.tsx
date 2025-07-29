@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { X, Download, RotateCw, AlertCircle } from "lucide-react";
 import { FileFormat, formatFileSize, getCategoryIcon, getAvailableOutputFormats } from "@/utils/formatDetection";
 import { ConversionSettings, ConversionOptions } from "./ConversionSettings";
-import { ConversionService, ConversionJob } from "@/services/conversionService";
+import { ConversionJob, awsConversionService } from "@/services/awsConversionService";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedFileItemProps {
@@ -71,68 +71,47 @@ export const UploadedFileItem = ({
   const handleConvert = async () => {
     if (!selectedOutputFormatState) return;
     
+    const outputFormat = availableFormats.find(f => f.extension === selectedOutputFormatState);
+    if (!outputFormat) return;
+    
     setIsConverting(true);
     try {
-      // Upload file
-      toast({ title: "Uploading file..." });
-      const filePath = await ConversionService.uploadFile(file);
+      toast({ title: "Starting conversion..." });
       
-      // Create conversion job
-      const jobId = await ConversionService.createConversionJob(
-        file.name,
-        detectedFormat.extension,
-        selectedOutputFormatState,
-        filePath
-      );
-      
-      // Start conversion and get initial job data
-      const jobData = await ConversionService.startConversion(
-        jobId,
-        detectedFormat.extension,
-        selectedOutputFormatState,
-        filePath,
-        settings
-      );
-      
-      // Update with initial job data
-      setConversionJobState(jobData);
-      onUpdateFile?.({ 
-        conversionJob: jobData, 
-        conversionStatus: 'converting',
-        progress: jobData.progress 
-      });
-      
-      // Subscribe to job updates
-      const unsubscribe = ConversionService.subscribeToJobUpdates(jobId, (job) => {
-        setConversionJobState(job);
-        onUpdateFile?.({ 
-          conversionJob: job, 
-          conversionStatus: job.status,
-          progress: job.progress 
-        });
-        
-        if (job.status === 'completed') {
+      const jobs = await awsConversionService.batchConvert(
+        [file],
+        outputFormat,
+        settings,
+        (fileId, status, progressValue) => {
+          onUpdateFile?.({ 
+            conversionStatus: status,
+            progress: progressValue 
+          });
+        },
+        (fileId, job) => {
+          setConversionJobState(job);
+          onUpdateFile?.({ 
+            conversionJob: job, 
+            conversionStatus: 'completed',
+            progress: 100,
+            downloadUrl: job.downloadUrl
+          });
           toast({ title: "Conversion completed!", description: "Your file is ready for download." });
           setIsConverting(false);
-          
-          // Get download URL
-          if (job.converted_file_path) {
-            ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
-              onUpdateFile?.({ downloadUrl });
-            });
-          }
-        } else if (job.status === 'error') {
+        },
+        (fileId, error) => {
           toast({ 
             title: "Conversion failed", 
-            description: job.error_message || "An error occurred during conversion.",
+            description: error,
             variant: "destructive"
           });
           setIsConverting(false);
+          onUpdateFile?.({ 
+            conversionStatus: 'error',
+            progress: 0
+          });
         }
-      });
-      
-      // Cleanup subscription when component unmounts or conversion completes
-      return () => unsubscribe();
+      );
       
     } catch (error) {
       console.error('Conversion error:', error);
@@ -147,8 +126,7 @@ export const UploadedFileItem = ({
 
   const handleDownload = async () => {
     const jobToUse = conversionJobState || conversionJob;
-    const urlToUse = downloadUrl || (jobToUse?.converted_file_path ? 
-      await ConversionService.getDownloadUrl(jobToUse.converted_file_path) : null);
+    const urlToUse = downloadUrl || jobToUse?.downloadUrl;
     
     if (!urlToUse) return;
     
@@ -169,19 +147,40 @@ export const UploadedFileItem = ({
   };
 
   const getStatusBadge = () => {
-    if (!conversionJob) return null;
+    if (!conversionJob && conversionStatus === 'idle') return null;
     
-    switch (conversionJob.status) {
-      case 'queued':
+    const status = conversionJob?.status || conversionStatus;
+    
+    switch (status) {
+      case 'pending':
+      case 'uploading':
       case 'converting':
         return <Badge variant="secondary" className="text-xs">Converting...</Badge>;
       case 'completed':
         return <Badge variant="default" className="text-xs bg-green-500">Ready</Badge>;
+      case 'failed':
       case 'error':
         return <Badge variant="destructive" className="text-xs">Failed</Badge>;
       default:
         return null;
     }
+  };
+
+  const getProgressValue = () => {
+    return conversionJob?.progress || progress || 0;
+  };
+
+  const isConversionComplete = () => {
+    return conversionJob?.status === 'completed' || conversionStatus === 'completed';
+  };
+
+  const isConversionFailed = () => {
+    return conversionJob?.status === 'failed' || conversionStatus === 'error';
+  };
+
+  const isConversionInProgress = () => {
+    const status = conversionJob?.status || conversionStatus;
+    return status === 'converting' || status === 'uploading' || status === 'pending' || isConverting;
   };
 
   return (
@@ -247,7 +246,7 @@ export const UploadedFileItem = ({
               
               <div className="flex items-center gap-1">
                 {/* Convert Button */}
-                {selectedOutputFormatState && !conversionJob && (
+                {selectedOutputFormatState && !conversionJob && conversionStatus === 'idle' && (
                   <Button
                     onClick={handleConvert}
                     disabled={isConverting || disabled}
@@ -263,7 +262,7 @@ export const UploadedFileItem = ({
                 )}
                 
                 {/* Download Button */}
-                {conversionJob?.status === 'completed' && (
+                {isConversionComplete() && (
                   <Button
                     onClick={handleDownload}
                     variant="default"
@@ -277,7 +276,7 @@ export const UploadedFileItem = ({
                 )}
                 
                 {/* Error Indicator */}
-                {conversionJob?.status === 'error' && (
+                {isConversionFailed() && (
                   <Button
                     variant="destructive"
                     size="sm"
@@ -291,7 +290,7 @@ export const UploadedFileItem = ({
                 )}
 
                 {/* Settings */}
-                {selectedOutputFormatState && !conversionJob && (
+                {selectedOutputFormatState && !conversionJob && conversionStatus === 'idle' && (
                   <ConversionSettings
                     inputFormat={detectedFormat}
                     outputFormat={availableFormats.find(f => f.extension === selectedOutputFormatState)!}
@@ -316,20 +315,20 @@ export const UploadedFileItem = ({
         </div>
         
         {/* Progress Bar */}
-        {conversionJob && conversionJob.status !== 'completed' && conversionJob.status !== 'error' && (
+        {isConversionInProgress() && (
           <div className="mt-3 space-y-2">
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>Converting...</span>
-              <span>{conversionJob.progress}%</span>
+              <span>{getProgressValue()}%</span>
             </div>
-            <Progress value={conversionJob.progress} className="h-2" />
+            <Progress value={getProgressValue()} className="h-2" />
           </div>
         )}
         
         {/* Error Message */}
-        {conversionJob?.status === 'error' && conversionJob.error_message && (
+        {isConversionFailed() && conversionJob?.error && (
           <div className="mt-3 p-2 bg-destructive/10 border border-destructive/20 rounded text-xs text-destructive">
-            {conversionJob.error_message}
+            {conversionJob.error}
           </div>
         )}
       </CardContent>

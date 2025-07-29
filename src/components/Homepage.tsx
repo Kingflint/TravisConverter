@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { ChevronDown, FileText, Globe, Shield } from "lucide-react";
 import { detectFileFormat, formatFileSize, FileFormat } from "@/utils/formatDetection";
-import { ConversionService, ConversionJob } from "@/services/conversionService";
+import { awsConversionService, ConversionJob } from "@/services/awsConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
 
@@ -143,63 +143,34 @@ const Homepage = () => {
         updateFile(file.id, { conversionStatus: 'converting', progress: 0 });
       });
 
-      // Start conversions for each file
-      const conversionPromises = filesToConvert.map(async (file) => {
-        try {
-          // Upload file
-          const filePath = await ConversionService.uploadFile(file.file);
-          
-          // Create conversion job
-          const jobId = await ConversionService.createConversionJob(
-            file.file.name,
-            file.detectedFormat.extension,
-            file.selectedOutputFormat!.extension,
-            filePath
-          );
-          
-          // Start conversion and get initial job data
-          const jobData = await ConversionService.startConversion(
-            jobId,
-            file.detectedFormat.extension,
-            file.selectedOutputFormat!.extension,
-            filePath,
-            file.settings
-          );
-          
-          // Update with initial job data
-          updateFile(file.id, {
-            conversionJob: jobData,
-            progress: jobData.progress,
-            conversionStatus: 'converting'
-          });
-          
-          // Subscribe to updates
-          const unsubscribe = ConversionService.subscribeToJobUpdates(jobId, (job) => {
-            updateFile(file.id, {
-              conversionJob: job,
-              progress: job.progress,
-              conversionStatus: job.status === 'completed' ? 'completed' : 
-                              job.status === 'error' ? 'error' : 'converting'
+      await awsConversionService.batchConvert(
+        filesToConvert.map(file => file.file),
+        filesToConvert[0].selectedOutputFormat!,
+        filesToConvert[0].settings,
+        (fileId: string, status: string, progress: number) => {
+          const file = uploadedFiles.find(f => f.id === fileId);
+          if (file) {
+            updateFile(fileId, {
+              conversionStatus: status as any,
+              progress
             });
-
-            if (job.status === 'completed' && job.converted_file_path) {
-              ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
-                updateFile(file.id, { downloadUrl });
-              });
-            }
+          }
+        },
+        (fileId: string, job: ConversionJob) => {
+          updateFile(fileId, {
+            conversionJob: job,
+            conversionStatus: 'completed',
+            progress: 100,
+            downloadUrl: job.downloadUrl
           });
-          
-          return { fileId: file.id, unsubscribe };
-        } catch (error) {
-          updateFile(file.id, {
+        },
+        (fileId: string, error: string) => {
+          updateFile(fileId, {
             conversionStatus: 'error',
             progress: 0
           });
-          throw error;
         }
-      });
-
-      await Promise.allSettled(conversionPromises);
+      );
 
       toast({
         title: "Batch conversion started",
@@ -235,7 +206,9 @@ const Homepage = () => {
     }));
 
     try {
-      await ConversionService.downloadMultipleFiles(downloadUrls);
+      await awsConversionService.downloadMultipleFiles(
+        completedFiles.map(f => f.conversionJob!).filter(Boolean)
+      );
       toast({
         title: "Download started",
         description: `Downloading ${completedFiles.length} files...`,

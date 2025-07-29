@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { detectFileFormat, FileFormat } from "@/utils/formatDetection";
-import { ConversionService, ConversionJob } from "@/services/conversionService";
+import { awsConversionService, ConversionJob } from "@/services/awsConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
 
@@ -114,31 +114,37 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     setIsBatchConverting(true);
     
     try {
-      // Mark all files as converting
-      filesToConvert.forEach(file => {
-        updateFile(file.id, { conversionStatus: 'converting', progress: 0 });
-      });
-
-      await ConversionService.batchConvert(
-        filesToConvert.map(file => ({
-          id: file.id,
-          file: file.file,
-          outputFormat: file.selectedOutputFormat!.extension,
-          settings: file.settings
-        })),
+      await awsConversionService.batchConvert(
+        filesToConvert.map(file => file.file),
+        filesToConvert[0].selectedOutputFormat!,
+        filesToConvert[0].settings,
+        (fileId: string, status: string, progress: number) => {
+          const file = uploadedFiles.find(f => f.id === fileId);
+          if (file) {
+            updateFile(fileId, {
+              conversionStatus: status as any,
+              progress
+            });
+          }
+        },
         (fileId: string, job: ConversionJob) => {
           updateFile(fileId, {
             conversionJob: job,
-            progress: job.progress,
-            conversionStatus: job.status === 'completed' ? 'completed' : 
-                            job.status === 'error' ? 'error' : 'converting'
+            conversionStatus: 'completed',
+            progress: 100,
+            downloadUrl: job.downloadUrl
           });
-
-          if (job.status === 'completed' && job.converted_file_path) {
-            ConversionService.getDownloadUrl(job.converted_file_path).then(downloadUrl => {
-              updateFile(fileId, { downloadUrl });
-            });
-          }
+        },
+        (fileId: string, error: string) => {
+          updateFile(fileId, {
+            conversionStatus: 'error',
+            progress: 0
+          });
+          toast({
+            title: "Conversion failed",
+            description: error,
+            variant: "destructive"
+          });
         }
       );
 
@@ -159,7 +165,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   };
 
   const handleBatchDownload = async () => {
-    const completedFiles = uploadedFiles.filter(f => f.conversionStatus === 'completed' && f.downloadUrl);
+    const completedFiles = uploadedFiles.filter(f => f.conversionStatus === 'completed' && f.conversionJob);
     
     if (completedFiles.length === 0) {
       toast({
@@ -170,13 +176,10 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
       return;
     }
 
-    const downloadUrls = completedFiles.map(file => ({
-      name: `${file.file.name.split('.')[0]}.${file.selectedOutputFormat!.extension}`,
-      url: file.downloadUrl!
-    }));
-
     try {
-      await ConversionService.downloadMultipleFiles(downloadUrls);
+      await awsConversionService.downloadMultipleFiles(
+        completedFiles.map(f => f.conversionJob!).filter(Boolean)
+      );
       toast({
         title: "Download started",
         description: `Downloading ${completedFiles.length} files...`,
