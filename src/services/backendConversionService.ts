@@ -113,10 +113,18 @@ class BackendConversionService {
       const result = await response.json();
       
       if (result.success) {
-        // Convert export_url to full URL
-        const downloadUrl = result.export_url.startsWith('http') 
-          ? result.export_url 
-          : `${BASE_URL}${result.export_url}`;
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url;
+        
+        // Replace /static/ with /download/ in the path
+        if (downloadUrl.includes('/static/')) {
+          downloadUrl = downloadUrl.replace('/static/', '/download/');
+        }
+        
+        // Add base URL if not already a full URL
+        if (!downloadUrl.startsWith('http')) {
+          downloadUrl = `${BASE_URL}${downloadUrl}`;
+        }
         
         return {
           ...result,
