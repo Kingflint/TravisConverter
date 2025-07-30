@@ -1,0 +1,192 @@
+const BASE_URL = 'https://8a50a015f1db.ngrok-free.app';
+
+export interface ConversionOptions {
+  quality?: number;
+  resize?: [number, number];
+  preserve_transparency?: boolean;
+  video_codec?: string;
+  audio_codec?: string;
+  video_filter_flip?: string;
+  video_filter_rotate?: string;
+  video_fps?: string;
+  audio_filter_volume?: number;
+  cut_start?: string;
+  cut_end?: string;
+}
+
+export interface ConversionResult {
+  success: boolean;
+  export_url?: string;
+  output_format?: string;
+  input_format?: string;
+  conversion_method?: string;
+  dimensions?: {
+    width: number;
+    height: number;
+  };
+  error?: string;
+  message?: string;
+}
+
+class BackendConversionService {
+  private getEndpointForFormats(inputFormat: string, outputFormat: string, category: string): string {
+    // Normalize formats
+    const input = inputFormat.toLowerCase();
+    const output = outputFormat.toLowerCase();
+    
+    // Handle specific image endpoints
+    if (category === 'image') {
+      const specificEndpoints: Record<string, string> = {
+        'webp-png': '/api/image/webp-to-png',
+        'jfif-png': '/api/image/jfif-to-png',
+        'png-svg': '/api/image/png-to-svg',
+        'heic-jpg': '/api/image/heic-to-jpg',
+        'heic-png': '/api/image/heic-to-png',
+        'webp-jpg': '/api/image/webp-to-jpg',
+      };
+      
+      const key = `${input}-${output}`;
+      if (specificEndpoints[key]) {
+        return specificEndpoints[key];
+      }
+      
+      // Handle SVG conversion
+      if (input === 'svg' || output === 'svg') {
+        return '/api/image/svg-convert';
+      }
+      
+      // Default image conversion
+      return '/api/image/image-convert';
+    }
+    
+    // Handle video/audio endpoints
+    if (category === 'video') {
+      if (output === 'mp3' || output === 'wav' || output === 'aac') {
+        return '/api/video_audio/video-to-audio';
+      }
+      return '/api/video_video/video-to-video';
+    }
+    
+    if (category === 'audio') {
+      return '/api/audio_audio/audio-to-audio';
+    }
+    
+    return '/api/image/image-convert'; // fallback
+  }
+
+  async convertFile(
+    file: File,
+    outputFormat: string,
+    options: ConversionOptions = {},
+    category: string = 'image'
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON
+      const inputBody = {
+        tasks: {
+          convert: {
+            output_format: outputFormat,
+            options
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      // Get the appropriate endpoint
+      const inputFormat = file.name.split('.').pop() || '';
+      const endpoint = this.getEndpointForFormats(inputFormat, outputFormat, category);
+      
+      const response = await fetch(`${BASE_URL}${endpoint}`, {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || errorData.message || `HTTP ${response.status}`);
+      }
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        // Convert export_url to full URL
+        const downloadUrl = result.export_url.startsWith('http') 
+          ? result.export_url 
+          : `${BASE_URL}${result.export_url}`;
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'Conversion failed');
+      }
+    } catch (error) {
+      console.error('Conversion error:', error);
+      throw error;
+    }
+  }
+
+  async batchConvert(
+    files: File[],
+    outputFormat: string,
+    options: ConversionOptions = {},
+    category: string = 'image',
+    onProgress?: (fileIndex: number, progress: number) => void,
+    onComplete?: (fileIndex: number, result: ConversionResult) => void,
+    onError?: (fileIndex: number, error: string) => void
+  ): Promise<ConversionResult[]> {
+    const results: ConversionResult[] = [];
+    
+    for (let i = 0; i < files.length; i++) {
+      try {
+        onProgress?.(i, 0);
+        
+        const result = await this.convertFile(files[i], outputFormat, options, category);
+        
+        onProgress?.(i, 100);
+        onComplete?.(i, result);
+        results.push(result);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Conversion failed';
+        onError?.(i, errorMessage);
+        results.push({
+          success: false,
+          error: errorMessage
+        });
+      }
+    }
+    
+    return results;
+  }
+
+  async getSupportedFormats(): Promise<string[]> {
+    try {
+      const response = await fetch(`${BASE_URL}/api/image/formats`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch supported formats');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching formats:', error);
+      // Fallback to known formats
+      return ['BMP', 'EPS', 'GIF', 'ICO', 'JPEG', 'JPG', 'PNG', 'PSD', 'SVG', 'TGA', 'TIFF', 'WebP', 'HEIC', 'JFIF'];
+    }
+  }
+
+  async healthCheck(): Promise<boolean> {
+    try {
+      const response = await fetch(`${BASE_URL}/api/image/health`);
+      return response.ok;
+    } catch (error) {
+      console.error('Health check failed:', error);
+      return false;
+    }
+  }
+}
+
+export const backendConversionService = new BackendConversionService();

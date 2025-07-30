@@ -7,14 +7,14 @@ import { Progress } from "@/components/ui/progress";
 import { X, Download, RotateCw, AlertCircle } from "lucide-react";
 import { FileFormat, formatFileSize, getCategoryIcon, getAvailableOutputFormats } from "@/utils/formatDetection";
 import { ConversionSettings, ConversionOptions } from "./ConversionSettings";
-import { ConversionJob, awsConversionService } from "@/services/awsConversionService";
+import { backendConversionService, ConversionOptions as BackendConversionOptions } from "@/services/backendConversionService";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedFileItemProps {
   file: File;
   detectedFormat: FileFormat;
   selectedOutputFormat?: FileFormat;
-  conversionJob?: ConversionJob;
+  conversionResult?: any;
   progress?: number;
   downloadUrl?: string;
   conversionStatus?: 'idle' | 'converting' | 'completed' | 'error';
@@ -29,7 +29,7 @@ export const UploadedFileItem = ({
   file,
   detectedFormat,
   selectedOutputFormat,
-  conversionJob,
+  conversionResult,
   progress = 0,
   downloadUrl,
   conversionStatus = 'idle',
@@ -42,8 +42,8 @@ export const UploadedFileItem = ({
   const [selectedOutputFormatState, setSelectedOutputFormatState] = useState<string>(
     selectedOutputFormat?.extension || ""
   );
-  const [settings, setSettings] = useState<ConversionOptions>({});
-  const [conversionJobState, setConversionJobState] = useState<ConversionJob | null>(conversionJob || null);
+  const [settings, setSettings] = useState<BackendConversionOptions>({});
+  const [conversionResultState, setConversionResultState] = useState<any>(conversionResult || null);
   const [isConverting, setIsConverting] = useState(conversionStatus === 'converting');
   const { toast } = useToast();
   
@@ -54,11 +54,11 @@ export const UploadedFileItem = ({
     if (selectedOutputFormat?.extension) {
       setSelectedOutputFormatState(selectedOutputFormat.extension);
     }
-    if (conversionJob) {
-      setConversionJobState(conversionJob);
+    if (conversionResult) {
+      setConversionResultState(conversionResult);
     }
     setIsConverting(conversionStatus === 'converting');
-  }, [selectedOutputFormat, conversionJob, conversionStatus]);
+  }, [selectedOutputFormat, conversionResult, conversionStatus]);
 
   const handleFormatChange = (formatExtension: string) => {
     setSelectedOutputFormatState(formatExtension);
@@ -78,40 +78,32 @@ export const UploadedFileItem = ({
     try {
       toast({ title: "Starting conversion..." });
       
-      const jobs = await awsConversionService.batchConvert(
-        [file],
-        outputFormat,
+      onUpdateFile?.({ 
+        conversionStatus: 'converting',
+        progress: 50
+      });
+      
+      const result = await backendConversionService.convertFile(
+        file,
+        selectedOutputFormatState,
         settings,
-        (fileId, status, progressValue) => {
-          onUpdateFile?.({ 
-            conversionStatus: status,
-            progress: progressValue 
-          });
-        },
-        (fileId, job) => {
-          setConversionJobState(job);
-          onUpdateFile?.({ 
-            conversionJob: job, 
-            conversionStatus: 'completed',
-            progress: 100,
-            downloadUrl: job.downloadUrl
-          });
-          toast({ title: "Conversion completed!", description: "Your file is ready for download." });
-          setIsConverting(false);
-        },
-        (fileId, error) => {
-          toast({ 
-            title: "Conversion failed", 
-            description: error,
-            variant: "destructive"
-          });
-          setIsConverting(false);
-          onUpdateFile?.({ 
-            conversionStatus: 'error',
-            progress: 0
-          });
-        }
+        detectedFormat.category
       );
+      
+      if (result.success) {
+        setConversionResultState(result);
+        onUpdateFile?.({ 
+          conversionResult: result, 
+          conversionStatus: 'completed',
+          progress: 100,
+          downloadUrl: result.export_url
+        });
+        toast({ title: "Conversion completed!", description: "Your file is ready for download." });
+      } else {
+        throw new Error(result.error || 'Conversion failed');
+      }
+      
+      setIsConverting(false);
       
     } catch (error) {
       console.error('Conversion error:', error);
@@ -121,12 +113,16 @@ export const UploadedFileItem = ({
         variant: "destructive"
       });
       setIsConverting(false);
+      onUpdateFile?.({ 
+        conversionStatus: 'error',
+        progress: 0
+      });
     }
   };
 
   const handleDownload = async () => {
-    const jobToUse = conversionJobState || conversionJob;
-    const urlToUse = downloadUrl || jobToUse?.downloadUrl;
+    const resultToUse = conversionResultState || conversionResult;
+    const urlToUse = downloadUrl || resultToUse?.export_url;
     
     if (!urlToUse) return;
     
@@ -147,18 +143,15 @@ export const UploadedFileItem = ({
   };
 
   const getStatusBadge = () => {
-    if (!conversionJob && conversionStatus === 'idle') return null;
+    if (!conversionResult && conversionStatus === 'idle') return null;
     
-    const status = conversionJob?.status || conversionStatus;
+    const status = conversionStatus;
     
     switch (status) {
-      case 'pending':
-      case 'uploading':
       case 'converting':
         return <Badge variant="secondary" className="text-xs">Converting...</Badge>;
       case 'completed':
         return <Badge variant="default" className="text-xs bg-green-500">Ready</Badge>;
-      case 'failed':
       case 'error':
         return <Badge variant="destructive" className="text-xs">Failed</Badge>;
       default:
@@ -167,20 +160,19 @@ export const UploadedFileItem = ({
   };
 
   const getProgressValue = () => {
-    return conversionJob?.progress || progress || 0;
+    return progress || 0;
   };
 
   const isConversionComplete = () => {
-    return conversionJob?.status === 'completed' || conversionStatus === 'completed';
+    return conversionStatus === 'completed';
   };
 
   const isConversionFailed = () => {
-    return conversionJob?.status === 'failed' || conversionStatus === 'error';
+    return conversionStatus === 'error';
   };
 
   const isConversionInProgress = () => {
-    const status = conversionJob?.status || conversionStatus;
-    return status === 'converting' || status === 'uploading' || status === 'pending' || isConverting;
+    return conversionStatus === 'converting' || isConverting;
   };
 
   return (
@@ -246,7 +238,7 @@ export const UploadedFileItem = ({
               
               <div className="flex items-center gap-1">
                 {/* Convert Button */}
-                {selectedOutputFormatState && !conversionJob && conversionStatus === 'idle' && (
+                {selectedOutputFormatState && !conversionResult && conversionStatus === 'idle' && (
                   <Button
                     onClick={handleConvert}
                     disabled={isConverting || disabled}
@@ -290,7 +282,7 @@ export const UploadedFileItem = ({
                 )}
 
                 {/* Settings */}
-                {selectedOutputFormatState && !conversionJob && conversionStatus === 'idle' && (
+                {selectedOutputFormatState && !conversionResult && conversionStatus === 'idle' && (
                   <ConversionSettings
                     inputFormat={detectedFormat}
                     outputFormat={availableFormats.find(f => f.extension === selectedOutputFormatState)!}
@@ -326,9 +318,9 @@ export const UploadedFileItem = ({
         )}
         
         {/* Error Message */}
-        {isConversionFailed() && conversionJob?.error && (
+        {isConversionFailed() && conversionResult?.error && (
           <div className="mt-3 p-2 bg-destructive/10 border border-destructive/20 rounded text-xs text-destructive">
-            {conversionJob.error}
+            {conversionResult.error}
           </div>
         )}
       </CardContent>
