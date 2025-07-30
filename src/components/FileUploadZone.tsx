@@ -5,19 +5,16 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
-import { Upload, ChevronDown, Cloud, HardDrive, Link as LinkIcon, X, ExternalLink } from "lucide-react";
+import { Upload, ChevronDown, Cloud, HardDrive, Link as LinkIcon, X, FileIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 
-interface UploadingFile {
+interface SelectedFile {
   id: string;
   file: File;
-  progress: number;
-  status: 'uploading' | 'completed' | 'error';
-  error?: string;
-  storagePath?: string;
+  name: string;
+  size: string;
+  extension: string;
 }
 
 interface FileUploadZoneProps {
@@ -34,7 +31,7 @@ export const FileUploadZone = ({
   const [isDragActive, setIsDragActive] = useState(false);
   const [showUrlDialog, setShowUrlDialog] = useState(false);
   const [urlInput, setUrlInput] = useState("");
-  const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const { toast } = useToast();
 
   const validateFileSize = (file: File): boolean => {
@@ -49,80 +46,32 @@ export const FileUploadZone = ({
     return true;
   };
 
-  const uploadFileToStorage = async (file: File): Promise<string> => {
-    const fileName = `${Date.now()}-${file.name}`;
-    
-    // Simulate upload progress
-    const simulateProgress = async () => {
-      for (let progress = 0; progress <= 90; progress += 10) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-        setUploadingFiles(prev => 
-          prev.map(f => f.file === file ? { ...f, progress } : f)
-        );
-      }
-    };
-
-    // Start progress simulation
-    const progressPromise = simulateProgress();
-    
-    const { data, error } = await supabase.storage
-      .from('temp-uploads')
-      .upload(fileName, file);
-
-    await progressPromise;
-    
-    if (error) throw error;
-    return fileName;
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const handleFileUpload = async (files: File[]) => {
+  const getFileExtension = (filename: string): string => {
+    return filename.split('.').pop()?.toUpperCase() || 'FILE';
+  };
+
+  const handleFileSelection = (files: File[]) => {
     const validFiles = files.filter(validateFileSize);
     if (validFiles.length === 0) return;
 
-    // Add files to uploading state
-    const uploadingFileItems: UploadingFile[] = validFiles.map(file => ({
+    const newSelectedFiles: SelectedFile[] = validFiles.map(file => ({
       id: crypto.randomUUID(),
       file,
-      progress: 0,
-      status: 'uploading' as const
+      name: file.name,
+      size: formatFileSize(file.size),
+      extension: getFileExtension(file.name)
     }));
 
-    setUploadingFiles(prev => [...prev, ...uploadingFileItems]);
-
-    // Upload files one by one
-    const uploadedFiles: File[] = [];
-    for (const file of validFiles) {
-      try {
-        const storagePath = await uploadFileToStorage(file);
-        setUploadingFiles(prev => 
-          prev.map(f => f.file === file ? { 
-            ...f, 
-            status: 'completed' as const, 
-            progress: 100,
-            storagePath 
-          } : f)
-        );
-        uploadedFiles.push(file);
-      } catch (error) {
-        setUploadingFiles(prev => 
-          prev.map(f => f.file === file ? { 
-            ...f, 
-            status: 'error' as const,
-            error: error instanceof Error ? error.message : 'Upload failed'
-          } : f)
-        );
-        toast({
-          title: "Upload failed",
-          description: `Failed to upload "${file.name}".`,
-          variant: "destructive",
-        });
-      }
-    }
-
-    // Notify parent component of successfully uploaded files
-    if (uploadedFiles.length > 0) {
-      onFilesSelected(uploadedFiles);
-    }
+    setSelectedFiles(prev => [...prev, ...newSelectedFiles]);
+    onFilesSelected(validFiles);
   };
 
   const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: any[]) => {
@@ -141,9 +90,9 @@ export const FileUploadZone = ({
     }
     
     if (acceptedFiles.length > 0) {
-      handleFileUpload(acceptedFiles);
+      handleFileSelection(acceptedFiles);
     }
-  }, [handleFileUpload]);
+  }, [handleFileSelection]);
 
   const { getRootProps, getInputProps } = useDropzone({
     onDrop,
@@ -176,13 +125,13 @@ export const FileUploadZone = ({
       const filename = urlInput.split('/').pop() || 'downloaded-file';
       const file = new File([blob], filename, { type: blob.type });
       
-      await handleFileUpload([file]);
+      handleFileSelection([file]);
       setShowUrlDialog(false);
       setUrlInput("");
       
       toast({
-        title: "File downloaded",
-        description: `Successfully downloaded ${filename}`,
+        title: "File added",
+        description: `Successfully added ${filename}`,
       });
     } catch (error) {
       toast({
@@ -201,8 +150,13 @@ export const FileUploadZone = ({
     });
   };
 
-  const removeUploadingFile = (id: string) => {
-    setUploadingFiles(prev => prev.filter(f => f.id !== id));
+  const removeSelectedFile = (id: string) => {
+    setSelectedFiles(prev => {
+      const updated = prev.filter(f => f.id !== id);
+      const files = updated.map(f => f.file);
+      onFilesSelected(files);
+      return updated;
+    });
   };
 
   return (
@@ -247,7 +201,7 @@ export const FileUploadZone = ({
                     input.onchange = (event) => {
                       const files = Array.from((event.target as HTMLInputElement).files || []);
                       if (files.length > 0) {
-                        handleFileUpload(files);
+                        handleFileSelection(files);
                       }
                     };
                     input.click();
@@ -344,38 +298,37 @@ export const FileUploadZone = ({
         </div>
       </div>
 
-      {/* Upload Progress Section */}
-      {uploadingFiles.length > 0 && (
+      {/* Selected Files Preview */}
+      {selectedFiles.length > 0 && (
         <div className="mt-6 space-y-3">
-          <h3 className="text-sm font-medium text-foreground">Uploading Files</h3>
-          {uploadingFiles.map((uploadFile) => (
-            <div key={uploadFile.id} className="bg-muted/50 rounded-lg p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-foreground truncate max-w-xs">
-                  {uploadFile.file.name}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    {uploadFile.status === 'uploading' && `${uploadFile.progress}%`}
-                    {uploadFile.status === 'completed' && 'Uploaded'}
-                    {uploadFile.status === 'error' && 'Failed'}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeUploadingFile(uploadFile.id)}
-                    className="h-6 w-6 p-0"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
+          <h3 className="text-sm font-medium text-foreground">Selected Files ({selectedFiles.length})</h3>
+          {selectedFiles.map((selectedFile) => (
+            <div key={selectedFile.id} className="bg-muted/50 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-md bg-primary/10">
+                    <FileIcon className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-foreground truncate max-w-xs">
+                      {selectedFile.name}
+                    </span>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>{selectedFile.extension}</span>
+                      <span>•</span>
+                      <span>{selectedFile.size}</span>
+                    </div>
+                  </div>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => removeSelectedFile(selectedFile.id)}
+                  className="h-8 w-8 p-0"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
               </div>
-              {uploadFile.status === 'uploading' && (
-                <Progress value={uploadFile.progress} className="h-2" />
-              )}
-              {uploadFile.status === 'error' && (
-                <p className="text-xs text-destructive mt-1">{uploadFile.error}</p>
-              )}
             </div>
           ))}
         </div>
