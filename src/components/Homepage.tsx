@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { ChevronDown, FileText, Globe, Shield } from "lucide-react";
-import { detectFileFormat, formatFileSize, FileFormat } from "@/utils/formatDetection";
+import { detectFileFormat, formatFileSize, FileFormat, SUPPORTED_FORMATS } from "@/utils/formatDetection";
 import { backendConversionService } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
@@ -69,8 +69,8 @@ const Homepage = () => {
     }
   }, []);
 
-  const handleFilesSelected = (selectedFiles: File[]) => {
-    const newUploadedFiles: UploadedFile[] = selectedFiles.map(file => {
+  const handleFilesSelected = (selectedFiles: File[], formats: { [fileId: string]: string }) => {
+    const newUploadedFiles: UploadedFile[] = selectedFiles.map((file, index) => {
       const detectedFormat = detectFileFormat(file);
       if (!detectedFormat) {
         toast({
@@ -81,10 +81,16 @@ const Homepage = () => {
         return null;
       }
 
+      // Get the file ID from the formats object (we'll use index as fallback)
+      const fileId = Object.keys(formats)[index] || crypto.randomUUID();
+      const selectedOutputFormatString = formats[fileId];
+      const selectedOutputFormat = SUPPORTED_FORMATS[selectedOutputFormatString];
+
       return {
-        id: crypto.randomUUID(),
+        id: fileId,
         file,
         detectedFormat,
+        selectedOutputFormat,
         conversionStatus: 'idle'
       };
     }).filter(Boolean) as UploadedFile[];

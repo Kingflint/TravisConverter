@@ -13,7 +13,7 @@ import { useState, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { detectFileFormat, FileFormat } from "@/utils/formatDetection";
+import { detectFileFormat, FileFormat, SUPPORTED_FORMATS } from "@/utils/formatDetection";
 import { backendConversionService } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
@@ -55,8 +55,8 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   });
   const { toast } = useToast();
 
-  const handleFilesSelected = (selectedFiles: File[]) => {
-    const newUploadedFiles: UploadedFile[] = selectedFiles.map(file => {
+  const handleFilesSelected = (selectedFiles: File[], formats: { [fileId: string]: string }) => {
+    const newUploadedFiles: UploadedFile[] = selectedFiles.map((file, index) => {
       const detectedFormat = detectFileFormat(file);
       if (!detectedFormat) {
         toast({
@@ -67,10 +67,16 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
         return null;
       }
 
+      // Get the file ID from the formats object (we'll use index as fallback)
+      const fileId = Object.keys(formats)[index] || crypto.randomUUID();
+      const selectedOutputFormatString = formats[fileId];
+      const selectedOutputFormat = SUPPORTED_FORMATS[selectedOutputFormatString];
+
       return {
-        id: crypto.randomUUID(),
+        id: fileId,
         file,
         detectedFormat,
+        selectedOutputFormat,
         conversionStatus: 'idle'
       };
     }).filter(Boolean) as UploadedFile[];
