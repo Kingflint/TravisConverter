@@ -55,7 +55,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   });
   const { toast } = useToast();
 
-  const handleFilesSelected = (selectedFiles: File[], formats: { [fileId: string]: string }) => {
+  const handleFilesSelected = (selectedFiles: File[], formats: { [fileId: string]: string }, settings: { [fileId: string]: any }) => {
     const newUploadedFiles: UploadedFile[] = selectedFiles.map((file, index) => {
       const detectedFormat = detectFileFormat(file);
       if (!detectedFormat) {

@@ -6,9 +6,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Upload, ChevronDown, Cloud, HardDrive, Link as LinkIcon, X, FileIcon } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
+import { Upload, ChevronDown, Cloud, HardDrive, Link as LinkIcon, X, FileIcon, Settings } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+
+interface FormatSettings {
+  // Image settings
+  quality?: number;
+  width?: number;
+  height?: number;
+  
+  // Document settings
+  pageRange?: string;
+  
+  // Video settings
+  bitrate?: string;
+  resolution?: string;
+  frameRate?: number;
+  
+  // Audio settings
+  audioQuality?: string;
+  sampleRate?: number;
+}
 
 interface SelectedFile {
   id: string;
@@ -19,10 +39,11 @@ interface SelectedFile {
   inputType: string;
   outputFormat?: string;
   possibleOutputs: string[];
+  settings?: FormatSettings;
 }
 
 interface FileUploadZoneProps {
-  onFilesSelected: (files: File[], formats: { [fileId: string]: string }) => void;
+  onFilesSelected: (files: File[], formats: { [fileId: string]: string }, settings: { [fileId: string]: FormatSettings }) => void;
   acceptedFileTypes?: string;
   maxFileSize?: number;
 }
@@ -34,6 +55,8 @@ export const FileUploadZone = ({
 }: FileUploadZoneProps) => {
   const [isDragActive, setIsDragActive] = useState(false);
   const [showUrlDialog, setShowUrlDialog] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [currentSettingsFileId, setCurrentSettingsFileId] = useState<string | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const { toast } = useToast();
@@ -154,7 +177,8 @@ export const FileUploadZone = ({
         extension: getFileExtension(file.name),
         inputType,
         possibleOutputs,
-        outputFormat: possibleOutputs[0] // Default to first option
+        outputFormat: possibleOutputs[0], // Default to first option
+        settings: {} // Default empty settings
       };
     });
 
@@ -162,11 +186,13 @@ export const FileUploadZone = ({
     
     // Create format mapping for parent component
     const formats: { [fileId: string]: string } = {};
+    const settings: { [fileId: string]: FormatSettings } = {};
     newSelectedFiles.forEach(file => {
       formats[file.id] = file.outputFormat!;
+      settings[file.id] = file.settings!;
     });
     
-    onFilesSelected(validFiles, formats);
+    onFilesSelected(validFiles, formats, settings);
   };
 
   const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: any[]) => {
@@ -250,10 +276,12 @@ export const FileUploadZone = ({
       const updated = prev.filter(f => f.id !== id);
       const files = updated.map(f => f.file);
       const formats: { [fileId: string]: string } = {};
+      const settings: { [fileId: string]: FormatSettings } = {};
       updated.forEach(file => {
         formats[file.id] = file.outputFormat!;
+        settings[file.id] = file.settings!;
       });
-      onFilesSelected(files, formats);
+      onFilesSelected(files, formats, settings);
       return updated;
     });
   };
@@ -266,13 +294,224 @@ export const FileUploadZone = ({
       
       const files = updated.map(f => f.file);
       const formats: { [fileId: string]: string } = {};
+      const settings: { [fileId: string]: FormatSettings } = {};
       updated.forEach(file => {
         formats[file.id] = file.outputFormat!;
+        settings[file.id] = file.settings!;
       });
-      onFilesSelected(files, formats);
+      onFilesSelected(files, formats, settings);
       
       return updated;
     });
+  };
+
+  const handleSettingsClick = (fileId: string) => {
+    setCurrentSettingsFileId(fileId);
+    setShowSettingsModal(true);
+  };
+
+  const handleSettingsUpdate = (fileId: string, newSettings: FormatSettings) => {
+    setSelectedFiles(prev => {
+      const updated = prev.map(file => 
+        file.id === fileId ? { ...file, settings: { ...file.settings, ...newSettings } } : file
+      );
+      
+      const files = updated.map(f => f.file);
+      const formats: { [fileId: string]: string } = {};
+      const settings: { [fileId: string]: FormatSettings } = {};
+      updated.forEach(file => {
+        formats[file.id] = file.outputFormat!;
+        settings[file.id] = file.settings!;
+      });
+      onFilesSelected(files, formats, settings);
+      
+      return updated;
+    });
+    setShowSettingsModal(false);
+  };
+
+  const renderSettingsContent = () => {
+    if (!currentSettingsFileId) return null;
+    
+    const currentFile = selectedFiles.find(f => f.id === currentSettingsFileId);
+    if (!currentFile) return null;
+
+    const currentSettings = currentFile.settings || {};
+    const fileType = currentFile.inputType;
+    const isImage = ['image', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'heic', 'jfif', 'bmp', 'tiff'].includes(fileType);
+    const isVideo = ['video', 'mp4', 'avi', 'mov', 'webm', 'mkv', 'wmv'].includes(fileType);
+    const isAudio = ['audio', 'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a'].includes(fileType);
+    const isDocument = ['pdf', 'docx', 'doc', 'txt', 'html', 'epub', 'mobi'].includes(fileType);
+
+    return (
+      <div className="space-y-6 py-4">
+        {isImage && (
+          <div className="space-y-4">
+            <h4 className="text-sm font-medium text-foreground">Image Settings</h4>
+            
+            <div className="space-y-2">
+              <Label>Quality ({currentSettings.quality || 95}%)</Label>
+              <Slider
+                value={[currentSettings.quality || 95]}
+                onValueChange={(value) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, quality: value[0] })}
+                min={10}
+                max={100}
+                step={5}
+                className="w-full"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="width">Width (px)</Label>
+                <Input
+                  id="width"
+                  type="number"
+                  placeholder="Auto"
+                  value={currentSettings.width || ''}
+                  onChange={(e) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, width: parseInt(e.target.value) || undefined })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="height">Height (px)</Label>
+                <Input
+                  id="height"
+                  type="number"
+                  placeholder="Auto"
+                  value={currentSettings.height || ''}
+                  onChange={(e) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, height: parseInt(e.target.value) || undefined })}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isVideo && (
+          <div className="space-y-4">
+            <h4 className="text-sm font-medium text-foreground">Video Settings</h4>
+            
+            <div className="space-y-2">
+              <Label htmlFor="bitrate">Bitrate</Label>
+              <Select
+                value={currentSettings.bitrate || 'auto'}
+                onValueChange={(value) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, bitrate: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-background border-border shadow-lg z-50">
+                  <SelectItem value="auto">Auto</SelectItem>
+                  <SelectItem value="500k">500 kbps</SelectItem>
+                  <SelectItem value="1M">1 Mbps</SelectItem>
+                  <SelectItem value="2M">2 Mbps</SelectItem>
+                  <SelectItem value="5M">5 Mbps</SelectItem>
+                  <SelectItem value="10M">10 Mbps</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="resolution">Resolution</Label>
+              <Select
+                value={currentSettings.resolution || 'original'}
+                onValueChange={(value) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, resolution: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-background border-border shadow-lg z-50">
+                  <SelectItem value="original">Original</SelectItem>
+                  <SelectItem value="480p">480p</SelectItem>
+                  <SelectItem value="720p">720p (HD)</SelectItem>
+                  <SelectItem value="1080p">1080p (Full HD)</SelectItem>
+                  <SelectItem value="1440p">1440p (2K)</SelectItem>
+                  <SelectItem value="2160p">2160p (4K)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Frame Rate ({currentSettings.frameRate || 30} fps)</Label>
+              <Slider
+                value={[currentSettings.frameRate || 30]}
+                onValueChange={(value) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, frameRate: value[0] })}
+                min={15}
+                max={60}
+                step={5}
+                className="w-full"
+              />
+            </div>
+          </div>
+        )}
+
+        {isAudio && (
+          <div className="space-y-4">
+            <h4 className="text-sm font-medium text-foreground">Audio Settings</h4>
+            
+            <div className="space-y-2">
+              <Label htmlFor="audioQuality">Quality</Label>
+              <Select
+                value={currentSettings.audioQuality || 'high'}
+                onValueChange={(value) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, audioQuality: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-background border-border shadow-lg z-50">
+                  <SelectItem value="low">Low (128 kbps)</SelectItem>
+                  <SelectItem value="medium">Medium (192 kbps)</SelectItem>
+                  <SelectItem value="high">High (320 kbps)</SelectItem>
+                  <SelectItem value="lossless">Lossless</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="sampleRate">Sample Rate</Label>
+              <Select
+                value={currentSettings.sampleRate?.toString() || '44100'}
+                onValueChange={(value) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, sampleRate: parseInt(value) })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-background border-border shadow-lg z-50">
+                  <SelectItem value="22050">22.05 kHz</SelectItem>
+                  <SelectItem value="44100">44.1 kHz</SelectItem>
+                  <SelectItem value="48000">48 kHz</SelectItem>
+                  <SelectItem value="96000">96 kHz</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+
+        {isDocument && (
+          <div className="space-y-4">
+            <h4 className="text-sm font-medium text-foreground">Document Settings</h4>
+            
+            <div className="space-y-2">
+              <Label htmlFor="pageRange">Page Range</Label>
+              <Input
+                id="pageRange"
+                placeholder="e.g., 1-5, 10, 15-20 (leave empty for all pages)"
+                value={currentSettings.pageRange || ''}
+                onChange={(e) => handleSettingsUpdate(currentSettingsFileId, { ...currentSettings, pageRange: e.target.value })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Specify pages to convert. Examples: "1-3" for pages 1 to 3, "1,3,5" for specific pages
+              </p>
+            </div>
+          </div>
+        )}
+
+        {!isImage && !isVideo && !isAudio && !isDocument && (
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">No specific settings available for this file type.</p>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -441,25 +680,35 @@ export const FileUploadZone = ({
                 <div className="flex items-center gap-2">
                   <div className="flex flex-col items-end gap-1">
                     <span className="text-xs text-muted-foreground">Convert to:</span>
-                    <Select
-                      value={selectedFile.outputFormat}
-                      onValueChange={(value) => handleOutputFormatChange(selectedFile.id, value)}
-                    >
-                      <SelectTrigger className="w-20 h-7 text-xs bg-background border-border z-50">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background border-border shadow-lg z-50">
-                        {selectedFile.possibleOutputs.map((format) => (
-                          <SelectItem 
-                            key={format} 
-                            value={format}
-                            className="text-xs hover:bg-accent"
-                          >
-                            {format.toUpperCase()}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-1">
+                      <Select
+                        value={selectedFile.outputFormat}
+                        onValueChange={(value) => handleOutputFormatChange(selectedFile.id, value)}
+                      >
+                        <SelectTrigger className="w-20 h-7 text-xs bg-background border-border z-50">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background border-border shadow-lg z-50">
+                          {selectedFile.possibleOutputs.map((format) => (
+                            <SelectItem 
+                              key={format} 
+                              value={format}
+                              className="text-xs hover:bg-accent"
+                            >
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleSettingsClick(selectedFile.id)}
+                        className="h-7 w-7 p-0"
+                      >
+                        <Settings className="h-3 w-3" />
+                      </Button>
+                    </div>
                   </div>
                   <Button
                     variant="ghost"
@@ -501,6 +750,21 @@ export const FileUploadZone = ({
                 Upload
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Settings Modal */}
+      <Dialog open={showSettingsModal} onOpenChange={setShowSettingsModal}>
+        <DialogContent className="sm:max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Conversion Settings</DialogTitle>
+          </DialogHeader>
+          {renderSettingsContent()}
+          <div className="flex justify-end space-x-2 pt-4 border-t">
+            <Button variant="outline" onClick={() => setShowSettingsModal(false)}>
+              Close
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
