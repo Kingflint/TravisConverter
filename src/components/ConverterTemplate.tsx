@@ -4,6 +4,8 @@ import { FileUploadZone } from "@/components/FileUploadZone";
 import { UploadedFileItem } from "@/components/UploadedFileItem";
 import { BatchConversionControls } from "@/components/BatchConversionControls";
 import { AdvancedSettings } from "@/components/AdvancedSettings";
+import { AudioConversionSettings } from "@/components/AudioConversionSettings";
+import { VideoConversionSettings } from "@/components/VideoConversionSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -310,7 +312,13 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
         {!uploadedFiles.length && (
           <section className="py-8">
             <div className="container px-4">
-              <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+              {config.category === 'audio' ? (
+                <AudioConversionSettings />
+              ) : config.category === 'video' ? (
+                <VideoConversionSettings />
+              ) : (
+                <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+              )}
             </div>
           </section>
         )}

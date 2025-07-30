@@ -7,7 +7,7 @@ const VideoToMp3 = () => {
     description: "Extract audio from video files and convert to MP3 format.",
     inputFormat: "video",
     outputFormat: "mp3",
-    category: "audio",
+    category: "video",
     acceptedFileTypes: "video/*",
     maxFileSize: 1024 * 1024 * 1024, // 1GB
     icon: <Music className="w-4 h-4 mr-1" />
