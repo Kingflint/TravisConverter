@@ -10,6 +10,7 @@ import { Slider } from "@/components/ui/slider";
 import { Upload, ChevronDown, Cloud, HardDrive, Link as LinkIcon, X, FileIcon, Settings } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { backendConversionService } from "@/services/backendConversionService";
 
 interface FormatSettings {
   // Image settings
@@ -40,18 +41,24 @@ interface SelectedFile {
   outputFormat?: string;
   possibleOutputs: string[];
   settings?: FormatSettings;
+  conversionStatus?: 'idle' | 'converting' | 'completed' | 'error';
+  downloadUrl?: string;
+  progress?: number;
+  error?: string;
 }
 
 interface FileUploadZoneProps {
   onFilesSelected: (files: File[], formats: { [fileId: string]: string }, settings: { [fileId: string]: FormatSettings }) => void;
   acceptedFileTypes?: string;
   maxFileSize?: number;
+  showConvertButton?: boolean;
 }
 
 export const FileUploadZone = ({ 
   onFilesSelected, 
   acceptedFileTypes = "*", 
-  maxFileSize = 1024 * 1024 * 1024 // 1GB 
+  maxFileSize = 1024 * 1024 * 1024, // 1GB
+  showConvertButton = true
 }: FileUploadZoneProps) => {
   const [isDragActive, setIsDragActive] = useState(false);
   const [showUrlDialog, setShowUrlDialog] = useState(false);
@@ -178,7 +185,8 @@ export const FileUploadZone = ({
         inputType,
         possibleOutputs,
         outputFormat: possibleOutputs[0], // Default to first option
-        settings: {} // Default empty settings
+        settings: {}, // Default empty settings
+        conversionStatus: 'idle'
       };
     });
 
@@ -328,6 +336,164 @@ export const FileUploadZone = ({
       return updated;
     });
     setShowSettingsModal(false);
+  };
+
+  const mapSettingsToBackend = (settings: FormatSettings, outputFormat: string) => {
+    const backendOptions: any = {};
+    
+    // Image settings
+    if (settings.quality !== undefined) {
+      backendOptions.quality = settings.quality;
+    }
+    if (settings.width && settings.height) {
+      backendOptions.resize = [settings.width, settings.height];
+    }
+    
+    // Video settings
+    if (settings.bitrate) {
+      backendOptions.video_bitrate = settings.bitrate;
+    }
+    if (settings.resolution) {
+      backendOptions.video_resolution = settings.resolution;
+    }
+    if (settings.frameRate) {
+      backendOptions.video_fps = settings.frameRate.toString();
+    }
+    
+    // Audio settings
+    if (settings.audioQuality) {
+      const qualityMap: { [key: string]: string } = {
+        'low': '128k',
+        'medium': '192k', 
+        'high': '320k',
+        'lossless': 'lossless'
+      };
+      backendOptions.audio_bitrate = qualityMap[settings.audioQuality];
+    }
+    if (settings.sampleRate) {
+      backendOptions.audio_sample_rate = settings.sampleRate;
+    }
+    
+    // Document settings (page range would need custom handling)
+    if (settings.pageRange) {
+      backendOptions.page_range = settings.pageRange;
+    }
+    
+    return backendOptions;
+  };
+
+  const handleConvertAll = async () => {
+    const filesToConvert = selectedFiles.filter(f => f.outputFormat && f.conversionStatus === 'idle');
+    
+    if (filesToConvert.length === 0) {
+      toast({
+        title: "No files to convert",
+        description: "Please select files and output formats first.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Mark all files as converting
+    setSelectedFiles(prev => 
+      prev.map(file => 
+        filesToConvert.some(f => f.id === file.id) 
+          ? { ...file, conversionStatus: 'converting', progress: 0 } 
+          : file
+      )
+    );
+
+    // Convert files one by one
+    for (const file of filesToConvert) {
+      try {
+        const backendOptions = mapSettingsToBackend(file.settings || {}, file.outputFormat!);
+        
+        // Determine category based on input type
+        let category = 'image';
+        if (['video', 'mp4', 'avi', 'mov', 'webm', 'mkv', 'wmv'].includes(file.inputType)) {
+          category = 'video';
+        } else if (['audio', 'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a'].includes(file.inputType)) {
+          category = 'audio';
+        } else if (['pdf', 'docx', 'doc', 'txt', 'html', 'epub', 'mobi'].includes(file.inputType)) {
+          category = 'document';
+        }
+
+        const result = await backendConversionService.convertFile(
+          file.file,
+          file.outputFormat!,
+          backendOptions,
+          category
+        );
+
+        setSelectedFiles(prev => 
+          prev.map(f => 
+            f.id === file.id 
+              ? { 
+                  ...f, 
+                  conversionStatus: 'completed', 
+                  progress: 100,
+                  downloadUrl: result.export_url 
+                }
+              : f
+          )
+        );
+
+        toast({
+          title: "Conversion completed",
+          description: `${file.name} has been converted successfully.`,
+        });
+
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Conversion failed';
+        
+        setSelectedFiles(prev => 
+          prev.map(f => 
+            f.id === file.id 
+              ? { 
+                  ...f, 
+                  conversionStatus: 'error', 
+                  error: errorMessage 
+                }
+              : f
+          )
+        );
+
+        toast({
+          title: "Conversion failed",
+          description: `Failed to convert ${file.name}: ${errorMessage}`,
+          variant: "destructive"
+        });
+      }
+    }
+  };
+
+  const handleDownload = async (file: SelectedFile) => {
+    if (!file.downloadUrl) return;
+    
+    try {
+      const response = await fetch(file.downloadUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `${file.name.split('.')[0]}.${file.outputFormat}`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({
+        title: "Download started",
+        description: `Downloading ${a.download}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Download failed", 
+        description: "Failed to download the converted file.",
+        variant: "destructive"
+      });
+    }
   };
 
   const renderSettingsContent = () => {
@@ -655,9 +821,21 @@ export const FileUploadZone = ({
 
       {/* Selected Files Preview */}
       {selectedFiles.length > 0 && (
-        <div className="mt-6 space-y-3">
-          <h3 className="text-sm font-medium text-foreground">Selected Files ({selectedFiles.length})</h3>
-          {selectedFiles.map((selectedFile) => (
+        <div className="mt-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-foreground">Selected Files ({selectedFiles.length})</h3>
+            {showConvertButton && (
+              <Button 
+                onClick={handleConvertAll}
+                disabled={selectedFiles.some(f => f.conversionStatus === 'converting') || selectedFiles.every(f => !f.outputFormat)}
+                className="bg-primary hover:bg-primary-hover text-primary-foreground"
+              >
+                {selectedFiles.some(f => f.conversionStatus === 'converting') ? 'Converting...' : 'Convert All'}
+              </Button>
+            )}
+          </div>
+          <div className="space-y-3">
+            {selectedFiles.map((selectedFile) => (
             <div key={selectedFile.id} className="bg-muted/50 rounded-lg p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -674,54 +852,103 @@ export const FileUploadZone = ({
                       <span>{selectedFile.size}</span>
                       <span>•</span>
                       <span className="text-primary">{selectedFile.inputType.toUpperCase()}</span>
+                      {selectedFile.conversionStatus && selectedFile.conversionStatus !== 'idle' && (
+                        <>
+                          <span>•</span>
+                          <span className={`font-medium ${
+                            selectedFile.conversionStatus === 'completed' ? 'text-green-600' :
+                            selectedFile.conversionStatus === 'converting' ? 'text-blue-600' :
+                            selectedFile.conversionStatus === 'error' ? 'text-red-600' : ''
+                          }`}>
+                            {selectedFile.conversionStatus.toUpperCase()}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-xs text-muted-foreground">Convert to:</span>
-                    <div className="flex items-center gap-1">
-                      <Select
-                        value={selectedFile.outputFormat}
-                        onValueChange={(value) => handleOutputFormatChange(selectedFile.id, value)}
-                      >
-                        <SelectTrigger className="w-20 h-7 text-xs bg-background border-border z-50">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="bg-background border-border shadow-lg z-50">
-                          {selectedFile.possibleOutputs.map((format) => (
-                            <SelectItem 
-                              key={format} 
-                              value={format}
-                              className="text-xs hover:bg-accent"
-                            >
-                              {format.toUpperCase()}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleSettingsClick(selectedFile.id)}
-                        className="h-7 w-7 p-0"
-                      >
-                        <Settings className="h-3 w-3" />
-                      </Button>
+                  {selectedFile.conversionStatus === 'completed' && selectedFile.downloadUrl ? (
+                    <Button
+                      size="sm"
+                      onClick={() => handleDownload(selectedFile)}
+                      className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      Download
+                    </Button>
+                  ) : (
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="text-xs text-muted-foreground">Convert to:</span>
+                      <div className="flex items-center gap-1">
+                        <Select
+                          value={selectedFile.outputFormat}
+                          onValueChange={(value) => handleOutputFormatChange(selectedFile.id, value)}
+                          disabled={selectedFile.conversionStatus === 'converting'}
+                        >
+                          <SelectTrigger className="w-20 h-7 text-xs bg-background border-border z-50">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-background border-border shadow-lg z-50">
+                            {selectedFile.possibleOutputs.map((format) => (
+                              <SelectItem 
+                                key={format} 
+                                value={format}
+                                className="text-xs hover:bg-accent"
+                              >
+                                {format.toUpperCase()}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleSettingsClick(selectedFile.id)}
+                          className="h-7 w-7 p-0"
+                          disabled={selectedFile.conversionStatus === 'converting'}
+                        >
+                          <Settings className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => removeSelectedFile(selectedFile.id)}
                     className="h-8 w-8 p-0"
+                    disabled={selectedFile.conversionStatus === 'converting'}
                   >
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
+              
+              {/* Progress bar for converting files */}
+              {selectedFile.conversionStatus === 'converting' && (
+                <div className="mt-3">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                    <span>Converting...</span>
+                    <span>{selectedFile.progress || 0}%</span>
+                  </div>
+                  <div className="w-full bg-muted rounded-full h-2">
+                    <div 
+                      className="bg-primary h-2 rounded-full transition-all duration-300" 
+                      style={{ width: `${selectedFile.progress || 0}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              
+              {/* Error message */}
+              {selectedFile.conversionStatus === 'error' && selectedFile.error && (
+                <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-600">
+                  {selectedFile.error}
+                </div>
+              )}
             </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
