@@ -4,12 +4,12 @@ import { ChevronDown, Search, User } from "lucide-react";
 import { MegaMenu } from "./MegaMenu";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
+
 export const Header = () => {
-  const {
-    user,
-    signOut
-  } = useAuth();
-  return <header className="border-b bg-background sticky top-0 z-50">
+  const { user, signOut } = useAuth();
+
+  return (
+    <header className="border-b bg-background sticky top-0 z-50">
       <div className="container px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
@@ -17,8 +17,7 @@ export const Header = () => {
             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
               <span className="text-primary-foreground font-bold text-sm">F</span>
             </div>
-            <span className="text-2xl font-bold text-red-700 text-justify">Free</span>
-            <span className="text-2xl font-bold text-red-700 text-justify">Convert</span>
+            <span className="font-bold text-xl text-foreground">FreeConvert</span>
           </div>
 
           {/* Navigation */}
@@ -30,7 +29,8 @@ export const Header = () => {
               <Search className="h-4 w-4" />
             </Button>
             
-            {user ? <DropdownMenu>
+            {user ? (
+              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="flex items-center space-x-2">
                     <User className="h-4 w-4" />
@@ -48,7 +48,9 @@ export const Header = () => {
                     </button>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu> : <>
+              </DropdownMenu>
+            ) : (
+              <>
                 <Button asChild variant="ghost" size="sm" className="text-foreground hover:text-primary">
                   <Link to="/auth">Log In</Link>
                 </Button>
@@ -56,9 +58,11 @@ export const Header = () => {
                 <Button asChild size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground px-6">
                   <Link to="/auth">Sign Up</Link>
                 </Button>
-              </>}
+              </>
+            )}
           </div>
         </div>
       </div>
-    </header>;
+    </header>
+  );
 };
