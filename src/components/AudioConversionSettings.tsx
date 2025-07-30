@@ -54,13 +54,17 @@ export const AudioConversionSettings = ({
 
   const audioCodecs = [
     { value: "auto", label: "Auto" },
-    { value: "copy", label: "Copy" },
     { value: "aac", label: "AAC" },
+    { value: "libopus", label: "Libopus" },
+    { value: "libvorbis", label: "Libvorbis" },
+    { value: "mp2", label: "MP2" },
     { value: "mp3", label: "MP3" },
-    { value: "wav", label: "WAV" },
-    { value: "ogg", label: "OGG" },
-    { value: "flac", label: "FLAC" },
-    { value: "opus", label: "Opus" }
+    { value: "he-aac-v1", label: "High-Efficiency AAC V1" },
+    { value: "he-aac-v2", label: "High-Efficiency AAC V2" },
+    { value: "fdk-aac", label: "Fraunhofer FDK AAC" },
+    { value: "ac3", label: "AC3" },
+    { value: "dts", label: "DTS" },
+    { value: "copy", label: "Copy" }
   ];
 
   const validateTimeFormat = (time: string) => {

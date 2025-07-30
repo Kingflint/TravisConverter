@@ -72,13 +72,16 @@ export const VideoConversionSettings = ({
   const [removeAudio, setRemoveAudio] = useState(false);
 
   // Subtitle Settings
-  const [addSubtitle, setAddSubtitle] = useState("none");
+  const [addSubtitle, setAddSubtitle] = useState("upload");
   const [subtitleMode, setSubtitleMode] = useState("hard");
   const [subtitleFile, setSubtitleFile] = useState<File | null>(null);
 
   // Trim Settings
   const [trimStart, setTrimStart] = useState("00:00:00.00");
   const [trimEnd, setTrimEnd] = useState("00:00:00.00");
+
+  // Resolution Settings
+  const [resolution, setResolution] = useState("");
 
   // Crop Settings
   const [cropWidth, setCropWidth] = useState("");
@@ -88,62 +91,75 @@ export const VideoConversionSettings = ({
 
   const videoCodecs = [
     { value: "auto", label: "Auto" },
-    { value: "copy", label: "Copy" },
-    { value: "h264", label: "H.264" },
-    { value: "h265", label: "H.265" },
-    { value: "vp8", label: "VP8" },
     { value: "vp9", label: "VP9" },
-    { value: "av1", label: "AV1" }
+    { value: "h264", label: "H.264" },
+    { value: "copy", label: "Copy" }
   ];
 
   const audioCodecs = [
     { value: "auto", label: "Auto" },
-    { value: "copy", label: "Copy" },
     { value: "aac", label: "AAC" },
+    { value: "libopus", label: "Libopus" },
+    { value: "libvorbis", label: "Libvorbis" },
+    { value: "mp2", label: "MP2" },
     { value: "mp3", label: "MP3" },
-    { value: "opus", label: "Opus" }
+    { value: "he-aac-v1", label: "High-Efficiency AAC V1" },
+    { value: "he-aac-v2", label: "High-Efficiency AAC V2" },
+    { value: "fdk-aac", label: "Fraunhofer FDK AAC" },
+    { value: "ac3", label: "AC3" },
+    { value: "dts", label: "DTS" },
+    { value: "copy", label: "Copy" }
   ];
 
   const resizeOptions = [
-    { value: "no-change", label: "No Change" },
-    { value: "720p", label: "720p" },
-    { value: "1080p", label: "1080p" },
-    { value: "4k", label: "4K" },
-    { value: "custom", label: "Custom" }
+    { value: "no-change", label: "No change" },
+    { value: "change-resolution", label: "Change Resolution" },
+    { value: "change-aspect-ratio", label: "Change Aspect Ratio" },
+    { value: "fit", label: "Fit" },
+    { value: "max", label: "Max" },
+    { value: "crop", label: "Crop" },
+    { value: "scale", label: "Scale" },
+    { value: "pad", label: "Pad" }
   ];
 
   const frameRateOptions = [
-    { value: "no-change", label: "No Change" },
-    { value: "23.976", label: "23.976 fps" },
-    { value: "24", label: "24 fps" },
-    { value: "25", label: "25 fps" },
-    { value: "29.97", label: "29.97 fps" },
-    { value: "30", label: "30 fps" },
-    { value: "60", label: "60 fps" }
+    { value: "no-change", label: "No change" },
+    { value: "1", label: "1 fps" },
+    { value: "2", label: "2 fps" },
+    { value: "5", label: "5 fps" },
+    { value: "10", label: "10 fps" },
+    { value: "12", label: "12 fps" },
+    { value: "15", label: "15 fps" },
+    { value: "20", label: "20 fps" },
+    { value: "23.976", label: "23.976 fps (NTSC)" },
+    { value: "25", label: "25 fps (PAL)" },
+    { value: "29.97", label: "29.97 fps (NTSC)" },
+    { value: "50", label: "50 fps (PAL)" },
+    { value: "59.94", label: "59.94 fps (NTSC)" }
   ];
 
   const rotateOptions = [
-    { value: "none", label: "No Rotation" },
-    { value: "90", label: "90° Clockwise" },
+    { value: "none", label: "None" },
+    { value: "90", label: "90°" },
     { value: "180", label: "180°" },
-    { value: "270", label: "270° Clockwise" }
+    { value: "270", label: "270°" }
   ];
 
   const flipOptions = [
-    { value: "no-change", label: "No Change" },
-    { value: "horizontal", label: "Horizontal" },
-    { value: "vertical", label: "Vertical" },
-    { value: "both", label: "Both" }
+    { value: "no-change", label: "No change" },
+    { value: "horizontal", label: "Flip horizontally" },
+    { value: "vertical", label: "Flip vertically" }
   ];
 
   const subtitleAddOptions = [
+    { value: "upload", label: "Upload" },
     { value: "none", label: "None" },
-    { value: "upload", label: "Upload File" }
+    { value: "copy", label: "Copy" }
   ];
 
   const subtitleModeOptions = [
-    { value: "hard", label: "Hard (Burned-in)" },
-    { value: "soft", label: "Soft (Separate Track)" }
+    { value: "hard", label: "Hard" },
+    { value: "soft", label: "Soft" }
   ];
 
   const validateTimeFormat = (time: string) => {
@@ -168,6 +184,11 @@ export const VideoConversionSettings = ({
       cut_start: trimStart,
       cut_end: trimEnd
     };
+
+    // Add resolution if specified
+    if (resolution && (resizeVideo === "change-resolution" || resizeVideo === "change-aspect-ratio")) {
+      options.resolution = resolution;
+    }
 
     // Add crop settings if specified
     if (cropWidth) options.video_crop_width = parseInt(cropWidth);
@@ -242,21 +263,33 @@ export const VideoConversionSettings = ({
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="resize-video">Resize Video</Label>
-                  <Select value={resizeVideo} onValueChange={setResizeVideo}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {resizeOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                 <div className="space-y-2">
+                   <Label htmlFor="resize-video">Resize Video</Label>
+                   <Select value={resizeVideo} onValueChange={setResizeVideo}>
+                     <SelectTrigger>
+                       <SelectValue />
+                     </SelectTrigger>
+                     <SelectContent>
+                       {resizeOptions.map((option) => (
+                         <SelectItem key={option.value} value={option.value}>
+                           {option.label}
+                         </SelectItem>
+                       ))}
+                     </SelectContent>
+                   </Select>
+                 </div>
+
+                 {(resizeVideo === "change-resolution" || resizeVideo === "change-aspect-ratio") && (
+                   <div className="space-y-2">
+                     <Label htmlFor="resolution">Resolution</Label>
+                     <Input
+                       id="resolution"
+                       value={resolution}
+                       onChange={(e) => setResolution(e.target.value)}
+                       placeholder="e.g. 1920x1080"
+                     />
+                   </div>
+                 )}
 
                 <div className="space-y-2">
                   <Label htmlFor="frame-rate">Frame Rate</Label>
