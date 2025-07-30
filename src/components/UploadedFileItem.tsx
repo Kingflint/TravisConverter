@@ -127,13 +127,36 @@ export const UploadedFileItem = ({
     if (!urlToUse) return;
     
     try {
+      // Fetch the file with proper headers for ngrok
+      const response = await fetch(urlToUse, {
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Download failed: ${response.status}`);
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
       const link = document.createElement('a');
-      link.href = urlToUse;
+      link.href = url;
       link.download = `${file.name.split('.')[0]}.${selectedOutputFormatState}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      
+      // Clean up the blob URL
+      window.URL.revokeObjectURL(url);
+      
+      toast({ 
+        title: "Download successful", 
+        description: "File downloaded successfully."
+      });
     } catch (error) {
+      console.error('Download error:', error);
       toast({ 
         title: "Download failed", 
         description: "Failed to download the converted file.",
