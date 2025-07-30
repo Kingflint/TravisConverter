@@ -1,7 +1,7 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { FileUploadZone } from "@/components/FileUploadZone";
-import { AdvancedSettings } from "@/components/AdvancedSettings";
+import { VideoConversionSettings } from "@/components/VideoConversionSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -45,7 +45,16 @@ const VideoConverter = () => {
               acceptedFileTypes="video/*"
               maxFileSize={1024 * 1024 * 1024} // 1GB
             />
-            <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+            
+            {files.length > 0 && (
+              <div className="mt-8">
+                <VideoConversionSettings 
+                  inputFormat="mp4"
+                  outputFormat={settings.outputFormat}
+                  onApply={(payload) => console.log("Video conversion payload:", payload)}
+                />
+              </div>
+            )}
           </div>
         </section>
 

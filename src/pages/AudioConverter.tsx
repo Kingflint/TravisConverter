@@ -1,7 +1,7 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { FileUploadZone } from "@/components/FileUploadZone";
-import { AdvancedSettings } from "@/components/AdvancedSettings";
+import { AudioConversionSettings } from "@/components/AudioConversionSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -44,7 +44,16 @@ const AudioConverter = () => {
               acceptedFileTypes="audio/*"
               maxFileSize={1024 * 1024 * 1024} // 1GB
             />
-            <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+            
+            {files.length > 0 && (
+              <div className="mt-8">
+                <AudioConversionSettings 
+                  inputFormat="mp4"
+                  outputFormat={settings.outputFormat}
+                  onApply={(payload) => console.log("Audio conversion payload:", payload)}
+                />
+              </div>
+            )}
           </div>
         </section>
 
