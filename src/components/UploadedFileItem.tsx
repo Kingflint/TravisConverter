@@ -282,18 +282,17 @@ export const UploadedFileItem = ({
                   </Button>
                 )}
                 
-                {/* Download Button */}
+                {/* Download Link */}
                 {isConversionComplete() && (
-                  <Button
-                    onClick={handleDownload}
-                    variant="default"
-                    size="sm"
-                    className="h-8 px-3 bg-green-600 hover:bg-green-700"
+                  <a
+                    href={downloadUrl || conversionResultState?.export_url || conversionResult?.export_url}
+                    download={`${file.name.split('.')[0]}.${selectedOutputFormatState}`}
+                    className="inline-flex items-center justify-center h-8 px-3 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md transition-colors"
                   >
                     <Download className="h-3 w-3 mr-1" />
                     <span className="hidden sm:inline">Download</span>
                     <span className="sm:hidden">DL</span>
-                  </Button>
+                  </a>
                 )}
                 
                 {/* Error Indicator */}
