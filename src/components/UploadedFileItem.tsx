@@ -45,6 +45,7 @@ export const UploadedFileItem = ({
   const [settings, setSettings] = useState<BackendConversionOptions>({});
   const [conversionResultState, setConversionResultState] = useState<any>(conversionResult || null);
   const [isConverting, setIsConverting] = useState(conversionStatus === 'converting');
+  const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
   
   const availableFormats = getAvailableOutputFormats(detectedFormat);
@@ -121,11 +122,14 @@ export const UploadedFileItem = ({
   };
 
   const handleDownload = async () => {
+    if (isDownloading) return; // Prevent duplicate downloads
+    
     const resultToUse = conversionResultState || conversionResult;
     const urlToUse = downloadUrl || resultToUse?.export_url;
     
     if (!urlToUse) return;
     
+    setIsDownloading(true);
     try {
       // Fetch the file with proper headers for ngrok
       const response = await fetch(urlToUse, {
@@ -162,6 +166,8 @@ export const UploadedFileItem = ({
         description: "Failed to download the converted file.",
         variant: "destructive"
       });
+    } finally {
+      setIsDownloading(false);
     }
   };
 
