@@ -11,7 +11,8 @@ import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, Video, Play, Shield, Zap, Settings, Grid, Lightbulb, FileVideo } from "lucide-react";
+import { Upload, Video, Play, Shield, Zap, Settings, Grid, Lightbulb, FileVideo, Download } from "lucide-react";
+import { backendConversionService, type GifConversionOptions } from "@/services/backendConversionService";
 
 const VideoToGif = () => {
   const { toast } = useToast();
@@ -22,6 +23,7 @@ const VideoToGif = () => {
   const [videoUrl, setVideoUrl] = useState<string>("");
   const [isDragOver, setIsDragOver] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+  const [conversionResult, setConversionResult] = useState<{ success: boolean; downloadUrl?: string; error?: string } | null>(null);
   
   // GIF Options state
   const [trimStart, setTrimStart] = useState("00:00:00.00");
@@ -95,23 +97,64 @@ const VideoToGif = () => {
     setOptimizeBackground(false);
   };
 
-  const handleConvert = () => {
+  const handleConvert = async () => {
     if (!selectedFile) return;
     
     setIsConverting(true);
+    setConversionResult(null);
+    
     toast({
       title: "Converting to GIF",
       description: "Your video is being converted to GIF...",
     });
     
-    // Simulate conversion process
-    setTimeout(() => {
-      setIsConverting(false);
-      toast({
-        title: "Conversion completed",
-        description: "Your GIF is ready for download!",
+    try {
+      const conversionOptions = {
+        trim_start: trimStart !== "00:00:00.00" ? trimStart : undefined,
+        trim_end: trimEnd !== "00:00:00.00" ? trimEnd : undefined,
+        width: parseInt(width) || 400,
+        fps: parseInt(fps) || 15,
+        loop_count: parseInt(loopCount) || 0,
+        compression: compression[0],
+        transparency: preserveTransparency,
+        optimize_background: optimizeBackground
+      };
+
+      const result = await backendConversionService.convertToGif(
+        selectedFile,
+        conversionOptions
+      );
+
+      if (result.success) {
+        setConversionResult({
+          success: true,
+          downloadUrl: result.export_url
+        });
+        
+        toast({
+          title: "Conversion completed",
+          description: "Your GIF is ready for download!",
+        });
+      } else {
+        throw new Error(result.error || 'Conversion failed');
+      }
+    } catch (error) {
+      console.error('Conversion error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Conversion failed';
+      
+      setConversionResult({
+        success: false,
+        error: errorMessage
       });
-    }, 3000);
+      
+      toast({
+        title: "Conversion failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsConverting(false);
+    }
   };
 
   if (!selectedFile) {
@@ -446,6 +489,35 @@ const VideoToGif = () => {
                   >
                     {isConverting ? "Converting..." : "Convert to GIF →"}
                   </Button>
+
+                  {/* Conversion Result */}
+                  {conversionResult && (
+                    <div className="mt-4 p-4 rounded-lg border">
+                      {conversionResult.success ? (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 text-green-600">
+                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span className="font-medium">Conversion completed</span>
+                          </div>
+                          <Button 
+                            className="w-full" 
+                            onClick={() => conversionResult.downloadUrl && window.open(conversionResult.downloadUrl)}
+                          >
+                            <Download className="w-4 h-4 mr-2" />
+                            Download GIF
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 text-red-600">
+                            <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                            <span className="font-medium">Conversion failed</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground">{conversionResult.error}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

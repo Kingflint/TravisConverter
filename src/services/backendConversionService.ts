@@ -20,6 +20,16 @@ export interface ConversionOptions {
   preserve_structure?: boolean;
   dpi?: number;
   extract_all_pages?: boolean;
+  // GIF-specific options
+  trim_start?: string;
+  trim_end?: string;
+  width?: string | number;
+  height?: string | number;
+  fps?: number;
+  loop_count?: number;
+  compression?: number | string;
+  transparency?: boolean;
+  optimize_background?: boolean;
 }
 
 export interface ConversionResult {
@@ -34,6 +44,18 @@ export interface ConversionResult {
   };
   error?: string;
   message?: string;
+}
+
+export interface GifConversionOptions {
+  trim_start?: string;
+  trim_end?: string;
+  width?: number;
+  height?: number;
+  fps?: number;
+  loop_count?: number;
+  compression?: number;
+  transparency?: boolean;
+  optimize_background?: boolean;
 }
 
 class BackendConversionService {
@@ -70,6 +92,26 @@ class BackendConversionService {
       return '/api/document/document-convert';
     }
     
+    // Handle GIF conversions first
+    const gifEndpoints: Record<string, string> = {
+      'video-gif': '/api/gif/video-to-gif',
+      'mp4-gif': '/api/gif/mp4-to-gif',
+      'webm-gif': '/api/gif/webm-to-gif',
+      'apng-gif': '/api/gif/apng-to-gif',
+      'gif-mp4': '/api/gif/gif-to-mp4',
+      'gif-apng': '/api/gif/gif-to-apng',
+      'image-gif': '/api/gif/image-to-gif',
+      'jpg-gif': '/api/gif/image-to-gif',
+      'png-gif': '/api/gif/image-to-gif',
+      'jpeg-gif': '/api/gif/image-to-gif'
+    };
+
+    const key = `${input}-${output}`;
+    if (gifEndpoints[key]) {
+      console.log('GIF conversion mapping:', { input, output, key, endpoint: gifEndpoints[key] });
+      return gifEndpoints[key];
+    }
+
     // Handle specific image endpoints
     if (category === 'image') {
       const specificEndpoints: Record<string, string> = {
@@ -81,7 +123,6 @@ class BackendConversionService {
         'webp-jpg': '/api/image/webp-to-jpg',
       };
       
-      const key = `${input}-${output}`;
       if (specificEndpoints[key]) {
         return specificEndpoints[key];
       }
@@ -242,6 +283,88 @@ class BackendConversionService {
         return ['PDF', 'DOCX', 'EPUB', 'JPG', 'JPEG', 'HEIC'];
       }
       return ['BMP', 'EPS', 'GIF', 'ICO', 'JPEG', 'JPG', 'PNG', 'PSD', 'SVG', 'TGA', 'TIFF', 'WebP', 'HEIC', 'JFIF'];
+    }
+  }
+
+  async convertToGif(
+    file: File,
+    options: GifConversionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for GIF conversion
+      const inputBody = {
+        tasks: {
+          convert: {
+            output_format: 'gif',
+            options
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      // Get the appropriate endpoint for GIF conversion
+      const inputFormat = file.name.split('.').pop() || '';
+      const endpoint = this.getEndpointForFormats(inputFormat, 'gif', 'video');
+      
+      console.log('GIF conversion details:', { inputFormat, endpoint, options });
+      
+      const response = await fetch(`${BASE_URL}${endpoint}`, {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw GIF conversion response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'GIF conversion failed');
+      }
+    } catch (error) {
+      console.error('GIF conversion error:', error);
+      throw error;
     }
   }
 
