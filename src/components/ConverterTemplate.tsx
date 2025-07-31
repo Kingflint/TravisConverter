@@ -135,6 +135,12 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
               progress
             });
           }
+          
+          // Update toast with sequential progress
+          toast({
+            title: `Processing ${fileIndex + 1} of ${filesToConvert.length}`,
+            description: `Converting ${filesToConvert[fileIndex]?.file.name}...`,
+          });
         },
         (fileIndex: number, result: any) => {
           const file = filesToConvert[fileIndex];
@@ -146,6 +152,12 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
               downloadUrl: result.export_url
             });
           }
+          
+          // Show completion for this file
+          toast({
+            title: `File ${fileIndex + 1} completed`,
+            description: `${file?.file.name} has been converted successfully.`,
+          });
         },
         (fileIndex: number, error: string) => {
           const file = filesToConvert[fileIndex];
@@ -155,9 +167,11 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
               progress: 0
             });
           }
+          
+          // Show error for this file
           toast({
-            title: "Conversion failed",
-            description: error,
+            title: `File ${fileIndex + 1} failed`,
+            description: `${file?.file.name}: ${error}`,
             variant: "destructive"
           });
         }
