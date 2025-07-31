@@ -17,7 +17,7 @@ interface ConvertedFile {
   downloadUrl?: string;
 }
 
-const ImageToGif = () => {
+const ImageToGif = () => { 
   const { toast } = useToast();
   const [files, setFiles] = useState<ConvertedFile[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
