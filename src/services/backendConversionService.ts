@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.DEV ? 'http://localhost:5000' : 'https://api.freeconvert.com';
+const BASE_URL = 'http://localhost:5000';
 
 export interface ConversionOptions {
   quality?: number;
