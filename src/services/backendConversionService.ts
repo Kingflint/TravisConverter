@@ -160,16 +160,18 @@ class BackendConversionService {
       
       if (result.success) {
         // Convert export_url to full URL and fix path
-        let downloadUrl = result.export_url;
+        let downloadUrl = result.export_url || result.download_url;
         
-        // Replace /static/ with /download/ in the path
-        if (downloadUrl.includes('/static/')) {
-          downloadUrl = downloadUrl.replace('/static/', '/download/');
-        }
-        
-        // Add base URL if not already a full URL
-        if (!downloadUrl.startsWith('http')) {
-          downloadUrl = `${BASE_URL}${downloadUrl}`;
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
         }
         
         return {
