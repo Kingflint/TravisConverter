@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -10,6 +11,8 @@ import { FileFormat } from "@/utils/formatDetection";
 
 export interface ConversionOptions {
   quality?: number;
+  width?: number | string;
+  height?: number | string;
   dpi?: number;
   compression?: 'none' | 'low' | 'medium' | 'high';
   orientation?: 'portrait' | 'landscape';
@@ -50,6 +53,54 @@ export const ConversionSettings = ({
           step={1}
           className="w-full"
         />
+      </div>
+      
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="width">Width (px)</Label>
+          <Input
+            id="width"
+            type="text"
+            value={settings.width === undefined ? "Auto" : settings.width}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.toLowerCase() === "auto" || value === "") {
+                updateSetting('width', undefined);
+              } else {
+                const numValue = parseInt(value);
+                if (!isNaN(numValue)) {
+                  updateSetting('width', numValue);
+                }
+              }
+            }}
+            placeholder="Auto"
+            onFocus={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+        
+        <div className="space-y-2">
+          <Label htmlFor="height">Height (px)</Label>
+          <Input
+            id="height"
+            type="text"
+            value={settings.height === undefined ? "Auto" : settings.height}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.toLowerCase() === "auto" || value === "") {
+                updateSetting('height', undefined);
+              } else {
+                const numValue = parseInt(value);
+                if (!isNaN(numValue)) {
+                  updateSetting('height', numValue);
+                }
+              }
+            }}
+            placeholder="Auto"
+            onFocus={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
       </div>
       
       <div className="space-y-2">
@@ -193,11 +244,20 @@ export const ConversionSettings = ({
           <Settings className="w-4 h-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent 
+        className="sm:max-w-md"
+        onPointerDownOutside={(e) => {
+          // Prevent closing when clicking inside the dialog content
+          e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Conversion Settings</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div 
+          className="space-y-4 py-4"
+          onClick={(e) => e.stopPropagation()}
+        >
           {renderSettings()}
           
           <div className="flex items-center space-x-2">
