@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/use-toast";
 import { Upload, Download, FileImage, Play, Shield, Zap } from "lucide-react";
+import { backendConversionService } from "@/services/backendConversionService";
 
 interface ConvertedFile {
   id: string;
@@ -35,31 +36,55 @@ const ApngToGif = () => {
     const pendingFiles = files.filter(f => f.status === 'pending');
     
     for (const file of pendingFiles) {
-      setFiles(prev => prev.map(f => 
-        f.id === file.id ? { ...f, status: 'converting' as const } : f
-      ));
-
-      for (let progress = 0; progress <= 100; progress += 10) {
-        await new Promise(resolve => setTimeout(resolve, 300));
+      try {
+        // Set status to converting
         setFiles(prev => prev.map(f => 
-          f.id === file.id ? { ...f, progress } : f
+          f.id === file.id ? { ...f, status: 'converting' as const, progress: 0 } : f
         ));
+
+        // Use the backend service to convert APNG to GIF
+        const result = await backendConversionService.convertToGif(file.originalFile, {
+          fps: 15,
+          width: 500,
+          height: 400,
+          loop_count: 0,
+          transparency: true,
+          optimize_background: true
+        });
+
+        if (result.success && result.export_url) {
+          setFiles(prev => prev.map(f => 
+            f.id === file.id ? { 
+              ...f, 
+              status: 'completed' as const, 
+              progress: 100,
+              downloadUrl: result.export_url 
+            } : f
+          ));
+
+          toast({
+            title: "Conversion completed",
+            description: `${file.originalFile.name} converted to GIF successfully.`,
+          });
+        } else {
+          throw new Error(result.error || 'Conversion failed');
+        }
+      } catch (error) {
+        console.error('Conversion error:', error);
+        setFiles(prev => prev.map(f => 
+          f.id === file.id ? { 
+            ...f, 
+            status: 'error' as const, 
+            progress: 0 
+          } : f
+        ));
+
+        toast({
+          title: "Conversion failed",
+          description: error instanceof Error ? error.message : 'An error occurred during conversion.',
+          variant: "destructive"
+        });
       }
-
-      const downloadUrl = URL.createObjectURL(file.originalFile);
-      
-      setFiles(prev => prev.map(f => 
-        f.id === file.id ? { 
-          ...f, 
-          status: 'completed' as const, 
-          downloadUrl 
-        } : f
-      ));
-
-      toast({
-        title: "Conversion completed",
-        description: `${file.originalFile.name} converted to GIF successfully.`,
-      });
     }
   };
 
@@ -112,7 +137,24 @@ const ApngToGif = () => {
               <Upload className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
               <h3 className="text-xl font-semibold mb-2">Drop APNG files here</h3>
               <p className="text-muted-foreground mb-4">or click to browse your device</p>
-              <Button size="lg" className="mb-4">
+              <Button size="lg" className="mb-4" onClick={() => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.apng,.png';
+                input.multiple = true;
+                input.onchange = (e) => {
+                  const target = e.target as HTMLInputElement;
+                  if (target.files) {
+                    const selectedFiles = Array.from(target.files).filter(
+                      file => file.name.toLowerCase().endsWith('.apng') || file.name.toLowerCase().endsWith('.png')
+                    );
+                    if (selectedFiles.length > 0) {
+                      handleFileUpload(selectedFiles);
+                    }
+                  }
+                };
+                input.click();
+              }}>
                 <Upload className="w-4 h-4 mr-2" />
                 Choose APNG Files
               </Button>
