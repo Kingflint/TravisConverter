@@ -131,6 +131,8 @@ class BackendConversionService {
       const inputFormat = file.name.split('.').pop() || '';
       const endpoint = this.getEndpointForFormats(inputFormat, outputFormat, category);
       
+      console.log('Conversion details:', { inputFormat, outputFormat, category, endpoint });
+      
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         method: 'POST',
         body: formData,
