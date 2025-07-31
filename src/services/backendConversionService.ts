@@ -12,6 +12,14 @@ export interface ConversionOptions {
   audio_filter_volume?: number;
   cut_start?: string;
   cut_end?: string;
+  // Document-specific options
+  page_size?: string;
+  preserve_formatting?: boolean;
+  extract_images?: boolean;
+  extract_text?: boolean;
+  preserve_structure?: boolean;
+  dpi?: number;
+  extract_all_pages?: boolean;
 }
 
 export interface ConversionResult {
@@ -33,6 +41,29 @@ class BackendConversionService {
     // Normalize formats
     const input = inputFormat.toLowerCase();
     const output = outputFormat.toLowerCase();
+    
+    // Handle document endpoints
+    if (category === 'document') {
+      const specificEndpoints: Record<string, string> = {
+        'pdf-docx': '/api/document/pdf-to-word',
+        'pdf-jpg': '/api/document/pdf-to-jpg',
+        'pdf-jpeg': '/api/document/pdf-to-jpg',
+        'pdf-epub': '/api/document/pdf-to-epub',
+        'epub-pdf': '/api/document/epub-to-pdf',
+        'heic-pdf': '/api/document/heic-to-pdf',
+        'docx-pdf': '/api/document/docx-to-pdf',
+        'jpg-pdf': '/api/document/jpg-to-pdf',
+        'jpeg-pdf': '/api/document/jpg-to-pdf',
+      };
+      
+      const key = `${input}-${output}`;
+      if (specificEndpoints[key]) {
+        return specificEndpoints[key];
+      }
+      
+      // Default document conversion
+      return '/api/document/document-convert';
+    }
     
     // Handle specific image endpoints
     if (category === 'image') {
@@ -187,9 +218,10 @@ class BackendConversionService {
     return results;
   }
 
-  async getSupportedFormats(): Promise<string[]> {
+  async getSupportedFormats(category: string = 'image'): Promise<string[]> {
     try {
-      const response = await fetch(`${BASE_URL}/api/image/formats`);
+      const endpoint = category === 'document' ? '/api/document/formats' : '/api/image/formats';
+      const response = await fetch(`${BASE_URL}${endpoint}`);
       if (!response.ok) {
         throw new Error('Failed to fetch supported formats');
       }
@@ -197,13 +229,17 @@ class BackendConversionService {
     } catch (error) {
       console.error('Error fetching formats:', error);
       // Fallback to known formats
+      if (category === 'document') {
+        return ['PDF', 'DOCX', 'EPUB', 'JPG', 'JPEG', 'HEIC'];
+      }
       return ['BMP', 'EPS', 'GIF', 'ICO', 'JPEG', 'JPG', 'PNG', 'PSD', 'SVG', 'TGA', 'TIFF', 'WebP', 'HEIC', 'JFIF'];
     }
   }
 
-  async healthCheck(): Promise<boolean> {
+  async healthCheck(category: string = 'image'): Promise<boolean> {
     try {
-      const response = await fetch(`${BASE_URL}/api/image/health`);
+      const endpoint = category === 'document' ? '/api/document/health' : '/api/image/health';
+      const response = await fetch(`${BASE_URL}${endpoint}`);
       return response.ok;
     } catch (error) {
       console.error('Health check failed:', error);
