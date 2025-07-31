@@ -1,339 +1,589 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, Download, Video, Play, Shield, Zap } from "lucide-react";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { backendConversionService } from "@/services/backendConversionService";
-
-interface ConvertedFile {
-  id: string;
-  originalFile: File;
-  status: 'pending' | 'converting' | 'completed' | 'error';
-  progress: number;
-  downloadUrl?: string;
-}
+import { Upload, Video, Play, Shield, Zap, Settings, Grid, Lightbulb, FileVideo, Download } from "lucide-react";
+import { backendConversionService, type GifConversionOptions } from "@/services/backendConversionService";
 
 const Mp4ToGif = () => {
   const { toast } = useToast();
-  const [files, setFiles] = useState<ConvertedFile[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string>("");
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isConverting, setIsConverting] = useState(false);
+  const [conversionResult, setConversionResult] = useState<{ success: boolean; downloadUrl?: string; error?: string } | null>(null);
+  
+  // GIF Options state
+  const [trimStart, setTrimStart] = useState("00:00:00.00");
+  const [trimEnd, setTrimEnd] = useState("00:00:00.00");
+  const [width, setWidth] = useState("400");
+  const [loopCount, setLoopCount] = useState("0");
+  const [preserveTransparency, setPreserveTransparency] = useState(false);
+  const [fps, setFps] = useState("15");
+  const [compression, setCompression] = useState([10]);
+  const [optimizeBackground, setOptimizeBackground] = useState(false);
 
-  const handleFileUpload = (uploadedFiles: File[]) => {
-    const newFiles = uploadedFiles.map(file => ({
-      id: Math.random().toString(36).substr(2, 9),
-      originalFile: file,
-      status: 'pending' as const,
-      progress: 0
-    }));
-    setFiles(prev => [...prev, ...newFiles]);
-  };
-
-  const startConversion = async () => {
-    const pendingFiles = files.filter(f => f.status === 'pending');
-    
-    for (const file of pendingFiles) {
-      try {
-        // Set status to converting
-        setFiles(prev => prev.map(f => 
-          f.id === file.id ? { ...f, status: 'converting' as const, progress: 0 } : f
-        ));
-
-        // Use the backend service to convert MP4 to GIF
-        const result = await backendConversionService.convertToGif(file.originalFile, {
-          fps: 15,
-          width: 500,
-          height: 400,
-          loop_count: 0,
-          transparency: true,
-          optimize_background: true
-        });
-
-        if (result.success && result.export_url) {
-          setFiles(prev => prev.map(f => 
-            f.id === file.id ? { 
-              ...f, 
-              status: 'completed' as const, 
-              progress: 100,
-              downloadUrl: result.export_url 
-            } : f
-          ));
-
-          toast({
-            title: "Conversion completed",
-            description: `${file.originalFile.name} converted to GIF successfully.`,
-          });
-        } else {
-          throw new Error(result.error || 'Conversion failed');
-        }
-      } catch (error) {
-        console.error('Conversion error:', error);
-        setFiles(prev => prev.map(f => 
-          f.id === file.id ? { 
-            ...f, 
-            status: 'error' as const, 
-            progress: 0 
-          } : f
-        ));
-
+  const handleFileSelect = (files: FileList | null) => {
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (file.type === 'video/mp4' || file.name.toLowerCase().endsWith('.mp4')) {
+        setSelectedFile(file);
+        const url = URL.createObjectURL(file);
+        setVideoUrl(url);
+      } else {
         toast({
-          title: "Conversion failed",
-          description: error instanceof Error ? error.message : 'An error occurred during conversion.',
-          variant: "destructive"
+          title: "Invalid file type",
+          description: "Please select an MP4 video file.",
+          variant: "destructive",
         });
       }
     }
   };
 
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
-    const droppedFiles = Array.from(e.dataTransfer.files).filter(
-      file => file.name.toLowerCase().endsWith('.mp4')
-    );
-    if (droppedFiles.length > 0) {
-      handleFileUpload(droppedFiles);
+    handleFileSelect(e.dataTransfer.files);
+  };
+
+  const copyPlayerTime = (type: 'start' | 'end') => {
+    if (videoRef.current) {
+      const currentTime = videoRef.current.currentTime;
+      const hours = Math.floor(currentTime / 3600);
+      const minutes = Math.floor((currentTime % 3600) / 60);
+      const seconds = Math.floor(currentTime % 60);
+      const milliseconds = Math.floor((currentTime % 1) * 100);
+      
+      const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(2, '0')}`;
+      
+      if (type === 'start') {
+        setTrimStart(timeString);
+      } else {
+        setTrimEnd(timeString);
+      }
     }
   };
+
+  const formatTimeInput = (value: string): string => {
+    // Remove any non-digit, colon, or period characters
+    const cleaned = value.replace(/[^\d:\.]/g, '');
+    
+    // If empty, return default
+    if (!cleaned) return "00:00:00.00";
+    
+    // Split by colon and period
+    const parts = cleaned.split(':');
+    const hours = parts[0] ? Math.min(99, parseInt(parts[0]) || 0).toString().padStart(2, '0') : '00';
+    const minutes = parts[1] ? Math.min(59, parseInt(parts[1]) || 0).toString().padStart(2, '0') : '00';
+    
+    let seconds = '00';
+    let milliseconds = '00';
+    
+    if (parts[2]) {
+      const secParts = parts[2].split('.');
+      seconds = Math.min(59, parseInt(secParts[0]) || 0).toString().padStart(2, '0');
+      if (secParts[1]) {
+        milliseconds = Math.min(99, parseInt(secParts[1]) || 0).toString().padStart(2, '0');
+      }
+    }
+    
+    return `${hours}:${minutes}:${seconds}.${milliseconds}`;
+  };
+
+  const resetAllOptions = () => {
+    setTrimStart("00:00:00.00");
+    setTrimEnd("00:00:00.00");
+    setWidth("400");
+    setLoopCount("0");
+    setPreserveTransparency(false);
+    setFps("15");
+    setCompression([10]);
+    setOptimizeBackground(false);
+  };
+
+  const handleConvert = async () => {
+    if (!selectedFile) return;
+    
+    setIsConverting(true);
+    setConversionResult(null);
+    
+    toast({
+      title: "Converting to GIF",
+      description: "Your MP4 video is being converted to GIF...",
+    });
+    
+    try {
+      const conversionOptions = {
+        trim_start: trimStart !== "00:00:00.00" ? trimStart : undefined,
+        trim_end: trimEnd !== "00:00:00.00" ? trimEnd : undefined,
+        width: parseInt(width) || 400,
+        fps: parseInt(fps) || 15,
+        loop_count: parseInt(loopCount) || 0,
+        compression: compression[0],
+        transparency: preserveTransparency,
+        optimize_background: optimizeBackground
+      };
+
+      const result = await backendConversionService.convertToGif(
+        selectedFile,
+        conversionOptions
+      );
+
+      if (result.success) {
+        setConversionResult({
+          success: true,
+          downloadUrl: result.export_url
+        });
+        
+        toast({
+          title: "Conversion completed",
+          description: "Your GIF is ready for download!",
+        });
+      } else {
+        throw new Error(result.error || 'Conversion failed');
+      }
+    } catch (error) {
+      console.error('Conversion error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Conversion failed';
+      
+      setConversionResult({
+        success: false,
+        error: errorMessage
+      });
+      
+      toast({
+        title: "Conversion failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsConverting(false);
+    }
+  };
+
+  if (!selectedFile) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="container mx-auto px-4 py-8">
+          <div className="text-center mb-12">
+            <Badge variant="secondary" className="mb-4">
+              <Video className="w-4 h-4 mr-1" />MP4 → GIF
+            </Badge>
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">MP4 to GIF Converter</h1>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Best tool to convert MP4 to GIF animations online, for free.
+            </p>
+          </div>
+          
+          <Card className="mb-8 max-w-2xl mx-auto">
+            <CardContent className="p-8">
+              <div 
+                className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
+                  isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'
+                }`}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                <Upload className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-xl font-semibold mb-2">Choose MP4 Files</h3>
+                <Button 
+                  size="lg" 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mb-2"
+                >
+                  Upload MP4 Videos
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                  Max file size 1GB. <span className="text-primary cursor-pointer">Sign Up</span> for more
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  By proceeding, you agree to our Terms of Use
+                </p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".mp4,video/mp4"
+                  onChange={(e) => handleFileSelect(e.target.files)}
+                  className="hidden"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* How to Make a GIF from MP4 */}
+          <div className="mb-12 max-w-4xl mx-auto">
+            <h2 className="text-2xl font-bold text-center mb-8">How to Make a GIF from MP4</h2>
+            <div className="grid md:grid-cols-4 gap-6">
+              <div className="text-center">
+                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
+                  <span className="text-primary font-bold">1</span>
+                </div>
+                <p className="text-sm">Select your MP4 video using the "Choose Files" button.</p>
+              </div>
+              <div className="text-center">
+                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
+                  <span className="text-primary font-bold">2</span>
+                </div>
+                <p className="text-sm">Select the part of the video that you want to convert to GIF.</p>
+              </div>
+              <div className="text-center">
+                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
+                  <span className="text-primary font-bold">3</span>
+                </div>
+                <p className="text-sm">Utilize the advanced options available to enhance your GIF output.</p>
+              </div>
+              <div className="text-center">
+                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
+                  <span className="text-primary font-bold">4</span>
+                </div>
+                <p className="text-sm">Click the "Create GIF" button to start making your GIF.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Feature Cards */}
+          <div className="grid md:grid-cols-3 gap-6 mb-12">
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Grid className="w-12 h-12 mx-auto mb-4 text-primary" />
+                <h3 className="font-semibold mb-2">Easy to Use</h3>
+                <p className="text-sm text-muted-foreground">
+                  Simply upload your MP4 video and select your trim. Our MP4 to GIF tool can even convert large video files to GIFs in just
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Lightbulb className="w-12 h-12 mx-auto mb-4 text-primary" />
+                <h3 className="font-semibold mb-2">Best Quality</h3>
+                <p className="text-sm text-muted-foreground">
+                  Create best quality GIF animations from MP4 files using our FPS (Frames Per Second) and GIF size features.
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Shield className="w-12 h-12 mx-auto mb-4 text-primary" />
+                <h3 className="font-semibold mb-2">Free & Secure</h3>
+                <p className="text-sm text-muted-foreground">
+                  Our MP4 to GIF converter is free and works on any browser. We use 256-bit SSL encryption and remove your
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
       <main className="container mx-auto px-4 py-8">
-        {/* Hero Section */}
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <Badge variant="secondary" className="text-sm">
-              <Video className="w-4 h-4 mr-1" />
-              MP4
-            </Badge>
-            <span className="text-muted-foreground">→</span>
-            <Badge variant="secondary" className="text-sm">
-              <Play className="w-4 h-4 mr-1" />
-              GIF
-            </Badge>
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Video Preview */}
+          <div className="lg:col-span-2">
+            <Card>
+              <CardContent className="p-6">
+                <video
+                  ref={videoRef}
+                  src={videoUrl}
+                  controls
+                  className="w-full h-auto rounded-lg"
+                />
+                <div className="mt-4 flex gap-2">
+                  <span className="text-sm text-muted-foreground">Use current position as:</span>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => copyPlayerTime('start')}
+                  >
+                    Trim Start
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => copyPlayerTime('end')}
+                  >
+                    Trim End
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">MP4 to GIF Converter</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Best tool to convert MP4 to GIF animations online, for free.
-          </p>
-        </div>
 
-        {/* File Upload Area */}
-        <Card className="mb-8">
-          <CardContent className="p-8">
-            <div
-              className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
-                isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'
-              }`}
-              onDrop={handleDrop}
-              onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
-              onDragLeave={() => setIsDragOver(false)}
-            >
-              <Upload className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-xl font-semibold mb-2">Drop MP4 files here</h3>
-              <p className="text-muted-foreground mb-4">or click to browse your device</p>
-              <Button size="lg" className="mb-4" onClick={() => {
-                const input = document.createElement('input');
-                input.type = 'file';
-                input.accept = '.mp4,video/mp4';
-                input.multiple = true;
-                input.onchange = (e) => {
-                  const target = e.target as HTMLInputElement;
-                  if (target.files) {
-                    const selectedFiles = Array.from(target.files).filter(
-                      file => file.name.toLowerCase().endsWith('.mp4')
-                    );
-                    if (selectedFiles.length > 0) {
-                      handleFileUpload(selectedFiles);
-                    }
-                  }
-                };
-                input.click();
-              }}>
-                <Upload className="w-4 h-4 mr-2" />
-                Choose Files
-              </Button>
-              <div className="text-sm text-muted-foreground">
-                <p>Max file size 1GB. Sign Up for more</p>
-                <p>By uploading, you agree to our Terms of Use</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* How it works */}
-        <Card className="mb-8">
-          <CardContent className="p-6">
-            <h3 className="text-lg font-semibold mb-4">How to Convert MP4 to GIF?</h3>
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="text-center">
-                <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">1</div>
-                <p className="text-sm text-muted-foreground">Click the "Choose Files" button and select your MP4 video.</p>
-              </div>
-              <div className="text-center">
-                <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">2</div>
-                <p className="text-sm text-muted-foreground">Click the "Convert to GIF" button to create the GIF.</p>
-              </div>
-              <div className="text-center">
-                <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">3</div>
-                <p className="text-sm text-muted-foreground">When the status change to "Done", click the "Download GIF" button</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Features */}
-        <div className="grid md:grid-cols-3 gap-6 mb-12">
-          <Card>
-            <CardContent className="p-6 text-center">
-              <Zap className="w-12 h-12 mx-auto mb-4 text-primary" />
-              <h3 className="font-semibold mb-2">Easy to Use</h3>
-              <p className="text-sm text-muted-foreground">
-                Simply upload your MP4 file and select your trim. Our MP4 to GIF tool can convert even large MP4 files to GIF in just a few seconds!
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6 text-center">
-              <Play className="w-12 h-12 mx-auto mb-4 text-primary" />
-              <h3 className="font-semibold mb-2">Best Quality</h3>
-              <p className="text-sm text-muted-foreground">
-                Create best quality GIF animations from your MP4 videos using our FPS (Frames Per Second) and GIF size features.
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6 text-center">
-              <Shield className="w-12 h-12 mx-auto mb-4 text-primary" />
-              <h3 className="font-semibold mb-2">Free & Secure</h3>
-              <p className="text-sm text-muted-foreground">
-                Our MP4 to GIF converter is free and works on any browser. Plus, we use 256-bit SSL encryption and remove your files after a few hours for privacy
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Settings */}
-        <Card className="mb-8">
-          <CardContent className="p-6">
-            <Collapsible>
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" className="w-full justify-between">
-                  <span className="font-semibold">MP4 to GIF Settings</span>
-                  <Video className="w-4 h-4" />
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-4">
+          {/* GIF Options Panel */}
+          <div className="lg:col-span-1">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="w-5 h-5" />
+                  GIF Options
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Trim Controls */}
                 <div className="space-y-4">
                   <div>
-                    <h4 className="font-medium mb-2">Here's how you can get the best results with our MP4 to GIF converter</h4>
-                    <ul className="text-sm text-muted-foreground space-y-2">
-                      <li><strong>1. Trim Start:</strong> Use this if you want to convert your MP4 to GIF starting from a specific position of the video. Leave empty to convert MP4 to GIF from the beginning of the video.</li>
-                      <li><strong>2. Trim End:</strong> Use this if you want to convert your MP4 to GIF up to a specific position in the video.</li>
-                      <li><strong>3. FPS Higher:</strong> FPS (Frames Per Second) creates a high-quality "video-like" GIF.</li>
-                      <li><strong>4. Width:</strong> Specify the GIF width in pixels.</li>
-                      <li><strong>5. Copy Position:</strong> You can easily specify the GIF start and end position using these buttons. Simply play the video to the position you like and use these buttons to copy the position.</li>
-                    </ul>
+                    <Label className="flex items-center gap-2 text-sm font-medium mb-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      Trim start
+                    </Label>
+                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                      <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={trimStart}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Allow typing and auto-format basic patterns
+                            if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
+                              setTrimStart(value);
+                            }
+                          }}
+                          onBlur={(e) => {
+                            // Format the time when user finishes editing
+                            const value = e.target.value;
+                            const formatted = formatTimeInput(value);
+                            setTrimStart(formatted);
+                          }}
+                          placeholder="00:00:00.00"
+                          className="flex-1 font-mono"
+                        />
+                        <Button
+                          onClick={() => copyPlayerTime('start')}
+                          variant="outline"
+                          size="sm"
+                          className="px-3"
+                          title="Use current video time"
+                        >
+                          <Play className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="flex items-center gap-2 text-sm font-medium mb-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      Trim end
+                    </Label>
+                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                      <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={trimEnd}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Allow typing and auto-format basic patterns
+                            if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
+                              setTrimEnd(value);
+                            }
+                          }}
+                          onBlur={(e) => {
+                            // Format the time when user finishes editing
+                            const value = e.target.value;
+                            const formatted = formatTimeInput(value);
+                            setTrimEnd(formatted);
+                          }}
+                          placeholder="00:00:00.00"
+                          className="flex-1 font-mono"
+                        />
+                        <Button
+                          onClick={() => copyPlayerTime('end')}
+                          variant="outline"
+                          size="sm"
+                          className="px-3"
+                          title="Use current video time"
+                        >
+                          <Play className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </CardContent>
-        </Card>
 
-        {/* Other Tools */}
-        <Card className="mb-8">
-          <CardContent className="p-6">
-            <Collapsible>
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" className="w-full justify-between">
-                  <span className="font-semibold">Other GIF tools by FreeConvert.com</span>
-                  <Play className="w-4 h-4" />
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-4">
-                <div className="grid md:grid-cols-2 gap-3">
-                  <Button variant="outline" size="sm" className="justify-start">
-                    GIF to APNG Converter - Convert GIFs to APNG format easily.
-                  </Button>
-                  <Button variant="outline" size="sm" className="justify-start">
-                    GIF to MP4 Converter - Convert GIFs to MP4 for better playback.
-                  </Button>
-                  <Button variant="outline" size="sm" className="justify-start">
-                    Video to GIF Converter - Quickly convert videos into animated GIFs.
-                  </Button>
-                  <Button variant="outline" size="sm" className="justify-start">
-                    GIF Compressor - Compress GIFs while preserving quality.
-                  </Button>
-                  <Button variant="outline" size="sm" className="justify-start">
-                    GIF Maker - Create high-quality GIFs from images.
-                  </Button>
-                  <Button variant="outline" size="sm" className="justify-start">
-                    GIF to PNG Converter - Extract individual PNG frames from GIFs.
-                  </Button>
+                <Separator />
+
+                {/* Dimensions */}
+                <div>
+                  <Label htmlFor="width" className="mb-2 block">Width (px)</Label>
+                  <Input
+                    id="width"
+                    value={width}
+                    onChange={(e) => setWidth(e.target.value)}
+                    placeholder="400"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Enter GIF width in pixels (0 - 10000)
+                  </p>
                 </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </CardContent>
-        </Card>
 
-        {/* File List & Conversion */}
-        {files.length > 0 && (
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Files to Convert ({files.length})</h3>
-                {files.some(f => f.status === 'pending') && (
-                  <Button onClick={startConversion} size="lg" className="bg-gradient-primary">
-                    Convert to GIF
-                  </Button>
-                )}
-              </div>
-              
-              <div className="space-y-4">
-                {files.map((file) => (
-                  <div key={file.id} className="flex items-center space-x-4 p-4 border rounded-lg">
-                    <Video className="w-8 h-8 text-primary" />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{file.originalFile.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {(file.originalFile.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                      {file.status === 'converting' && <Progress value={file.progress} className="mt-2" />}
+                {/* Loop Count */}
+                <div>
+                  <Label htmlFor="loop-count" className="mb-2 block">Loop Count</Label>
+                  <Input
+                    id="loop-count"
+                    value={loopCount}
+                    onChange={(e) => setLoopCount(e.target.value)}
+                    placeholder="0"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Enter Loop count (0-10000). Leave empty (0) to loop infinitely.
+                  </p>
+                </div>
+
+                {/* Transparency */}
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="transparency" 
+                    checked={preserveTransparency}
+                    onCheckedChange={(checked) => setPreserveTransparency(checked as boolean)}
+                  />
+                  <Label htmlFor="transparency">Preserve transparency (transparent video to transparent GIF)</Label>
+                </div>
+
+                <Separator />
+
+                {/* Optimize GIF */}
+                <div>
+                  <div className="flex items-center gap-2 mb-4">
+                    <Settings className="w-4 h-4" />
+                    <span className="font-medium">Optimize GIF</span>
+                  </div>
+
+                  {/* FPS */}
+                  <div className="mb-4">
+                    <Label htmlFor="fps" className="mb-2 block">FPS</Label>
+                    <Select value={fps} onValueChange={setFps}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="15">15</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="24">24</SelectItem>
+                        <SelectItem value="30">30</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Higher FPS (Frames Per Second) produce a smoother animation. 15 is recommended.
+                    </p>
+                  </div>
+
+                  {/* Compression */}
+                  <div className="mb-4">
+                    <Label className="mb-2 block">Compression</Label>
+                    <div className="px-2">
+                      <Slider
+                        value={compression}
+                        onValueChange={setCompression}
+                        max={20}
+                        min={1}
+                        step={1}
+                        className="mb-2"
+                      />
+                      <div className="text-center text-sm font-medium">{compression[0]}</div>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={
-                        file.status === 'completed' ? 'default' :
-                        file.status === 'error' ? 'destructive' :
-                        file.status === 'converting' ? 'secondary' : 'outline'
-                      }>
-                        {file.status === 'pending' && 'Ready'}
-                        {file.status === 'converting' && 'Converting...'}
-                        {file.status === 'completed' && 'Completed'}
-                        {file.status === 'error' && 'Error'}
-                      </Badge>
-                      {file.status === 'completed' && file.downloadUrl && (
-                        <Button size="sm" asChild>
-                          <a href={file.downloadUrl} download={file.originalFile.name.replace('.mp4', '.gif')}>
-                            <Download className="w-4 h-4 mr-2" />Download
-                          </a>
-                        </Button>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Applies lossy LZW compression. Default (10) is a good balance between compression & quality. Higher values compress more.
+                    </p>
+                  </div>
+
+                  {/* Background */}
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="background" 
+                      checked={optimizeBackground}
+                      onCheckedChange={(checked) => setOptimizeBackground(checked as boolean)}
+                    />
+                    <Label htmlFor="background">
+                      Optimize for static background (assign same colors to moving parts of the image)
+                    </Label>
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Action Buttons */}
+                <div className="space-y-3">
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={resetAllOptions}
+                  >
+                    Reset all options
+                  </Button>
+                  
+                  <Button 
+                    className="w-full" 
+                    size="lg"
+                    onClick={handleConvert}
+                    disabled={isConverting}
+                  >
+                    {isConverting ? "Converting..." : "Convert to GIF →"}
+                  </Button>
+
+                  {/* Conversion Result */}
+                  {conversionResult && (
+                    <div className="mt-4 p-4 rounded-lg border">
+                      {conversionResult.success ? (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 text-green-600">
+                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span className="font-medium">Conversion completed</span>
+                          </div>
+                          <Button 
+                            className="w-full" 
+                            onClick={() => conversionResult.downloadUrl && window.open(conversionResult.downloadUrl)}
+                          >
+                            <Download className="w-4 h-4 mr-2" />
+                            Download GIF
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 text-red-600">
+                            <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                            <span className="font-medium">Conversion failed</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground">{conversionResult.error}</p>
+                        </div>
                       )}
                     </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </main>
-
       <Footer />
     </div>
   );
