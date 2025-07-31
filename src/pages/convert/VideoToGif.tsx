@@ -86,6 +86,32 @@ const VideoToGif = () => {
     }
   };
 
+  const formatTimeInput = (value: string): string => {
+    // Remove any non-digit, colon, or period characters
+    const cleaned = value.replace(/[^\d:\.]/g, '');
+    
+    // If empty, return default
+    if (!cleaned) return "00:00:00.00";
+    
+    // Split by colon and period
+    const parts = cleaned.split(':');
+    const hours = parts[0] ? Math.min(99, parseInt(parts[0]) || 0).toString().padStart(2, '0') : '00';
+    const minutes = parts[1] ? Math.min(59, parseInt(parts[1]) || 0).toString().padStart(2, '0') : '00';
+    
+    let seconds = '00';
+    let milliseconds = '00';
+    
+    if (parts[2]) {
+      const secParts = parts[2].split('.');
+      seconds = Math.min(59, parseInt(secParts[0]) || 0).toString().padStart(2, '0');
+      if (secParts[1]) {
+        milliseconds = Math.min(99, parseInt(secParts[1]) || 0).toString().padStart(2, '0');
+      }
+    }
+    
+    return `${hours}:${minutes}:${seconds}.${milliseconds}`;
+  };
+
   const resetAllOptions = () => {
     setTrimStart("00:00:00.00");
     setTrimEnd("00:00:00.00");
@@ -328,79 +354,37 @@ const VideoToGif = () => {
                       <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                       Trim start
                     </Label>
-                    <div className="space-y-2">
-                      <div className="bg-muted/50 p-3 rounded-lg">
-                        <div className="text-xs text-muted-foreground mb-2">hh : mm : ss.ms</div>
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="number"
-                            min="0"
-                            max="23"
-                            value={trimStart.split(':')[0] || '00'}
-                            onChange={(e) => {
-                              const parts = trimStart.split(':');
-                              const newValue = `${e.target.value.padStart(2, '0')}:${parts[1] || '00'}:${parts[2] || '00.00'}`;
-                              setTrimStart(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <span className="text-muted-foreground">:</span>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="59"
-                            value={trimStart.split(':')[1] || '00'}
-                            onChange={(e) => {
-                              const parts = trimStart.split(':');
-                              const newValue = `${parts[0] || '00'}:${e.target.value.padStart(2, '0')}:${parts[2] || '00.00'}`;
-                              setTrimStart(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <span className="text-muted-foreground">:</span>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="59"
-                            value={trimStart.split(':')[2]?.split('.')[0] || '00'}
-                            onChange={(e) => {
-                              const parts = trimStart.split(':');
-                              const ms = parts[2]?.split('.')[1] || '00';
-                              const newValue = `${parts[0] || '00'}:${parts[1] || '00'}:${e.target.value.padStart(2, '0')}.${ms}`;
-                              setTrimStart(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <span className="text-muted-foreground">.</span>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="99"
-                            value={trimStart.split('.')[1] || '00'}
-                            onChange={(e) => {
-                              const mainPart = trimStart.split('.')[0] || '00:00:00';
-                              const newValue = `${mainPart}.${e.target.value.padStart(2, '0')}`;
-                              setTrimStart(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <Button
-                            onClick={() => copyPlayerTime('start')}
-                            variant="outline"
-                            size="sm"
-                            className="ml-2 h-8 w-8 p-0"
-                          >
-                            <Play className="w-3 h-3" />
-                          </Button>
-                        </div>
+                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                      <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={trimStart}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Allow typing and auto-format basic patterns
+                            if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
+                              setTrimStart(value);
+                            }
+                          }}
+                          onBlur={(e) => {
+                            // Format the time when user finishes editing
+                            const value = e.target.value;
+                            const formatted = formatTimeInput(value);
+                            setTrimStart(formatted);
+                          }}
+                          placeholder="00:00:00.00"
+                          className="flex-1 font-mono"
+                        />
+                        <Button
+                          onClick={() => copyPlayerTime('start')}
+                          variant="outline"
+                          size="sm"
+                          className="px-3"
+                          title="Use current video time"
+                        >
+                          <Play className="w-3 h-3" />
+                        </Button>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full h-6 text-xs"
-                      >
-                        Apply
-                      </Button>
                     </div>
                   </div>
 
@@ -409,79 +393,37 @@ const VideoToGif = () => {
                       <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                       Trim end
                     </Label>
-                    <div className="space-y-2">
-                      <div className="bg-muted/50 p-3 rounded-lg">
-                        <div className="text-xs text-muted-foreground mb-2">hh : mm : ss.ms</div>
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="number"
-                            min="0"
-                            max="23"
-                            value={trimEnd.split(':')[0] || '00'}
-                            onChange={(e) => {
-                              const parts = trimEnd.split(':');
-                              const newValue = `${e.target.value.padStart(2, '0')}:${parts[1] || '00'}:${parts[2] || '00.00'}`;
-                              setTrimEnd(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <span className="text-muted-foreground">:</span>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="59"
-                            value={trimEnd.split(':')[1] || '00'}
-                            onChange={(e) => {
-                              const parts = trimEnd.split(':');
-                              const newValue = `${parts[0] || '00'}:${e.target.value.padStart(2, '0')}:${parts[2] || '00.00'}`;
-                              setTrimEnd(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <span className="text-muted-foreground">:</span>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="59"
-                            value={trimEnd.split(':')[2]?.split('.')[0] || '00'}
-                            onChange={(e) => {
-                              const parts = trimEnd.split(':');
-                              const ms = parts[2]?.split('.')[1] || '00';
-                              const newValue = `${parts[0] || '00'}:${parts[1] || '00'}:${e.target.value.padStart(2, '0')}.${ms}`;
-                              setTrimEnd(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <span className="text-muted-foreground">.</span>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="99"
-                            value={trimEnd.split('.')[1] || '00'}
-                            onChange={(e) => {
-                              const mainPart = trimEnd.split('.')[0] || '00:00:00';
-                              const newValue = `${mainPart}.${e.target.value.padStart(2, '0')}`;
-                              setTrimEnd(newValue);
-                            }}
-                            className="w-12 text-center text-sm h-8"
-                          />
-                          <Button
-                            onClick={() => copyPlayerTime('end')}
-                            variant="outline"
-                            size="sm"
-                            className="ml-2 h-8 w-8 p-0"
-                          >
-                            <Play className="w-3 h-3" />
-                          </Button>
-                        </div>
+                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                      <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={trimEnd}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Allow typing and auto-format basic patterns
+                            if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
+                              setTrimEnd(value);
+                            }
+                          }}
+                          onBlur={(e) => {
+                            // Format the time when user finishes editing
+                            const value = e.target.value;
+                            const formatted = formatTimeInput(value);
+                            setTrimEnd(formatted);
+                          }}
+                          placeholder="00:00:00.00"
+                          className="flex-1 font-mono"
+                        />
+                        <Button
+                          onClick={() => copyPlayerTime('end')}
+                          variant="outline"
+                          size="sm"
+                          className="px-3"
+                          title="Use current video time"
+                        >
+                          <Play className="w-3 h-3" />
+                        </Button>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full h-6 text-xs"
-                      >
-                        Apply
-                      </Button>
                     </div>
                   </div>
                 </div>
