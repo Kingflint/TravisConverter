@@ -38,30 +38,35 @@ export interface ConversionResult {
 
 class BackendConversionService {
   private getEndpointForFormats(inputFormat: string, outputFormat: string, category: string): string {
-    // Normalize formats
-    const input = inputFormat.toLowerCase();
-    const output = outputFormat.toLowerCase();
+    // Normalize formats to lowercase and handle common variations
+    const input = inputFormat.toLowerCase().replace(/^\./, ''); // Remove leading dot
+    const output = outputFormat.toLowerCase().replace(/^\./, ''); // Remove leading dot
     
-    // Handle document endpoints
+    // Handle document endpoints - match your exact backend implementation
     if (category === 'document') {
       const specificEndpoints: Record<string, string> = {
         'pdf-docx': '/api/document/pdf-to-word',
+        'pdf-word': '/api/document/pdf-to-word',
         'pdf-jpg': '/api/document/pdf-to-jpg',
         'pdf-jpeg': '/api/document/pdf-to-jpg',
         'pdf-epub': '/api/document/pdf-to-epub',
         'epub-pdf': '/api/document/epub-to-pdf',
         'heic-pdf': '/api/document/heic-to-pdf',
+        'heif-pdf': '/api/document/heic-to-pdf', // Handle HEIF as HEIC
         'docx-pdf': '/api/document/docx-to-pdf',
+        'doc-pdf': '/api/document/docx-to-pdf', // Handle DOC as DOCX
         'jpg-pdf': '/api/document/jpg-to-pdf',
         'jpeg-pdf': '/api/document/jpg-to-pdf',
       };
       
       const key = `${input}-${output}`;
+      console.log('Document conversion mapping:', { input, output, key, endpoint: specificEndpoints[key] });
+      
       if (specificEndpoints[key]) {
         return specificEndpoints[key];
       }
       
-      // Default document conversion
+      // Default document conversion for any other combinations
       return '/api/document/document-convert';
     }
     
