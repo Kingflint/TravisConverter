@@ -2,6 +2,16 @@ const BASE_URL = 'http://localhost:5000';
 
 export interface ConversionOptions {
   quality?: number;
+  width?: number | string;
+  height?: number | string;
+  dpi?: number;
+  compression?: 'none' | 'low' | 'medium' | 'high';
+  orientation?: 'portrait' | 'landscape';
+  colorSpace?: 'rgb' | 'cmyk' | 'grayscale';
+  preserveMetadata?: boolean;
+  resolution?: string;
+  bitrate?: number;
+  // Backend-specific options (will be transformed)
   resize?: [number, number];
   preserve_transparency?: boolean;
   video_codec?: string;
@@ -12,22 +22,16 @@ export interface ConversionOptions {
   audio_filter_volume?: number;
   cut_start?: string;
   cut_end?: string;
-  // Document-specific options
   page_size?: string;
   preserve_formatting?: boolean;
   extract_images?: boolean;
   extract_text?: boolean;
   preserve_structure?: boolean;
-  dpi?: number;
   extract_all_pages?: boolean;
-  // GIF-specific options
   trim_start?: string;
   trim_end?: string;
-  width?: string | number;
-  height?: string | number;
   fps?: number;
   loop_count?: number;
-  compression?: number | string;
   transparency?: boolean;
   optimize_background?: boolean;
 }
