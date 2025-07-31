@@ -310,11 +310,10 @@ class BackendConversionService {
       
       formData.append('input_body', JSON.stringify(inputBody));
       
-      // Get the appropriate endpoint for GIF conversion
-      const inputFormat = file.name.split('.').pop() || '';
-      const endpoint = this.getEndpointForFormats(inputFormat, 'gif', 'video');
+      // Use the general video-to-gif endpoint for video files
+      const endpoint = '/api/gif/video-to-gif';
       
-      console.log('GIF conversion details:', { inputFormat, endpoint, options });
+      console.log('GIF conversion details:', { inputFormat: file.type, endpoint, options });
       
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         method: 'POST',
