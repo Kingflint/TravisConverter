@@ -64,12 +64,15 @@ const TimeConverter = () => {
   ];
 
   useEffect(() => {
+    // Don't update time when dropdowns are open to prevent interference
+    if (fromTimeZoneOpen || toTimeZoneOpen) return;
+    
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [fromTimeZoneOpen, toTimeZoneOpen]);
 
   const parseTimeInput = (timeStr: string): Date | null => {
     if (!timeStr.trim()) return null;
