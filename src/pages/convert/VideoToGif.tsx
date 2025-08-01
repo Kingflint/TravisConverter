@@ -561,11 +561,15 @@ const VideoToGif = () => {
                           </div>
                           <Button 
                             className="w-full" 
-                            onClick={() => conversionResult.downloadUrl && window.open(conversionResult.downloadUrl)}
+                            onClick={() => {
+                              console.log("downloadurl", conversionResult.downloadUrl);
+                              conversionResult.downloadUrl && window.open(conversionResult.downloadUrl)
+                                           }}
                           >
                             <Download className="w-4 h-4 mr-2" />
                             Download GIF
                           </Button>
+                          
                         </div>
                       ) : (
                         <div className="space-y-2">
