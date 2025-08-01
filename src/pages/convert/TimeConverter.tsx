@@ -169,11 +169,13 @@ const TimeConverter = () => {
   const getUTCOffset = (timeZone: string) => {
     try {
       const now = new Date();
-      const utc = new Date(now.getTime() + (now.getTimezoneOffset() * 60000));
-      const local = new Date(utc.toLocaleString("en-US", {timeZone}));
-      const diff = (local.getTime() - utc.getTime()) / (1000 * 60 * 60);
-      const sign = diff >= 0 ? '+' : '';
-      return `UTC${sign}${diff}`;
+      const formatter = new Intl.DateTimeFormat('en', {
+        timeZone,
+        timeZoneName: 'longOffset'
+      });
+      const parts = formatter.formatToParts(now);
+      const offsetPart = parts.find(part => part.type === 'timeZoneName');
+      return offsetPart ? offsetPart.value.replace('GMT', 'UTC') : 'UTC+0';
     } catch (error) {
       console.warn(`Unsupported time zone: ${timeZone}`);
       return 'UTC+0';
