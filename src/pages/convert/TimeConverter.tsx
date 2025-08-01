@@ -21,7 +21,7 @@ const TimeConverter = () => {
   const [toTimeZoneOpen, setToTimeZoneOpen] = useState(false);
   const [timeError, setTimeError] = useState("");
 
-  // Comprehensive time zone list
+  // Comprehensive time zone list with browser-compatible identifiers
   const timeZones = [
     { value: "America/New_York", label: "Eastern Time (EST/EDT)", city: "New York", region: "America" },
     { value: "America/Chicago", label: "Central Time (CST/CDT)", city: "Chicago", region: "America" },
@@ -50,7 +50,6 @@ const TimeConverter = () => {
     { value: "Asia/Kolkata", label: "India Standard Time (IST)", city: "Mumbai", region: "Asia" },
     { value: "Asia/Karachi", label: "Pakistan Standard Time", city: "Karachi", region: "Asia" },
     { value: "Asia/Shanghai", label: "China Standard Time (CST)", city: "Shanghai", region: "Asia" },
-    { value: "Asia/Beijing", label: "China Standard Time (CST)", city: "Beijing", region: "Asia" },
     { value: "Asia/Hong_Kong", label: "Hong Kong Time", city: "Hong Kong", region: "Asia" },
     { value: "Asia/Tokyo", label: "Japan Standard Time (JST)", city: "Tokyo", region: "Asia" },
     { value: "Asia/Seoul", label: "Korea Standard Time", city: "Seoul", region: "Asia" },
@@ -168,12 +167,17 @@ const TimeConverter = () => {
   };
 
   const getUTCOffset = (timeZone: string) => {
-    const now = new Date();
-    const utc = new Date(now.getTime() + (now.getTimezoneOffset() * 60000));
-    const local = new Date(utc.toLocaleString("en-US", {timeZone}));
-    const diff = (local.getTime() - utc.getTime()) / (1000 * 60 * 60);
-    const sign = diff >= 0 ? '+' : '';
-    return `UTC${sign}${diff}`;
+    try {
+      const now = new Date();
+      const utc = new Date(now.getTime() + (now.getTimezoneOffset() * 60000));
+      const local = new Date(utc.toLocaleString("en-US", {timeZone}));
+      const diff = (local.getTime() - utc.getTime()) / (1000 * 60 * 60);
+      const sign = diff >= 0 ? '+' : '';
+      return `UTC${sign}${diff}`;
+    } catch (error) {
+      console.warn(`Unsupported time zone: ${timeZone}`);
+      return 'UTC+0';
+    }
   };
 
   const TimeZoneCombobox = ({ 
