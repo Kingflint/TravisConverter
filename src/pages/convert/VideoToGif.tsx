@@ -566,7 +566,6 @@ const VideoToGif = () => {
                             <Download className="w-4 h-4 mr-2" />
                             Download GIF
                           </Button>
-                          
                         </div>
                       ) : (
                         <div className="space-y-2">
