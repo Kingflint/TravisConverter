@@ -566,6 +566,8 @@ const VideoToGif = () => {
                             <Download className="w-4 h-4 mr-2" />
                             Download GIF
                           </Button>
+                          <a href="https://9439c8e75ff6.ngrok-free.app/export/videos/3d8f3544-48a5-420d-9f31-45232e255299.avi" download>download</a>
+                          <a href="https://9439c8e75ff6.ngrok-free.app/export/videos/3d8f3544-48a5-420d-9f31-45232e255299.avi?ngrok-skip-browser-warning=true" download>download</a>
                         </div>
                       ) : (
                         <div className="space-y-2">
