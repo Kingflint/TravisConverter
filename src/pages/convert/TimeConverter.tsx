@@ -363,14 +363,18 @@ const TimeConverter = () => {
         description="Free online time zone converter. Convert time between different time zones around the world with manual time input and real-time conversion."
       />
       <Header />
-      <Breadcrumb 
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Time Converter", href: "/convert/time-converter" }
-        ]} 
-      />
       
-      <main className="container mx-auto px-4 py-8">
+      <main>
+        <div className="container px-4">
+          <Breadcrumb 
+            items={[
+              { label: "Home", href: "/" },
+              { label: "Time Converter", href: "/convert/time-converter" }
+            ]} 
+          />
+        </div>
+        
+        <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Time Zone Converter</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
@@ -520,6 +524,7 @@ const TimeConverter = () => {
               </div>
             </CardContent>
           </Card>
+        </div>
         </div>
       </main>
 
