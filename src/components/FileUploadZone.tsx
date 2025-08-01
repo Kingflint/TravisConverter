@@ -467,15 +467,44 @@ export const FileUploadZone = ({
     }
   };
 
-  const handleDownload = async () => {
-    const response = await fetch(`http://localhost:5000/download/${filename}`);
+  const handleDownload = async (file: SelectedFile) => {
+    if (!file.downloadUrl) return;
+    
+    try {
+      const response = await fetch(file.downloadUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `${file.name.split('.')[0]}.${file.outputFormat}`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({
+        title: "Download started",
+        description: `Downloading ${a.download}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Download failed", 
+        description: "Failed to download the converted file.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDownload1 = async () => {
+    const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true");
     const blob = await response.blob();
 
     // Create a temporary link element to trigger download
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.download = "filename";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -497,9 +526,14 @@ export const FileUploadZone = ({
 
     return (
       <div className="space-y-6 py-4">
+            <button onClick={handleDownload1}>
+      Download 
+    </button>
+
         {isImage && (
           <div className="space-y-4">
             <h4 className="text-sm font-medium text-foreground">Image Settings</h4>
+
             
             <div className="space-y-2">
               <Label>Quality ({currentSettings.quality || 95}%)</Label>
