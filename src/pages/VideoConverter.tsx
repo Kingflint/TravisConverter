@@ -22,20 +22,24 @@ const VideoConverter = () => {
     setFiles(selectedFiles);
   };
 
-  const handleDownload = async () => {
-    const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true");
-    const blob = await response.blob();
+  const downloadVideo = async ("filename") => {
+  const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true", {
+    headers: {
+      "ngrok-skip-browser-warning": "true"
+    }
+  });
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
 
-    // Create a temporary link element to trigger download
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = "filename";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-  };
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = "filename";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  window.URL.revokeObjectURL(url);
+};
 
   return (
     <div className="min-h-screen bg-background">
@@ -45,6 +49,10 @@ const VideoConverter = () => {
         <div className="container px-4">
           <Breadcrumb items={[{ label: "Video Converter" }]} />
         </div>
+
+        <button onClick={downloadVideo}>
+      Download 
+    </button>
         
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
@@ -53,9 +61,7 @@ const VideoConverter = () => {
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
                 Easily convert your videos to MP4, MOV, MKV, and more.
               </p>
-            </div><button onClick={handleDownload}>
-      Download 
-    </button>
+            </div>
 
             <FileUploadZone 
               onFilesSelected={handleFilesSelected}
