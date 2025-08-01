@@ -124,14 +124,18 @@ const UnitConverter = () => {
         description="Free online unit converter. Convert between different units of measurement including length, weight, and temperature."
       />
       <Header />
-      <Breadcrumb 
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Unit Converter", href: "/convert/unit-converter" }
-        ]} 
-      />
       
-      <main className="container mx-auto px-4 py-8">
+      <main>
+        <div className="container px-4">
+          <Breadcrumb 
+            items={[
+              { label: "Home", href: "/" },
+              { label: "Unit Converter", href: "/convert/unit-converter" }
+            ]} 
+          />
+        </div>
+        
+        <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Unit Converter</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
@@ -228,6 +232,7 @@ const UnitConverter = () => {
               </div>
             </CardContent>
           </Card>
+        </div>
         </div>
       </main>
 
