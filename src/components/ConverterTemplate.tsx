@@ -208,13 +208,25 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     try {
       // Download each file individually
       completedFiles.forEach((file, index) => {
-        setTimeout(() => {
-          const link = document.createElement('a');
-          link.href = file.downloadUrl!;
-          link.download = `${file.file.name.split('.')[0]}.${file.selectedOutputFormat?.extension}`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
+        setTimeout(async () => {
+          try {
+            const response = await fetch(file.downloadUrl!);
+            if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+            
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${file.file.name.split('.')[0]}.${file.selectedOutputFormat?.extension}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            
+            window.URL.revokeObjectURL(url);
+          } catch (error) {
+            console.error('Download failed:', error);
+          }
         }, index * 500); // Delay each download by 500ms
       });
       
