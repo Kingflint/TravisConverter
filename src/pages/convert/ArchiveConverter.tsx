@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -91,7 +92,17 @@ const ArchiveConverter = () => {
     <div className="min-h-screen bg-background">
       <Header />
       
-      <main className="container mx-auto px-4 py-8">
+      <main>
+        <div className="container px-4">
+          <Breadcrumb 
+            items={[
+              { label: "Home", href: "/" },
+              { label: "Archive Converter", href: "/convert/archive-converter" }
+            ]} 
+          />
+        </div>
+        
+        <div className="container mx-auto px-4 py-8">
         {/* Hero Section */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-2 mb-4">
@@ -276,6 +287,7 @@ const ArchiveConverter = () => {
             </CardContent>
           </Card>
         )}
+        </div>
       </main>
 
       <Footer />
