@@ -197,25 +197,13 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
 
     try {
       completedFiles.forEach((file, index) => {
-        setTimeout(async () => {
-          try {
-            const response = await fetch(file.downloadUrl!);
-            if (!response.ok) throw new Error(`Download failed: ${response.status}`);
-            
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `compressed_${file.file.name}`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            
-            window.URL.revokeObjectURL(url);
-          } catch (error) {
-            console.error('Download failed:', error);
-          }
+        setTimeout(() => {
+          const link = document.createElement('a');
+          link.href = file.downloadUrl!;
+          link.download = `compressed_${file.file.name}`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
         }, index * 500);
       });
       

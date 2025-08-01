@@ -63,29 +63,14 @@ export const FileConversionItem = ({
     }
   };
 
-  const handleDownload = async () => {
-    if (!conversionFile.downloadUrl) return;
-    
-    try {
-      const response = await fetch(conversionFile.downloadUrl);
-      
-      if (!response.ok) {
-        throw new Error(`Download failed with status: ${response.status}`);
-      }
-      
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${conversionFile.file.name.split('.')[0]}.${conversionFile.outputFormat?.extension}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Download failed:', error);
+  const handleDownload = () => {
+    if (conversionFile.downloadUrl) {
+      const link = document.createElement('a');
+      link.href = conversionFile.downloadUrl;
+      link.download = `${conversionFile.file.name.split('.')[0]}.${conversionFile.outputFormat?.extension}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
   };
 
