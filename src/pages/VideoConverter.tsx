@@ -22,24 +22,20 @@ const VideoConverter = () => {
     setFiles(selectedFiles);
   };
 
-  const downloadVideo = async ("filename") => {
-  const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true", {
-    headers: {
-      "ngrok-skip-browser-warning": "true"
-    }
-  });
-  const blob = await response.blob();
-  const url = window.URL.createObjectURL(blob);
+  const handleDownload = async () => {
+    const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true");
+    const blob = await response.blob();
 
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = "filename";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-
-  window.URL.revokeObjectURL(url);
-};
+    // Create a temporary link element to trigger download
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = "filename.mp4";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -50,7 +46,7 @@ const VideoConverter = () => {
           <Breadcrumb items={[{ label: "Video Converter" }]} />
         </div>
 
-        <button onClick={downloadVideo}>
+        <button onClick={handleDownload}>
       Download 
     </button>
         
