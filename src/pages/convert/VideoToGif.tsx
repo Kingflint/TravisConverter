@@ -559,16 +559,14 @@ const VideoToGif = () => {
                             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                             <span className="font-medium">Conversion completed</span>
                           </div>
-                          <Button 
-                            className="w-full" 
-                            onClick={() => {
-                              console.log("downloadurl", conversionResult.downloadUrl);
-                              conversionResult.downloadUrl && window.open(conversionResult.downloadUrl)
-                                           }}
+                          <a 
+                            href={conversionResult.downloadUrl}
+                            download="converted.gif"
+                            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 w-full"
                           >
                             <Download className="w-4 h-4 mr-2" />
                             Download GIF
-                          </Button>
+                          </a>
                           
                         </div>
                       ) : (

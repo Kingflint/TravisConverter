@@ -215,15 +215,15 @@ const HistoryItem = ({
 
           {/* Actions */}
           <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              onClick={onDownload}
-              disabled={isExpired}
-              className={`h-8 px-3 ${isExpired ? 'opacity-50' : ''}`}
+            <a
+              href={isExpired ? undefined : item.downloadUrl}
+              download={isExpired ? undefined : `${item.originalFileName.split('.')[0]}.${item.targetFormat}`}
+              onClick={isExpired ? (e) => { e.preventDefault(); onDownload(); } : undefined}
+              className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 h-8 px-3 bg-primary text-primary-foreground hover:bg-primary/90 ${isExpired ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <Download className="h-3 w-3 mr-1" />
               <span className="hidden sm:inline">Download</span>
-            </Button>
+            </a>
             <Button
               variant="ghost"
               size="sm"
