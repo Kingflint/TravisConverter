@@ -23,18 +23,27 @@ const VideoConverter = () => {
   };
 
   const handleDownload = async () => {
-    const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true");
-    const blob = await response.blob();
+    try {
+      const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true");
+      
+      if (!response.ok) {
+        throw new Error(`Download failed: ${response.status}`);
+      }
+      
+      const blob = await response.blob();
 
-    // Create a temporary link element to trigger download
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = "filename.mp4";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
+      // Create a temporary link element to trigger download
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "filename.mp4";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Download error:', error);
+    }
   };
 
   return (
@@ -46,9 +55,13 @@ const VideoConverter = () => {
           <Breadcrumb items={[{ label: "Video Converter" }]} />
         </div>
 
-        <button onClick={handleDownload}>
-      Download 
-    </button>
+        <a 
+          href="https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true"
+          download="filename.mp4"
+          className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
+        >
+          Download 
+        </a>
         
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
