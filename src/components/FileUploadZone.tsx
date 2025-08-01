@@ -468,7 +468,7 @@ export const FileUploadZone = ({
   };
 
   const handleDownload = async () => {
-    const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true");
+    const response = await fetch(`http://localhost:5000/download/${filename}`);
     const blob = await response.blob();
 
     // Create a temporary link element to trigger download
@@ -678,11 +678,6 @@ export const FileUploadZone = ({
         }`}
       >
         <input {...getInputProps()} />
-
-        <button onClick={handleDownload}>
-      Download 
-    </button>
-        
         <div className="text-center space-y-6">
           {/* Choose Files Button with Dropdown */}
           <div className="flex justify-center">
