@@ -4,28 +4,64 @@ import { Footer } from "@/components/Footer";
 import { SEOHead } from "@/components/SEOHead";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Clock } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Clock, Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const TimeConverter = () => {
   const [fromTimeZone, setFromTimeZone] = useState("America/New_York");
   const [toTimeZone, setToTimeZone] = useState("Europe/London");
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [customTime, setCustomTime] = useState("");
+  const [fromTimeZoneOpen, setFromTimeZoneOpen] = useState(false);
+  const [toTimeZoneOpen, setToTimeZoneOpen] = useState(false);
+  const [timeError, setTimeError] = useState("");
 
+  // Comprehensive time zone list
   const timeZones = [
-    { value: "America/New_York", label: "Eastern Time (EST)", offset: "UTC-5" },
-    { value: "America/Chicago", label: "Central Time (CST)", offset: "UTC-6" },
-    { value: "America/Denver", label: "Mountain Time (MST)", offset: "UTC-7" },
-    { value: "America/Los_Angeles", label: "Pacific Time (PST)", offset: "UTC-8" },
-    { value: "Europe/London", label: "Greenwich Mean Time (GMT)", offset: "UTC+0" },
-    { value: "Europe/Paris", label: "Central European Time (CET)", offset: "UTC+1" },
-    { value: "Europe/Moscow", label: "Moscow Standard Time (MSK)", offset: "UTC+3" },
-    { value: "Asia/Dubai", label: "Gulf Standard Time (GST)", offset: "UTC+4" },
-    { value: "Asia/Kolkata", label: "India Standard Time (IST)", offset: "UTC+5:30" },
-    { value: "Asia/Shanghai", label: "China Standard Time (CST)", offset: "UTC+8" },
-    { value: "Asia/Tokyo", label: "Japan Standard Time (JST)", offset: "UTC+9" },
-    { value: "Australia/Sydney", label: "Australian Eastern Time (AEST)", offset: "UTC+10" },
-    { value: "Pacific/Auckland", label: "New Zealand Standard Time (NZST)", offset: "UTC+12" }
+    { value: "America/New_York", label: "Eastern Time (EST/EDT)", city: "New York", region: "America" },
+    { value: "America/Chicago", label: "Central Time (CST/CDT)", city: "Chicago", region: "America" },
+    { value: "America/Denver", label: "Mountain Time (MST/MDT)", city: "Denver", region: "America" },
+    { value: "America/Los_Angeles", label: "Pacific Time (PST/PDT)", city: "Los Angeles", region: "America" },
+    { value: "America/Phoenix", label: "Arizona Time", city: "Phoenix", region: "America" },
+    { value: "America/Anchorage", label: "Alaska Time", city: "Anchorage", region: "America" },
+    { value: "Pacific/Honolulu", label: "Hawaii Time", city: "Honolulu", region: "Pacific" },
+    { value: "America/Toronto", label: "Eastern Time", city: "Toronto", region: "America" },
+    { value: "America/Vancouver", label: "Pacific Time", city: "Vancouver", region: "America" },
+    { value: "America/Mexico_City", label: "Central Time", city: "Mexico City", region: "America" },
+    { value: "America/Sao_Paulo", label: "Brazil Time", city: "São Paulo", region: "America" },
+    { value: "America/Buenos_Aires", label: "Argentina Time", city: "Buenos Aires", region: "America" },
+    { value: "Europe/London", label: "Greenwich Mean Time (GMT/BST)", city: "London", region: "Europe" },
+    { value: "Europe/Paris", label: "Central European Time (CET/CEST)", city: "Paris", region: "Europe" },
+    { value: "Europe/Berlin", label: "Central European Time (CET/CEST)", city: "Berlin", region: "Europe" },
+    { value: "Europe/Rome", label: "Central European Time (CET/CEST)", city: "Rome", region: "Europe" },
+    { value: "Europe/Madrid", label: "Central European Time (CET/CEST)", city: "Madrid", region: "Europe" },
+    { value: "Europe/Amsterdam", label: "Central European Time (CET/CEST)", city: "Amsterdam", region: "Europe" },
+    { value: "Europe/Stockholm", label: "Central European Time (CET/CEST)", city: "Stockholm", region: "Europe" },
+    { value: "Europe/Moscow", label: "Moscow Standard Time (MSK)", city: "Moscow", region: "Europe" },
+    { value: "Europe/Istanbul", label: "Turkey Time (TRT)", city: "Istanbul", region: "Europe" },
+    { value: "Africa/Cairo", label: "Eastern European Time", city: "Cairo", region: "Africa" },
+    { value: "Africa/Johannesburg", label: "South Africa Standard Time", city: "Johannesburg", region: "Africa" },
+    { value: "Asia/Dubai", label: "Gulf Standard Time (GST)", city: "Dubai", region: "Asia" },
+    { value: "Asia/Kolkata", label: "India Standard Time (IST)", city: "Mumbai", region: "Asia" },
+    { value: "Asia/Karachi", label: "Pakistan Standard Time", city: "Karachi", region: "Asia" },
+    { value: "Asia/Shanghai", label: "China Standard Time (CST)", city: "Shanghai", region: "Asia" },
+    { value: "Asia/Beijing", label: "China Standard Time (CST)", city: "Beijing", region: "Asia" },
+    { value: "Asia/Hong_Kong", label: "Hong Kong Time", city: "Hong Kong", region: "Asia" },
+    { value: "Asia/Tokyo", label: "Japan Standard Time (JST)", city: "Tokyo", region: "Asia" },
+    { value: "Asia/Seoul", label: "Korea Standard Time", city: "Seoul", region: "Asia" },
+    { value: "Asia/Singapore", label: "Singapore Standard Time", city: "Singapore", region: "Asia" },
+    { value: "Asia/Bangkok", label: "Indochina Time", city: "Bangkok", region: "Asia" },
+    { value: "Asia/Jakarta", label: "Western Indonesia Time", city: "Jakarta", region: "Asia" },
+    { value: "Australia/Sydney", label: "Australian Eastern Time (AEST/AEDT)", city: "Sydney", region: "Australia" },
+    { value: "Australia/Melbourne", label: "Australian Eastern Time (AEST/AEDT)", city: "Melbourne", region: "Australia" },
+    { value: "Australia/Perth", label: "Australian Western Time", city: "Perth", region: "Australia" },
+    { value: "Pacific/Auckland", label: "New Zealand Standard Time (NZST/NZDT)", city: "Auckland", region: "Pacific" },
+    { value: "Pacific/Fiji", label: "Fiji Time", city: "Suva", region: "Pacific" }
   ];
 
   useEffect(() => {
@@ -36,6 +72,57 @@ const TimeConverter = () => {
     return () => clearInterval(timer);
   }, []);
 
+  const parseTimeInput = (timeStr: string): Date | null => {
+    if (!timeStr.trim()) return null;
+    
+    // Clean the input
+    const cleanTime = timeStr.trim().toLowerCase();
+    
+    // Match various time formats
+    const timeRegex = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/;
+    const match = cleanTime.match(timeRegex);
+    
+    if (!match) return null;
+    
+    let [, hourStr, minuteStr, secondStr, period] = match;
+    let hour = parseInt(hourStr);
+    const minute = parseInt(minuteStr);
+    const second = secondStr ? parseInt(secondStr) : 0;
+    
+    // Validate ranges
+    if (minute >= 60 || second >= 60) return null;
+    
+    // Handle AM/PM
+    if (period) {
+      if (hour < 1 || hour > 12) return null;
+      if (period === 'pm' && hour !== 12) hour += 12;
+      if (period === 'am' && hour === 12) hour = 0;
+    } else {
+      // 24-hour format
+      if (hour >= 24) return null;
+    }
+    
+    const today = new Date();
+    today.setHours(hour, minute, second, 0);
+    return today;
+  };
+
+  const handleTimeInputChange = (value: string) => {
+    setCustomTime(value);
+    const parsedTime = parseTimeInput(value);
+    
+    if (value && !parsedTime) {
+      setTimeError("Please enter a valid time (e.g., 14:30, 2:30 PM, 9:15 AM)");
+    } else {
+      setTimeError("");
+    }
+  };
+
+  const getDisplayTime = () => {
+    const parsedTime = parseTimeInput(customTime);
+    return parsedTime || currentTime;
+  };
+
   const formatTime = (date: Date, timeZone: string) => {
     return new Intl.DateTimeFormat('en-US', {
       timeZone,
@@ -43,6 +130,15 @@ const TimeConverter = () => {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
+    }).format(date);
+  };
+
+  const formatTime24 = (date: Date, timeZone: string) => {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit'
     }).format(date);
   };
 
@@ -61,7 +157,7 @@ const TimeConverter = () => {
   };
 
   const getTimeDifference = (fromTz: string, toTz: string) => {
-    const now = new Date();
+    const now = getDisplayTime();
     const fromDate = new Date(now.toLocaleString("en-US", {timeZone: fromTz}));
     const toDate = new Date(now.toLocaleString("en-US", {timeZone: toTz}));
     const diffMs = toDate.getTime() - fromDate.getTime();
@@ -71,11 +167,99 @@ const TimeConverter = () => {
     return diffHours > 0 ? `+${diffHours} hours` : `${diffHours} hours`;
   };
 
+  const getUTCOffset = (timeZone: string) => {
+    const now = new Date();
+    const utc = new Date(now.getTime() + (now.getTimezoneOffset() * 60000));
+    const local = new Date(utc.toLocaleString("en-US", {timeZone}));
+    const diff = (local.getTime() - utc.getTime()) / (1000 * 60 * 60);
+    const sign = diff >= 0 ? '+' : '';
+    return `UTC${sign}${diff}`;
+  };
+
+  const TimeZoneCombobox = ({ 
+    value, 
+    onChange, 
+    open, 
+    setOpen, 
+    placeholder 
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+    open: boolean;
+    setOpen: (open: boolean) => void;
+    placeholder: string;
+  }) => {
+    const selectedTimeZone = timeZones.find(tz => tz.value === value);
+    
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-between"
+          >
+            {selectedTimeZone ? (
+              <span className="truncate">
+                {selectedTimeZone.city} ({getUTCOffset(selectedTimeZone.value)})
+              </span>
+            ) : (
+              placeholder
+            )}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[400px] p-0">
+          <Command>
+            <CommandInput placeholder="Search time zones..." />
+            <CommandEmpty>No time zone found.</CommandEmpty>
+            <CommandList className="max-h-[300px]">
+              {Object.entries(
+                timeZones.reduce((acc, tz) => {
+                  if (!acc[tz.region]) acc[tz.region] = [];
+                  acc[tz.region].push(tz);
+                  return acc;
+                }, {} as Record<string, typeof timeZones>)
+              ).map(([region, zones]) => (
+                <CommandGroup key={region} heading={region}>
+                  {zones.map((timeZone) => (
+                    <CommandItem
+                      key={timeZone.value}
+                      value={`${timeZone.city} ${timeZone.label} ${timeZone.value}`}
+                      onSelect={() => {
+                        onChange(timeZone.value);
+                        setOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          value === timeZone.value ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      <div className="flex justify-between w-full">
+                        <span>{timeZone.city}</span>
+                        <span className="text-muted-foreground text-sm">
+                          {getUTCOffset(timeZone.value)}
+                        </span>
+                      </div>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <SEOHead 
         title="Time Zone Converter - Convert Time Between Time Zones"
-        description="Free online time zone converter. Convert time between different time zones around the world."
+        description="Free online time zone converter. Convert time between different time zones around the world with manual time input and real-time conversion."
       />
       <Header />
       <Breadcrumb 
@@ -89,49 +273,61 @@ const TimeConverter = () => {
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Time Zone Converter</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Convert time between different time zones around the world
+            Convert time between different time zones with manual time input and real-time updates
           </p>
         </div>
 
         <div className="max-w-4xl mx-auto">
-          {/* Time Zone Selection */}
-          <div className="grid md:grid-cols-2 gap-6 mb-8">
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="text-lg font-semibold mb-4">From Time Zone</h3>
-                <Select value={fromTimeZone} onValueChange={setFromTimeZone}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timeZones.map((tz) => (
-                      <SelectItem key={tz.value} value={tz.value}>
-                        {tz.label} ({tz.offset})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </CardContent>
-            </Card>
+          {/* Time Input and Zone Selection */}
+          <Card className="mb-8">
+            <CardContent className="p-6">
+              <div className="grid gap-6">
+                {/* Manual Time Input */}
+                <div className="space-y-2">
+                  <Label htmlFor="time-input">Enter Time (optional)</Label>
+                  <Input
+                    id="time-input"
+                    type="text"
+                    placeholder="e.g., 14:30, 2:30 PM, 9:15 AM"
+                    value={customTime}
+                    onChange={(e) => handleTimeInputChange(e.target.value)}
+                    className={cn(timeError && "border-destructive")}
+                  />
+                  {timeError && (
+                    <p className="text-sm text-destructive">{timeError}</p>
+                  )}
+                  <p className="text-sm text-muted-foreground">
+                    Leave empty to use current time. Supports 12-hour (2:30 PM) and 24-hour (14:30) formats.
+                  </p>
+                </div>
 
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="text-lg font-semibold mb-4">To Time Zone</h3>
-                <Select value={toTimeZone} onValueChange={setToTimeZone}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timeZones.map((tz) => (
-                      <SelectItem key={tz.value} value={tz.value}>
-                        {tz.label} ({tz.offset})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </CardContent>
-            </Card>
-          </div>
+                {/* Time Zone Selection */}
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>From Time Zone</Label>
+                    <TimeZoneCombobox
+                      value={fromTimeZone}
+                      onChange={setFromTimeZone}
+                      open={fromTimeZoneOpen}
+                      setOpen={setFromTimeZoneOpen}
+                      placeholder="Select source time zone..."
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>To Time Zone</Label>
+                    <TimeZoneCombobox
+                      value={toTimeZone}
+                      onChange={setToTimeZone}
+                      open={toTimeZoneOpen}
+                      setOpen={setToTimeZoneOpen}
+                      placeholder="Select target time zone..."
+                    />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Time Display */}
           <Card className="mb-8">
@@ -139,29 +335,35 @@ const TimeConverter = () => {
               <div className="grid md:grid-cols-2 gap-8">
                 <div className="text-center">
                   <div className="bg-gradient-primary text-white p-6 rounded-lg mb-4">
-                    <div className="text-5xl font-bold mb-2">
-                      {formatTime(currentTime, fromTimeZone)}
+                    <div className="text-4xl font-bold mb-2">
+                      {formatTime(getDisplayTime(), fromTimeZone)}
                     </div>
-                    <div className="text-lg opacity-90">
-                      {formatDate(currentTime, fromTimeZone)}
+                    <div className="text-lg opacity-90 mb-2">
+                      {formatTime24(getDisplayTime(), fromTimeZone)}
+                    </div>
+                    <div className="text-base opacity-80">
+                      {formatDate(getDisplayTime(), fromTimeZone)}
                     </div>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {getTimeZoneInfo(fromTimeZone)?.label}
+                    {getTimeZoneInfo(fromTimeZone)?.city} ({getUTCOffset(fromTimeZone)})
                   </div>
                 </div>
 
                 <div className="text-center">
                   <div className="bg-gradient-primary text-white p-6 rounded-lg mb-4">
-                    <div className="text-5xl font-bold mb-2">
-                      {formatTime(currentTime, toTimeZone)}
+                    <div className="text-4xl font-bold mb-2">
+                      {formatTime(getDisplayTime(), toTimeZone)}
                     </div>
-                    <div className="text-lg opacity-90">
-                      {formatDate(currentTime, toTimeZone)}
+                    <div className="text-lg opacity-90 mb-2">
+                      {formatTime24(getDisplayTime(), toTimeZone)}
+                    </div>
+                    <div className="text-base opacity-80">
+                      {formatDate(getDisplayTime(), toTimeZone)}
                     </div>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {getTimeZoneInfo(toTimeZone)?.label}
+                    {getTimeZoneInfo(toTimeZone)?.city} ({getUTCOffset(toTimeZone)})
                   </div>
                 </div>
               </div>
@@ -182,15 +384,15 @@ const TimeConverter = () => {
               <div className="grid md:grid-cols-3 gap-4">
                 <div className="text-center">
                   <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">1</div>
-                  <p className="text-sm text-muted-foreground">Select the source time zone from the dropdown</p>
+                  <p className="text-sm text-muted-foreground">Enter a specific time or use current time</p>
                 </div>
                 <div className="text-center">
                   <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">2</div>
-                  <p className="text-sm text-muted-foreground">Choose the target time zone you want to convert to</p>
+                  <p className="text-sm text-muted-foreground">Search and select source and target time zones</p>
                 </div>
                 <div className="text-center">
                   <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">3</div>
-                  <p className="text-sm text-muted-foreground">View the converted time in real-time with automatic updates</p>
+                  <p className="text-sm text-muted-foreground">View the converted time with automatic updates</p>
                 </div>
               </div>
             </CardContent>
@@ -207,10 +409,10 @@ const TimeConverter = () => {
                       {formatTime(currentTime, tz.value)}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {tz.label.split(' (')[0]}
+                      {tz.city}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {tz.offset}
+                      {getUTCOffset(tz.value)}
                     </div>
                   </div>
                 ))}
