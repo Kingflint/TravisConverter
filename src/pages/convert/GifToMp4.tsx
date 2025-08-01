@@ -101,6 +101,8 @@ const GifToMp4 = () => {
       <main className="container mx-auto px-4 py-8">
         {/* Hero Section */}
         <div className="text-center mb-12">
+          <a href="https://9439c8e75ff6.ngrok-free.app/export/videos/3d8f3544-48a5-420d-9f31-45232e255299.avi" download>download</a>
+                          <a href="https://9439c8e75ff6.ngrok-free.app/export/videos/3d8f3544-48a5-420d-9f31-45232e255299.avi?ngrok-skip-browser-warning=true" download>download</a>
           <div className="flex items-center justify-center gap-2 mb-4">
             <Badge variant="secondary" className="text-sm">
               <Play className="w-4 h-4 mr-1" />
