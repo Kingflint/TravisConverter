@@ -869,7 +869,8 @@ export const FileUploadZone = ({
                 </div>
                 <div className="flex items-center gap-2">
                   {selectedFile.conversionStatus === 'completed' && selectedFile.downloadUrl ? (
-                    <a href="{selectedFile.downloadUrl}">
+                    <a
+                      href={selectedFile.downloadUrl} download>
                       Download
                     </a>
                   ) : (
