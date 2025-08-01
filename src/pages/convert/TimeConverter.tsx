@@ -21,138 +21,138 @@ const TimeConverter = () => {
   const [toTimeZoneOpen, setToTimeZoneOpen] = useState(false);
   const [timeError, setTimeError] = useState("");
 
-  // Comprehensive global time zone list
+  // Comprehensive global time zone list with proper formatting
   const timeZones = [
     // Africa
-    { value: "Africa/Abidjan", label: "Greenwich Mean Time", city: "Abidjan", region: "Africa" },
-    { value: "Africa/Accra", label: "Ghana Mean Time", city: "Accra", region: "Africa" },
-    { value: "Africa/Addis_Ababa", label: "East Africa Time", city: "Addis Ababa", region: "Africa" },
-    { value: "Africa/Algiers", label: "Central European Time", city: "Algiers", region: "Africa" },
-    { value: "Africa/Cairo", label: "Eastern European Time", city: "Cairo", region: "Africa" },
-    { value: "Africa/Casablanca", label: "Western European Time", city: "Casablanca", region: "Africa" },
-    { value: "Africa/Johannesburg", label: "South Africa Standard Time", city: "Johannesburg", region: "Africa" },
-    { value: "Africa/Lagos", label: "West Africa Time", city: "Lagos", region: "Africa" },
-    { value: "Africa/Nairobi", label: "East Africa Time", city: "Nairobi", region: "Africa" },
+    { value: "Africa/Abidjan", label: "Abidjan, Ivory Coast", city: "Abidjan", region: "Africa" },
+    { value: "Africa/Accra", label: "Accra, Ghana", city: "Accra", region: "Africa" },
+    { value: "Africa/Addis_Ababa", label: "Addis Ababa, Ethiopia", city: "Addis Ababa", region: "Africa" },
+    { value: "Africa/Algiers", label: "Algiers, Algeria", city: "Algiers", region: "Africa" },
+    { value: "Africa/Cairo", label: "Cairo, Egypt", city: "Cairo", region: "Africa" },
+    { value: "Africa/Casablanca", label: "Casablanca, Morocco", city: "Casablanca", region: "Africa" },
+    { value: "Africa/Johannesburg", label: "Johannesburg, South Africa", city: "Johannesburg", region: "Africa" },
+    { value: "Africa/Lagos", label: "Lagos, Nigeria", city: "Lagos", region: "Africa" },
+    { value: "Africa/Nairobi", label: "Nairobi, Kenya", city: "Nairobi", region: "Africa" },
 
     // America - North America
-    { value: "America/Anchorage", label: "Alaska Standard Time", city: "Anchorage", region: "America" },
-    { value: "America/Chicago", label: "Central Standard Time", city: "Chicago", region: "America" },
-    { value: "America/Denver", label: "Mountain Standard Time", city: "Denver", region: "America" },
-    { value: "America/Detroit", label: "Eastern Standard Time", city: "Detroit", region: "America" },
-    { value: "America/Los_Angeles", label: "Pacific Standard Time", city: "Los Angeles", region: "America" },
-    { value: "America/New_York", label: "Eastern Standard Time", city: "New York", region: "America" },
-    { value: "America/Phoenix", label: "Mountain Standard Time", city: "Phoenix", region: "America" },
-    { value: "America/Toronto", label: "Eastern Standard Time", city: "Toronto", region: "America" },
-    { value: "America/Vancouver", label: "Pacific Standard Time", city: "Vancouver", region: "America" },
+    { value: "America/Anchorage", label: "AKST (Alaska Standard Time)", city: "Anchorage", region: "America" },
+    { value: "America/Chicago", label: "CST (Central Standard Time)", city: "Chicago", region: "America" },
+    { value: "America/Denver", label: "MST (Mountain Standard Time)", city: "Denver", region: "America" },
+    { value: "America/Detroit", label: "EST (Eastern Standard Time)", city: "Detroit", region: "America" },
+    { value: "America/Los_Angeles", label: "PST (Pacific Standard Time)", city: "Los Angeles", region: "America" },
+    { value: "America/New_York", label: "EST (Eastern Standard Time)", city: "New York", region: "America" },
+    { value: "America/Phoenix", label: "MST (Mountain Standard Time)", city: "Phoenix", region: "America" },
+    { value: "America/Toronto", label: "Toronto, Canada", city: "Toronto", region: "America" },
+    { value: "America/Vancouver", label: "Vancouver, Canada", city: "Vancouver", region: "America" },
 
     // America - Central America
-    { value: "America/Belize", label: "Central Standard Time", city: "Belize City", region: "America" },
-    { value: "America/Costa_Rica", label: "Central Standard Time", city: "San José", region: "America" },
-    { value: "America/Guatemala", label: "Central Standard Time", city: "Guatemala City", region: "America" },
-    { value: "America/Havana", label: "Cuba Standard Time", city: "Havana", region: "America" },
-    { value: "America/Jamaica", label: "Eastern Standard Time", city: "Kingston", region: "America" },
-    { value: "America/Mexico_City", label: "Central Standard Time", city: "Mexico City", region: "America" },
-    { value: "America/Panama", label: "Eastern Standard Time", city: "Panama City", region: "America" },
+    { value: "America/Belize", label: "Belize City, Belize", city: "Belize City", region: "America" },
+    { value: "America/Costa_Rica", label: "San José, Costa Rica", city: "San José", region: "America" },
+    { value: "America/Guatemala", label: "Guatemala City, Guatemala", city: "Guatemala City", region: "America" },
+    { value: "America/Havana", label: "Havana, Cuba", city: "Havana", region: "America" },
+    { value: "America/Jamaica", label: "Kingston, Jamaica", city: "Kingston", region: "America" },
+    { value: "America/Mexico_City", label: "Mexico City, Mexico", city: "Mexico City", region: "America" },
+    { value: "America/Panama", label: "Panama City, Panama", city: "Panama City", region: "America" },
 
     // America - South America
-    { value: "America/Argentina/Buenos_Aires", label: "Argentina Time", city: "Buenos Aires", region: "America" },
-    { value: "America/Bogota", label: "Colombia Time", city: "Bogotá", region: "America" },
-    { value: "America/Caracas", label: "Venezuela Time", city: "Caracas", region: "America" },
-    { value: "America/La_Paz", label: "Bolivia Time", city: "La Paz", region: "America" },
-    { value: "America/Lima", label: "Peru Time", city: "Lima", region: "America" },
-    { value: "America/Montevideo", label: "Uruguay Standard Time", city: "Montevideo", region: "America" },
-    { value: "America/Santiago", label: "Chile Standard Time", city: "Santiago", region: "America" },
-    { value: "America/Sao_Paulo", label: "Brasília Time", city: "São Paulo", region: "America" },
+    { value: "America/Argentina/Buenos_Aires", label: "Buenos Aires, Argentina", city: "Buenos Aires", region: "America" },
+    { value: "America/Bogota", label: "Bogotá, Colombia", city: "Bogotá", region: "America" },
+    { value: "America/Caracas", label: "Caracas, Venezuela", city: "Caracas", region: "America" },
+    { value: "America/La_Paz", label: "La Paz, Bolivia", city: "La Paz", region: "America" },
+    { value: "America/Lima", label: "Lima, Peru", city: "Lima", region: "America" },
+    { value: "America/Montevideo", label: "Montevideo, Uruguay", city: "Montevideo", region: "America" },
+    { value: "America/Santiago", label: "Santiago, Chile", city: "Santiago", region: "America" },
+    { value: "America/Sao_Paulo", label: "São Paulo, Brazil", city: "São Paulo", region: "America" },
 
     // Asia - East Asia
-    { value: "Asia/Hong_Kong", label: "Hong Kong Time", city: "Hong Kong", region: "Asia" },
-    { value: "Asia/Macau", label: "China Standard Time", city: "Macau", region: "Asia" },
-    { value: "Asia/Shanghai", label: "China Standard Time", city: "Shanghai", region: "Asia" },
-    { value: "Asia/Seoul", label: "Korea Standard Time", city: "Seoul", region: "Asia" },
-    { value: "Asia/Tokyo", label: "Japan Standard Time", city: "Tokyo", region: "Asia" },
-    { value: "Asia/Taipei", label: "China Standard Time", city: "Taipei", region: "Asia" },
+    { value: "Asia/Hong_Kong", label: "Hong Kong, China", city: "Hong Kong", region: "Asia" },
+    { value: "Asia/Macau", label: "Macau, China", city: "Macau", region: "Asia" },
+    { value: "Asia/Shanghai", label: "Shanghai, China", city: "Shanghai", region: "Asia" },
+    { value: "Asia/Seoul", label: "Seoul, South Korea", city: "Seoul", region: "Asia" },
+    { value: "Asia/Tokyo", label: "Tokyo, Japan", city: "Tokyo", region: "Asia" },
+    { value: "Asia/Taipei", label: "Taipei, Taiwan", city: "Taipei", region: "Asia" },
 
     // Asia - Southeast Asia
-    { value: "Asia/Bangkok", label: "Indochina Time", city: "Bangkok", region: "Asia" },
-    { value: "Asia/Ho_Chi_Minh", label: "Indochina Time", city: "Ho Chi Minh City", region: "Asia" },
-    { value: "Asia/Jakarta", label: "Western Indonesia Time", city: "Jakarta", region: "Asia" },
-    { value: "Asia/Kuala_Lumpur", label: "Malaysia Time", city: "Kuala Lumpur", region: "Asia" },
-    { value: "Asia/Manila", label: "Philippine Time", city: "Manila", region: "Asia" },
-    { value: "Asia/Singapore", label: "Singapore Standard Time", city: "Singapore", region: "Asia" },
+    { value: "Asia/Bangkok", label: "Bangkok, Thailand", city: "Bangkok", region: "Asia" },
+    { value: "Asia/Ho_Chi_Minh", label: "Ho Chi Minh City, Vietnam", city: "Ho Chi Minh City", region: "Asia" },
+    { value: "Asia/Jakarta", label: "Jakarta, Indonesia", city: "Jakarta", region: "Asia" },
+    { value: "Asia/Kuala_Lumpur", label: "Kuala Lumpur, Malaysia", city: "Kuala Lumpur", region: "Asia" },
+    { value: "Asia/Manila", label: "Manila, Philippines", city: "Manila", region: "Asia" },
+    { value: "Asia/Singapore", label: "Singapore", city: "Singapore", region: "Asia" },
 
     // Asia - South Asia
-    { value: "Asia/Colombo", label: "India Standard Time", city: "Colombo", region: "Asia" },
-    { value: "Asia/Dhaka", label: "Bangladesh Standard Time", city: "Dhaka", region: "Asia" },
-    { value: "Asia/Karachi", label: "Pakistan Standard Time", city: "Karachi", region: "Asia" },
-    { value: "Asia/Kathmandu", label: "Nepal Time", city: "Kathmandu", region: "Asia" },
-    { value: "Asia/Kolkata", label: "India Standard Time", city: "Mumbai", region: "Asia" },
+    { value: "Asia/Colombo", label: "Colombo, Sri Lanka", city: "Colombo", region: "Asia" },
+    { value: "Asia/Dhaka", label: "Dhaka, Bangladesh", city: "Dhaka", region: "Asia" },
+    { value: "Asia/Karachi", label: "Karachi, Pakistan", city: "Karachi", region: "Asia" },
+    { value: "Asia/Kathmandu", label: "Kathmandu, Nepal", city: "Kathmandu", region: "Asia" },
+    { value: "Asia/Kolkata", label: "Mumbai, India", city: "Mumbai", region: "Asia" },
 
     // Asia - Central Asia
-    { value: "Asia/Almaty", label: "Almaty Time", city: "Almaty", region: "Asia" },
-    { value: "Asia/Baku", label: "Azerbaijan Time", city: "Baku", region: "Asia" },
-    { value: "Asia/Tashkent", label: "Uzbekistan Time", city: "Tashkent", region: "Asia" },
-    { value: "Asia/Yerevan", label: "Armenia Time", city: "Yerevan", region: "Asia" },
+    { value: "Asia/Almaty", label: "Almaty, Kazakhstan", city: "Almaty", region: "Asia" },
+    { value: "Asia/Baku", label: "Baku, Azerbaijan", city: "Baku", region: "Asia" },
+    { value: "Asia/Tashkent", label: "Tashkent, Uzbekistan", city: "Tashkent", region: "Asia" },
+    { value: "Asia/Yerevan", label: "Yerevan, Armenia", city: "Yerevan", region: "Asia" },
 
     // Asia - West Asia
-    { value: "Asia/Bahrain", label: "Arabia Standard Time", city: "Manama", region: "Asia" },
-    { value: "Asia/Dubai", label: "Gulf Standard Time", city: "Dubai", region: "Asia" },
-    { value: "Asia/Kuwait", label: "Arabia Standard Time", city: "Kuwait City", region: "Asia" },
-    { value: "Asia/Qatar", label: "Arabia Standard Time", city: "Doha", region: "Asia" },
-    { value: "Asia/Riyadh", label: "Arabia Standard Time", city: "Riyadh", region: "Asia" },
-    { value: "Asia/Tehran", label: "Iran Standard Time", city: "Tehran", region: "Asia" },
+    { value: "Asia/Bahrain", label: "Manama, Bahrain", city: "Manama", region: "Asia" },
+    { value: "Asia/Dubai", label: "Dubai, UAE", city: "Dubai", region: "Asia" },
+    { value: "Asia/Kuwait", label: "Kuwait City, Kuwait", city: "Kuwait City", region: "Asia" },
+    { value: "Asia/Qatar", label: "Doha, Qatar", city: "Doha", region: "Asia" },
+    { value: "Asia/Riyadh", label: "Riyadh, Saudi Arabia", city: "Riyadh", region: "Asia" },
+    { value: "Asia/Tehran", label: "Tehran, Iran", city: "Tehran", region: "Asia" },
 
     // Europe - Western Europe
-    { value: "Europe/Dublin", label: "Greenwich Mean Time", city: "Dublin", region: "Europe" },
-    { value: "Europe/Lisbon", label: "Western European Time", city: "Lisbon", region: "Europe" },
-    { value: "Europe/London", label: "Greenwich Mean Time", city: "London", region: "Europe" },
-    { value: "Europe/Madrid", label: "Central European Time", city: "Madrid", region: "Europe" },
+    { value: "Europe/Dublin", label: "Dublin, Ireland", city: "Dublin", region: "Europe" },
+    { value: "Europe/Lisbon", label: "Lisbon, Portugal", city: "Lisbon", region: "Europe" },
+    { value: "Europe/London", label: "GMT (Greenwich Mean Time)", city: "London", region: "Europe" },
+    { value: "Europe/Madrid", label: "Madrid, Spain", city: "Madrid", region: "Europe" },
 
     // Europe - Central Europe
-    { value: "Europe/Amsterdam", label: "Central European Time", city: "Amsterdam", region: "Europe" },
-    { value: "Europe/Berlin", label: "Central European Time", city: "Berlin", region: "Europe" },
-    { value: "Europe/Brussels", label: "Central European Time", city: "Brussels", region: "Europe" },
-    { value: "Europe/Paris", label: "Central European Time", city: "Paris", region: "Europe" },
-    { value: "Europe/Prague", label: "Central European Time", city: "Prague", region: "Europe" },
-    { value: "Europe/Rome", label: "Central European Time", city: "Rome", region: "Europe" },
-    { value: "Europe/Stockholm", label: "Central European Time", city: "Stockholm", region: "Europe" },
-    { value: "Europe/Vienna", label: "Central European Time", city: "Vienna", region: "Europe" },
-    { value: "Europe/Warsaw", label: "Central European Time", city: "Warsaw", region: "Europe" },
-    { value: "Europe/Zurich", label: "Central European Time", city: "Zurich", region: "Europe" },
+    { value: "Europe/Amsterdam", label: "Amsterdam, Netherlands", city: "Amsterdam", region: "Europe" },
+    { value: "Europe/Berlin", label: "Berlin, Germany", city: "Berlin", region: "Europe" },
+    { value: "Europe/Brussels", label: "Brussels, Belgium", city: "Brussels", region: "Europe" },
+    { value: "Europe/Paris", label: "Paris, France", city: "Paris", region: "Europe" },
+    { value: "Europe/Prague", label: "Prague, Czech Republic", city: "Prague", region: "Europe" },
+    { value: "Europe/Rome", label: "Rome, Italy", city: "Rome", region: "Europe" },
+    { value: "Europe/Stockholm", label: "Stockholm, Sweden", city: "Stockholm", region: "Europe" },
+    { value: "Europe/Vienna", label: "Vienna, Austria", city: "Vienna", region: "Europe" },
+    { value: "Europe/Warsaw", label: "Warsaw, Poland", city: "Warsaw", region: "Europe" },
+    { value: "Europe/Zurich", label: "Zurich, Switzerland", city: "Zurich", region: "Europe" },
 
     // Europe - Eastern Europe
-    { value: "Europe/Athens", label: "Eastern European Time", city: "Athens", region: "Europe" },
-    { value: "Europe/Bucharest", label: "Eastern European Time", city: "Bucharest", region: "Europe" },
-    { value: "Europe/Helsinki", label: "Eastern European Time", city: "Helsinki", region: "Europe" },
-    { value: "Europe/Istanbul", label: "Turkey Time", city: "Istanbul", region: "Europe" },
-    { value: "Europe/Kiev", label: "Eastern European Time", city: "Kiev", region: "Europe" },
-    { value: "Europe/Moscow", label: "Moscow Standard Time", city: "Moscow", region: "Europe" },
-    { value: "Europe/Sofia", label: "Eastern European Time", city: "Sofia", region: "Europe" },
+    { value: "Europe/Athens", label: "Athens, Greece", city: "Athens", region: "Europe" },
+    { value: "Europe/Bucharest", label: "Bucharest, Romania", city: "Bucharest", region: "Europe" },
+    { value: "Europe/Helsinki", label: "Helsinki, Finland", city: "Helsinki", region: "Europe" },
+    { value: "Europe/Istanbul", label: "Istanbul, Turkey", city: "Istanbul", region: "Europe" },
+    { value: "Europe/Kiev", label: "Kiev, Ukraine", city: "Kiev", region: "Europe" },
+    { value: "Europe/Moscow", label: "MSK (Moscow Standard Time)", city: "Moscow", region: "Europe" },
+    { value: "Europe/Sofia", label: "Sofia, Bulgaria", city: "Sofia", region: "Europe" },
 
     // Australia & Oceania
-    { value: "Australia/Adelaide", label: "Australian Central Standard Time", city: "Adelaide", region: "Australia" },
-    { value: "Australia/Brisbane", label: "Australian Eastern Standard Time", city: "Brisbane", region: "Australia" },
-    { value: "Australia/Darwin", label: "Australian Central Standard Time", city: "Darwin", region: "Australia" },
-    { value: "Australia/Melbourne", label: "Australian Eastern Standard Time", city: "Melbourne", region: "Australia" },
-    { value: "Australia/Perth", label: "Australian Western Standard Time", city: "Perth", region: "Australia" },
-    { value: "Australia/Sydney", label: "Australian Eastern Standard Time", city: "Sydney", region: "Australia" },
+    { value: "Australia/Adelaide", label: "Adelaide, Australia", city: "Adelaide", region: "Australia" },
+    { value: "Australia/Brisbane", label: "Brisbane, Australia", city: "Brisbane", region: "Australia" },
+    { value: "Australia/Darwin", label: "Darwin, Australia", city: "Darwin", region: "Australia" },
+    { value: "Australia/Melbourne", label: "Melbourne, Australia", city: "Melbourne", region: "Australia" },
+    { value: "Australia/Perth", label: "Perth, Australia", city: "Perth", region: "Australia" },
+    { value: "Australia/Sydney", label: "Sydney, Australia", city: "Sydney", region: "Australia" },
 
     // Pacific
-    { value: "Pacific/Auckland", label: "New Zealand Standard Time", city: "Auckland", region: "Pacific" },
-    { value: "Pacific/Fiji", label: "Fiji Time", city: "Suva", region: "Pacific" },
-    { value: "Pacific/Guam", label: "Chamorro Standard Time", city: "Hagåtña", region: "Pacific" },
-    { value: "Pacific/Honolulu", label: "Hawaii-Aleutian Standard Time", city: "Honolulu", region: "Pacific" },
-    { value: "Pacific/Pago_Pago", label: "Samoa Standard Time", city: "Pago Pago", region: "Pacific" },
-    { value: "Pacific/Tahiti", label: "Tahiti Time", city: "Papeete", region: "Pacific" },
-    { value: "Pacific/Tongatapu", label: "Tonga Time", city: "Nuku'alofa", region: "Pacific" },
+    { value: "Pacific/Auckland", label: "Auckland, New Zealand", city: "Auckland", region: "Pacific" },
+    { value: "Pacific/Fiji", label: "Suva, Fiji", city: "Suva", region: "Pacific" },
+    { value: "Pacific/Guam", label: "Hagåtña, Guam", city: "Hagåtña", region: "Pacific" },
+    { value: "Pacific/Honolulu", label: "HST (Hawaii Standard Time)", city: "Honolulu", region: "Pacific" },
+    { value: "Pacific/Pago_Pago", label: "Pago Pago, American Samoa", city: "Pago Pago", region: "Pacific" },
+    { value: "Pacific/Tahiti", label: "Papeete, Tahiti", city: "Papeete", region: "Pacific" },
+    { value: "Pacific/Tongatapu", label: "Nuku'alofa, Tonga", city: "Nuku'alofa", region: "Pacific" },
 
     // Atlantic
-    { value: "Atlantic/Azores", label: "Azores Time", city: "Ponta Delgada", region: "Atlantic" },
-    { value: "Atlantic/Cape_Verde", label: "Cape Verde Time", city: "Praia", region: "Atlantic" },
-    { value: "Atlantic/Reykjavik", label: "Greenwich Mean Time", city: "Reykjavik", region: "Atlantic" },
+    { value: "Atlantic/Azores", label: "Ponta Delgada, Azores", city: "Ponta Delgada", region: "Atlantic" },
+    { value: "Atlantic/Cape_Verde", label: "Praia, Cape Verde", city: "Praia", region: "Atlantic" },
+    { value: "Atlantic/Reykjavik", label: "Reykjavik, Iceland", city: "Reykjavik", region: "Atlantic" },
 
     // Indian Ocean
-    { value: "Indian/Maldives", label: "Maldives Time", city: "Malé", region: "Indian" },
-    { value: "Indian/Mauritius", label: "Mauritius Time", city: "Port Louis", region: "Indian" }
+    { value: "Indian/Maldives", label: "Malé, Maldives", city: "Malé", region: "Indian" },
+    { value: "Indian/Mauritius", label: "Port Louis, Mauritius", city: "Port Louis", region: "Indian" }
   ];
 
   useEffect(() => {
@@ -303,7 +303,7 @@ const TimeConverter = () => {
           >
             {selectedTimeZone ? (
               <span className="truncate">
-                {selectedTimeZone.city} ({getUTCOffset(selectedTimeZone.value)})
+                {selectedTimeZone.label}
               </span>
             ) : (
               placeholder
