@@ -13,6 +13,7 @@ import { detectFileFormat, formatFileSize, FileFormat, SUPPORTED_FORMATS } from 
 import { backendConversionService } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 
 interface UploadedFile {
   id: string;
@@ -296,8 +297,9 @@ const Homepage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
       
       <main>
         {/* Hero Section */}
@@ -462,8 +464,9 @@ const Homepage = () => {
         </section>
       </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </WidthSyncProvider>
   );
 };
 

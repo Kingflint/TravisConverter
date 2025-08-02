@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/use-toast";
 import { FileImage, Download, X } from "lucide-react";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 
 interface ConvertedFile {
   id: string;
@@ -152,8 +153,9 @@ const ImageConverter = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
       
       <main>
         <div className="container px-4">
@@ -277,8 +279,9 @@ const ImageConverter = () => {
         )}
       </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </WidthSyncProvider>
   );
 };
 

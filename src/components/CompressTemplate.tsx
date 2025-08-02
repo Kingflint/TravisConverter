@@ -16,6 +16,7 @@ import { detectFileFormat, FileFormat, SUPPORTED_FORMATS } from "@/utils/formatD
 import { backendConversionService } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 
 interface CompressConfig {
   title: string;
@@ -223,8 +224,9 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
   const completedCount = uploadedFiles.filter(f => f.conversionStatus === 'completed').length;
 
   return (
-    <div className="min-h-screen bg-background">
-      <SEOHead 
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <SEOHead
         title={config.title}
         description={config.description}
         keywords={`${config.inputFormat} compressor, file compression, reduce file size, online compression tool`}
@@ -379,7 +381,8 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
         <FeatureSection />
       </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </WidthSyncProvider>
   );
 };

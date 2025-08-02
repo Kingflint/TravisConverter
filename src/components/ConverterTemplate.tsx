@@ -17,6 +17,7 @@ import { detectFileFormat, FileFormat, SUPPORTED_FORMATS } from "@/utils/formatD
 import { backendConversionService } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 
 interface ConverterConfig {
   title: string;
@@ -234,8 +235,9 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   const completedCount = uploadedFiles.filter(f => f.conversionStatus === 'completed').length;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
       
       <main>
         <div className="container px-4">
@@ -397,7 +399,8 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
         <FeatureSection />
       </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </WidthSyncProvider>
   );
 };
