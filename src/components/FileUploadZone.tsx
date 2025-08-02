@@ -655,16 +655,17 @@ export const FileUploadZone = ({
 
   return (
     <div className="w-full">
-      {/* Main upload area */}
-      <div 
-        ref={uploadZoneRef}
-        {...getRootProps()}
-        className={`border-2 border-dashed rounded-lg p-16 transition-all duration-300 cursor-pointer ${
-          isDragActive 
-            ? "border-primary bg-upload-active" 
-            : "border-upload-border bg-upload-zone hover:border-primary/50"
-        }`}
-      >
+      {/* Wrapper div that matches Card structure for width sync */}
+      <div ref={uploadZoneRef} className="w-full">
+        {/* Main upload area */}
+        <div 
+          {...getRootProps()}
+          className={`border-2 border-dashed rounded-lg p-16 transition-all duration-300 cursor-pointer ${
+            isDragActive 
+              ? "border-primary bg-upload-active" 
+              : "border-upload-border bg-upload-zone hover:border-primary/50"
+          }`}
+        >
         <input {...getInputProps()} />
         <div className="text-center space-y-6">
           {/* Choose Files Button with Dropdown */}
@@ -790,6 +791,7 @@ export const FileUploadZone = ({
               Terms of Use
             </Button>
           </p>
+        </div>
         </div>
       </div>
 
