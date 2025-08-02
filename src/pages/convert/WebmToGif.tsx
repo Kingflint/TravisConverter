@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { FileUploadZone } from "@/components/FileUploadZone";
-
+import { Footer } from "@/components/Footer";
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -228,6 +228,7 @@ const WebmToGif = () => {
             </section>
           </main>
 
+          <Footer />
         </div>
       </WidthSyncProvider>
     );
@@ -519,7 +520,7 @@ const WebmToGif = () => {
           </div>
         </div>
       </main>
-      
+      <Footer />
     </div>
   );
 };
