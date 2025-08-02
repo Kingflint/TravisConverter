@@ -32,19 +32,26 @@ const ImageConverter = () => {
           
           <section className="py-16 bg-gradient-subtle">
             <div className="container px-4">
-              <div className="text-center mb-12">
-                <h1 className="text-4xl md:text-5xl font-bold mb-6">Online Image Converter</h1>
-                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  Convert your images to JPG, PNG, WEBP, and more formats with high quality.
-                </p>
-              </div>
+              <div className="max-w-4xl mx-auto">
+                <div className="text-center mb-12">
+                  <h1 className="text-4xl md:text-5xl font-bold mb-6">Online Image Converter</h1>
+                  <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                    Convert your images to JPG, PNG, WEBP, and more formats with high quality.
+                  </p>
+                </div>
 
-              <FileUploadZone 
-                onFilesSelected={handleFilesSelected}
-                acceptedFileTypes="image/*"
-                maxFileSize={50 * 1024 * 1024} // 50MB
-              />
-              <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+                <FileUploadZone 
+                  onFilesSelected={handleFilesSelected}
+                  acceptedFileTypes="image/*"
+                  maxFileSize={50 * 1024 * 1024} // 50MB
+                />
+                
+                {files.length > 0 && (
+                  <div className="mt-8">
+                    <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 

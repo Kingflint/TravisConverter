@@ -114,7 +114,8 @@ const DocumentConverter = () => {
         
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
-            <div className="text-center mb-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-12">
               <h1 className="text-4xl md:text-5xl font-bold mb-6">Document Converter</h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
                 Convert PDF, DOCX, EPUB and other document formats online
@@ -263,6 +264,7 @@ const DocumentConverter = () => {
                 </CardContent>
               </Card>
             )}
+            </div>
           </div>
         </section>
 

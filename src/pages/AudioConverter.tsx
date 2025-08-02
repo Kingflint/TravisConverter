@@ -34,28 +34,32 @@ const AudioConverter = () => {
           
           <section className="py-16 bg-gradient-subtle">
             <div className="container px-4">
-              <div className="text-center mb-12">
-                <h1 className="text-4xl md:text-5xl font-bold mb-6">Audio Converter</h1>
-                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  The best web app to convert audio files online.
-                </p>
-              </div>
-
-              <FileUploadZone 
-                onFilesSelected={handleFilesSelected}
-                acceptedFileTypes="audio/*"
-                maxFileSize={1024 * 1024 * 1024} // 1GB
-              />
-              
-              {files.length > 0 && (
-                <div className="mt-8">
-                  <AudioConversionSettings 
-                    inputFormat="mp4"
-                    outputFormat={settings.outputFormat}
-                    onApply={(payload) => console.log("Audio conversion payload:", payload)}
-                  />
+              <div className="max-w-4xl mx-auto">
+                <div className="text-center mb-12">
+                  <h1 className="text-4xl md:text-5xl font-bold mb-6">Audio Converter</h1>
+                  <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                    The best web app to convert audio files online.
+                  </p>
                 </div>
-              )}
+
+                <FileUploadZone 
+                  onFilesSelected={handleFilesSelected}
+                  acceptedFileTypes="audio/*"
+                  maxFileSize={1024 * 1024 * 1024} // 1GB
+                />
+                
+                {files.length > 0 && (
+                  <div className="mt-8 flex justify-center">
+                    <div className="w-full max-w-4xl">
+                      <AudioConversionSettings 
+                        inputFormat="mp4"
+                        outputFormat={settings.outputFormat}
+                        onApply={(payload) => console.log("Audio conversion payload:", payload)}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 
