@@ -82,8 +82,7 @@ export const BatchConversionControls = ({
   };
 
   return (
-    <div ref={ref}>
-      <Card className="mb-6">
+    <Card ref={ref} className="mb-6">
       <CardHeader>
         <CardTitle className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <span className="text-lg sm:text-xl">Batch Conversion Controls</span>
@@ -212,6 +211,5 @@ export const BatchConversionControls = ({
         )}
       </CardContent>
     </Card>
-    </div>
   );
 };
