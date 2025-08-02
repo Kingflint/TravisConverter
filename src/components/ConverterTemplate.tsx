@@ -269,7 +269,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
         {uploadedFiles.length > 0 && (
           <section className="py-8 bg-muted/30">
             <div className="container px-4">
-              <div className="max-w-6xl mx-auto">
+              <div className="max-w-4xl mx-auto">
                 <h2 className="text-2xl font-semibold mb-6 text-foreground">
                   File Conversion Center
                 </h2>
