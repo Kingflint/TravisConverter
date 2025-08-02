@@ -122,33 +122,6 @@ const DocumentConverter = () => {
               </p>
             </div>
 
-            {/* Quick Convert Buttons */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <Button variant="outline" className="h-20 flex flex-col gap-2" asChild>
-                <a href="/convert/pdf-to-word">
-                  <FileText className="w-6 h-6" />
-                  <span className="text-sm">PDF to Word</span>
-                </a>
-              </Button>
-              <Button variant="outline" className="h-20 flex flex-col gap-2" asChild>
-                <a href="/convert/pdf-to-jpg">
-                  <FileText className="w-6 h-6" />
-                  <span className="text-sm">PDF to JPG</span>
-                </a>
-              </Button>
-              <Button variant="outline" className="h-20 flex flex-col gap-2" asChild>
-                <a href="/convert/docx-to-pdf">
-                  <FileText className="w-6 h-6" />
-                  <span className="text-sm">DOCX to PDF</span>
-                </a>
-              </Button>
-              <Button variant="outline" className="h-20 flex flex-col gap-2" asChild>
-                <a href="/convert/jpg-to-pdf">
-                  <FileText className="w-6 h-6" />
-                  <span className="text-sm">JPG to PDF</span>
-                </a>
-              </Button>
-            </div>
 
             <FileUploadZone 
               onFilesSelected={handleFilesSelected}
