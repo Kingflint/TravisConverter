@@ -154,14 +154,10 @@ export const FileConversionItem = ({
             )}
             
             {conversionFile.status === 'completed' && conversionFile.downloadUrl && (
-              <a
-                href={conversionFile.downloadUrl}
-                download={`${conversionFile.file.name.split('.')[0]}.${conversionFile.outputFormat?.extension}`}
-                className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 h-9 px-3 border border-input bg-background hover:bg-accent hover:text-accent-foreground"
-              >
+              <Button onClick={handleDownload} size="sm" variant="outline">
                 <Download className="w-4 h-4 mr-1" />
                 Download
-              </a>
+              </Button>
             )}
             
             {conversionFile.status === 'error' && conversionFile.errorMessage && (
