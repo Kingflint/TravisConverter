@@ -305,7 +305,8 @@ const WebmToGif = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="grid lg:grid-cols-3 gap-8">
           {/* Video Preview */}
           <div className="lg:col-span-2">
             <Card>
@@ -583,6 +584,7 @@ const WebmToGif = () => {
             </Card>
           </div>
         </div>
+      </div>
       </main>
       <Footer />
     </div>
