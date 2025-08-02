@@ -869,11 +869,7 @@ export const FileUploadZone = ({
                 </div>
                 <div className="flex items-center gap-2">
                   {selectedFile.conversionStatus === 'completed' && selectedFile.downloadUrl ? (
-                    <a
-                      href={selectedFile.downloadUrl}
-                      download={`${selectedFile.file.name.split('.')[0]}.${selectedFile.outputFormat}`}
-                      className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-3 bg-green-600 hover:bg-green-700 text-white"
-                    >
+                    <a href={selectedFile} target="_blank">
                       Download
                     </a>
                   ) : (
