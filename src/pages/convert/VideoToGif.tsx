@@ -198,69 +198,59 @@ const VideoToGif = () => {
             </p>
           </div>
           
-          <Card className="mb-8 max-w-2xl mx-auto">
-            <CardContent className="p-8">
-              <div 
-                className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
-                  isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'
-                }`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
+          <div className="max-w-lg mx-auto mb-8">
+            <div 
+              className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'
+              }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+              <Button 
+                onClick={() => fileInputRef.current?.click()}
+                className="mb-4"
               >
-                <Upload className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-xl font-semibold mb-2">Choose Files</h3>
-                <Button 
-                  size="lg" 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="mb-2"
-                >
-                  Upload Videos
-                </Button>
-                <p className="text-sm text-muted-foreground">
-                  Max file size 1GB. <span className="text-primary cursor-pointer">Sign Up</span> for more
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  By proceeding, you agree to our Terms of Use
-                </p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="video/*"
-                  onChange={(e) => handleFileSelect(e.target.files)}
-                  className="hidden"
-                />
-              </div>
-            </CardContent>
-          </Card>
+                Choose Files
+              </Button>
+              <p className="text-sm text-muted-foreground">
+                Max file size 1GB. <span className="text-primary cursor-pointer">Sign Up</span> for more
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                By proceeding, you agree to our Terms of Use
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="video/*"
+                onChange={(e) => handleFileSelect(e.target.files)}
+                className="hidden"
+              />
+            </div>
+          </div>
 
           {/* How to Make a GIF from a Video */}
           <div className="mb-12 max-w-4xl mx-auto">
             <h2 className="text-2xl font-bold text-center mb-8">How to Make a GIF from a Video</h2>
-            <div className="grid md:grid-cols-4 gap-6">
+            <div className="grid md:grid-cols-3 gap-8">
               <div className="text-center">
                 <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
                   <span className="text-primary font-bold">1</span>
                 </div>
-                <p className="text-sm">Select your video using the "Choose Files" button.</p>
+                <p className="text-sm">Click the "Choose Files" button to upload your video.</p>
               </div>
               <div className="text-center">
                 <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
                   <span className="text-primary font-bold">2</span>
                 </div>
-                <p className="text-sm">Select the part of the video that you want to convert to GIF.</p>
+                <p className="text-sm">Select a target format from the "Convert to" drop-down list.</p>
               </div>
               <div className="text-center">
                 <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
                   <span className="text-primary font-bold">3</span>
                 </div>
-                <p className="text-sm">Utilize the advanced options available to enhance your GIF output.</p>
-              </div>
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">4</span>
-                </div>
-                <p className="text-sm">Click the "Create GIF" button to start making your GIF.</p>
+                <p className="text-sm">Click on the blue "Convert" button to start the conversion.</p>
               </div>
             </div>
           </div>
