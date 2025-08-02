@@ -1,6 +1,9 @@
 import { useState, useRef } from "react";
 import { Header } from "@/components/Header";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { FileUploadZone } from "@/components/FileUploadZone";
 import { Footer } from "@/components/Footer";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -185,127 +188,114 @@ const WebmToGif = () => {
 
   if (!selectedFile) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container mx-auto px-4 py-8">
-          <div className="text-center mb-12">
-            <Badge variant="secondary" className="mb-4">
-              <Video className="w-4 h-4 mr-1" />WEBM → GIF
-            </Badge>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">WEBM to GIF Converter</h1>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Best tool to convert WEBM to GIF animations online, for free.
-            </p>
-          </div>
+      <WidthSyncProvider>
+        <div className="min-h-screen bg-background">
+          <Header />
           
-          <Card className="mb-8 max-w-2xl mx-auto">
-            <CardContent className="p-8">
-              <div 
-                className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
-                  isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'
-                }`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-              >
-                <Upload className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-xl font-semibold mb-2">Choose WEBM Files</h3>
-                <Button 
-                  size="lg" 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="mb-2"
-                >
-                  Upload WEBM Videos
-                </Button>
-                <p className="text-sm text-muted-foreground">
-                  Max file size 1GB. <span className="text-primary cursor-pointer">Sign Up</span> for more
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  By proceeding, you agree to our Terms of Use
-                </p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".webm,video/webm"
-                  onChange={(e) => handleFileSelect(e.target.files)}
-                  className="hidden"
-                />
-              </div>
-            </CardContent>
-          </Card>
+          <main>
+            <div className="container px-4">
+              <Breadcrumb items={[{ label: "WEBM to GIF Converter" }]} />
+            </div>
+            
+            <section className="py-16 bg-gradient-subtle">
+              <div className="container px-4">
+                <div className="max-w-4xl mx-auto">
+                  <div className="text-center mb-12">
+                    <div className="flex items-center justify-center gap-2 mb-4">
+                      <Badge variant="secondary" className="text-sm">
+                        <Video className="w-4 h-4 mr-1" />
+                        WEBM
+                      </Badge>
+                      <span className="text-muted-foreground">→</span>
+                      <Badge variant="secondary" className="text-sm">
+                        <Play className="w-4 h-4 mr-1" />
+                        GIF
+                      </Badge>
+                    </div>
+                    <h1 className="text-4xl md:text-5xl font-bold mb-6">WEBM to GIF Converter</h1>
+                    <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                      Best tool to convert WEBM to GIF animations online, for free.
+                    </p>
+                  </div>
 
-          {/* How to Make a GIF from WEBM */}
-          <div className="mb-12 max-w-4xl mx-auto">
-            <h2 className="text-2xl font-bold text-center mb-8">How to Make a GIF from WEBM</h2>
-            <div className="grid md:grid-cols-4 gap-6">
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">1</span>
+                  <FileUploadZone 
+                    onFilesSelected={(files) => files.length > 0 && handleFileSelect({ 0: files[0], length: files.length } as any as FileList)}
+                    acceptedFileTypes=".webm,video/webm"
+                    maxFileSize={1024 * 1024 * 1024} // 1GB
+                  />
                 </div>
-                <p className="text-sm">Select your WEBM video using the "Choose Files" button.</p>
               </div>
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">2</span>
+            </section>
+
+            {/* How to Make a GIF from WEBM */}
+            <div className="container px-4 py-16">
+              <div className="max-w-4xl mx-auto">
+                <Card className="mb-8">
+                  <CardContent className="p-6">
+                    <h3 className="text-lg font-semibold mb-4">How to Make a GIF from WEBM</h3>
+                    <div className="grid md:grid-cols-3 gap-4">
+                      <div className="text-center">
+                        <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">1</div>
+                        <p className="text-sm text-muted-foreground">Select your WEBM video using the "Choose Files" button.</p>
+                      </div>
+                      <div className="text-center">
+                        <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">2</div>
+                        <p className="text-sm text-muted-foreground">Click the "Convert" button to start the conversion.</p>
+                      </div>
+                      <div className="text-center">
+                        <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">3</div>
+                        <p className="text-sm text-muted-foreground">Download the converted GIF file.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Features */}
+                <div className="grid md:grid-cols-3 gap-6 mb-12">
+                  <Card>
+                    <CardContent className="p-6 text-center">
+                      <Grid className="w-12 h-12 mx-auto mb-4 text-primary" />
+                      <h3 className="font-semibold mb-2">Easy to Use</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Simply upload your WEBM video and select your trim. Our WEBM to GIF tool can even convert large video files to GIFs in just
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-6 text-center">
+                      <Lightbulb className="w-12 h-12 mx-auto mb-4 text-primary" />
+                      <h3 className="font-semibold mb-2">Best Quality</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Create best quality GIF animations from WEBM files using our FPS (Frames Per Second) and GIF size features.
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-6 text-center">
+                      <Shield className="w-12 h-12 mx-auto mb-4 text-primary" />
+                      <h3 className="font-semibold mb-2">Free & Secure</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Our WEBM to GIF converter is free and works on any browser. We use 256-bit SSL encryption and remove your
+                      </p>
+                    </CardContent>
+                  </Card>
                 </div>
-                <p className="text-sm">Select the part of the video that you want to convert to GIF.</p>
-              </div>
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">3</span>
-                </div>
-                <p className="text-sm">Utilize the advanced options available to enhance your GIF output.</p>
-              </div>
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">4</span>
-                </div>
-                <p className="text-sm">Click the "Create GIF" button to start making your GIF.</p>
               </div>
             </div>
-          </div>
+          </main>
 
-          {/* Feature Cards */}
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Grid className="w-12 h-12 mx-auto mb-4 text-primary" />
-                <h3 className="font-semibold mb-2">Easy to Use</h3>
-                <p className="text-sm text-muted-foreground">
-                  Simply upload your WEBM video and select your trim. Our WEBM to GIF tool can even convert large video files to GIFs in just
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Lightbulb className="w-12 h-12 mx-auto mb-4 text-primary" />
-                <h3 className="font-semibold mb-2">Best Quality</h3>
-                <p className="text-sm text-muted-foreground">
-                  Create best quality GIF animations from WEBM files using our FPS (Frames Per Second) and GIF size features.
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Shield className="w-12 h-12 mx-auto mb-4 text-primary" />
-                <h3 className="font-semibold mb-2">Free & Secure</h3>
-                <p className="text-sm text-muted-foreground">
-                  Our WEBM to GIF converter is free and works on any browser. We use 256-bit SSL encryption and remove your
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </main>
-        <Footer />
-      </div>
+          <Footer />
+        </div>
+      </WidthSyncProvider>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="container mx-auto px-4 py-8">
+          <div className="max-w-4xl mx-auto">
           <div className="grid lg:grid-cols-3 gap-8">
           {/* Video Preview */}
           <div className="lg:col-span-2">
@@ -577,18 +567,19 @@ const WebmToGif = () => {
                           <p className="text-sm text-muted-foreground">{conversionResult.error}</p>
                         </div>
                       )}
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
-      </main>
-      <Footer />
-    </div>
-  );
-};
-
-export default WebmToGif;
+                     </div>
+                   )}
+                 </div>
+               </CardContent>
+             </Card>
+           </div>
+           </div>
+         </div>
+         </main>
+         <Footer />
+       </div>
+     </WidthSyncProvider>
+   );
+ };
+ 
+ export default WebmToGif;

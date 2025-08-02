@@ -1,6 +1,9 @@
 import { useState, useRef } from "react";
 import { Header } from "@/components/Header";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { FileUploadZone } from "@/components/FileUploadZone";
 import { Footer } from "@/components/Footer";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -185,117 +188,114 @@ const VideoToGif = () => {
 
   if (!selectedFile) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container mx-auto px-4 py-8">
-          <div className="text-center mb-12">
-            <Badge variant="secondary" className="mb-4">
-              <Video className="w-4 h-4 mr-1" />Video → GIF
-            </Badge>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">Video to GIF Converter</h1>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Best tool to convert Video to GIF animations online, for free.
-            </p>
-          </div>
+      <WidthSyncProvider>
+        <div className="min-h-screen bg-background">
+          <Header />
           
-          <div className="max-w-lg mx-auto mb-8">
-            <div 
-              className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'
-              }`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-              <Button 
-                onClick={() => fileInputRef.current?.click()}
-                className="mb-4"
-              >
-                Choose Files
-              </Button>
-              <p className="text-sm text-muted-foreground">
-                Max file size 1GB. <span className="text-primary cursor-pointer">Sign Up</span> for more
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                By proceeding, you agree to our Terms of Use
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="video/*"
-                onChange={(e) => handleFileSelect(e.target.files)}
-                className="hidden"
-              />
+          <main>
+            <div className="container px-4">
+              <Breadcrumb items={[{ label: "Video to GIF Converter" }]} />
             </div>
-          </div>
+            
+            <section className="py-16 bg-gradient-subtle">
+              <div className="container px-4">
+                <div className="max-w-4xl mx-auto">
+                  <div className="text-center mb-12">
+                    <div className="flex items-center justify-center gap-2 mb-4">
+                      <Badge variant="secondary" className="text-sm">
+                        <Video className="w-4 h-4 mr-1" />
+                        Video
+                      </Badge>
+                      <span className="text-muted-foreground">→</span>
+                      <Badge variant="secondary" className="text-sm">
+                        <Play className="w-4 h-4 mr-1" />
+                        GIF
+                      </Badge>
+                    </div>
+                    <h1 className="text-4xl md:text-5xl font-bold mb-6">Video to GIF Converter</h1>
+                    <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                      Best tool to convert Video to GIF animations online, for free.
+                    </p>
+                  </div>
 
-          {/* How to Make a GIF from a Video */}
-          <div className="mb-12 max-w-4xl mx-auto">
-            <h2 className="text-2xl font-bold text-center mb-8">How to Make a GIF from a Video</h2>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">1</span>
+                  <FileUploadZone 
+                    onFilesSelected={(files) => files.length > 0 && handleFileSelect({ 0: files[0], length: files.length } as any as FileList)}
+                    acceptedFileTypes="video/*"
+                    maxFileSize={1024 * 1024 * 1024} // 1GB
+                  />
                 </div>
-                <p className="text-sm">Click the "Choose Files" button to upload your video.</p>
               </div>
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">2</span>
+            </section>
+
+            {/* How to Make a GIF from a Video */}
+            <div className="container px-4 py-16">
+              <div className="max-w-4xl mx-auto">
+                <Card className="mb-8">
+                  <CardContent className="p-6">
+                    <h3 className="text-lg font-semibold mb-4">How to Make a GIF from a Video</h3>
+                    <div className="grid md:grid-cols-3 gap-4">
+                      <div className="text-center">
+                        <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">1</div>
+                        <p className="text-sm text-muted-foreground">Click the "Choose Files" button to upload your video.</p>
+                      </div>
+                      <div className="text-center">
+                        <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">2</div>
+                        <p className="text-sm text-muted-foreground">Select a target format from the "Convert to" drop-down list.</p>
+                      </div>
+                      <div className="text-center">
+                        <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">3</div>
+                        <p className="text-sm text-muted-foreground">Click on the blue "Convert" button to start the conversion.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Features */}
+                <div className="grid md:grid-cols-3 gap-6 mb-12">
+                  <Card>
+                    <CardContent className="p-6 text-center">
+                      <Grid className="w-12 h-12 mx-auto mb-4 text-primary" />
+                      <h3 className="font-semibold mb-2">Easy to Use</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Simply upload your video and select your trim. Our Video to GIF tool can even convert large video files to GIFs in just
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-6 text-center">
+                      <Lightbulb className="w-12 h-12 mx-auto mb-4 text-primary" />
+                      <h3 className="font-semibold mb-2">Best Quality</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Create best quality GIF animations from video files using our FPS (Frames Per Second) and GIF size features.
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-6 text-center">
+                      <Shield className="w-12 h-12 mx-auto mb-4 text-primary" />
+                      <h3 className="font-semibold mb-2">Free & Secure</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Our Video to GIF converter is free and works on any browser. We use 256-bit SSL encryption and remove your
+                      </p>
+                    </CardContent>
+                  </Card>
                 </div>
-                <p className="text-sm">Select a target format from the "Convert to" drop-down list.</p>
-              </div>
-              <div className="text-center">
-                <div className="bg-primary/10 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-primary font-bold">3</span>
-                </div>
-                <p className="text-sm">Click on the blue "Convert" button to start the conversion.</p>
               </div>
             </div>
-          </div>
+          </main>
 
-          {/* Feature Cards */}
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Grid className="w-12 h-12 mx-auto mb-4 text-primary" />
-                <h3 className="font-semibold mb-2">Easy to Use</h3>
-                <p className="text-sm text-muted-foreground">
-                  Simply upload your video and select your trim. Our Video to GIF tool can even convert large video files to GIFs in just
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Lightbulb className="w-12 h-12 mx-auto mb-4 text-primary" />
-                <h3 className="font-semibold mb-2">Best Quality</h3>
-                <p className="text-sm text-muted-foreground">
-                  Create best quality GIF animations from video files using our FPS (Frames Per Second) and GIF size features.
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6 text-center">
-                <Shield className="w-12 h-12 mx-auto mb-4 text-primary" />
-                <h3 className="font-semibold mb-2">Free & Secure</h3>
-                <p className="text-sm text-muted-foreground">
-                  Our Video to GIF converter is free and works on any browser. We use 256-bit SSL encryption and remove your
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </main>
-        <Footer />
-      </div>
+          <Footer />
+        </div>
+      </WidthSyncProvider>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="container mx-auto px-4 py-8">
+          <div className="max-w-4xl mx-auto">
           <div className="grid lg:grid-cols-3 gap-8">
           {/* Video Preview */}
           <div className="lg:col-span-2">
@@ -572,13 +572,14 @@ const VideoToGif = () => {
                 </div>
               </CardContent>
             </Card>
-          </div>
-        </div>
-      </div>
-      </main>
-      <Footer />
-    </div>
-  );
-};
-
-export default VideoToGif;
+           </div>
+         </div>
+         </div>
+         </main>
+         <Footer />
+       </div>
+     </WidthSyncProvider>
+   );
+ };
+ 
+ export default VideoToGif;
