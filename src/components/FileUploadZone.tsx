@@ -496,21 +496,6 @@ export const FileUploadZone = ({
     }
   };
 
-  const handleDownload1 = async () => {
-    const response = await fetch("https://9439c8e75ff6.ngrok-free.app/export/videos/6e6f45cb-b3eb-4ce4-a8c8-7c47dd48b3bc.mp4?ngrok-skip-browser-warning=true");
-    const blob = await response.blob();
-
-    // Create a temporary link element to trigger download
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = "filename";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-  };
-
   const renderSettingsContent = () => {
     if (!currentSettingsFileId) return null;
     
@@ -526,14 +511,9 @@ export const FileUploadZone = ({
 
     return (
       <div className="space-y-6 py-4">
-            <button onClick={handleDownload1}>
-      Download 
-    </button>
-
         {isImage && (
           <div className="space-y-4">
             <h4 className="text-sm font-medium text-foreground">Image Settings</h4>
-
             
             <div className="space-y-2">
               <Label>Quality ({currentSettings.quality || 95}%)</Label>
@@ -889,13 +869,13 @@ export const FileUploadZone = ({
                 </div>
                 <div className="flex items-center gap-2">
                   {selectedFile.conversionStatus === 'completed' && selectedFile.downloadUrl ? (
-                    <Button
-                      size="sm"
-                      onClick={() => handleDownload(selectedFile)}
-                      className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white"
+                    <a
+                      href={selectedFile.downloadUrl}
+                      download={`${selectedFile.file.name.split('.')[0]}.${selectedFile.outputFormat}`}
+                      className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 h-7 px-3 text-xs bg-green-600 hover:bg-green-700 text-white"
                     >
                       Download
-                    </Button>
+                    </a>
                   ) : (
                     <div className="flex flex-col items-end gap-1">
                       <span className="text-xs text-muted-foreground">Convert to:</span>
