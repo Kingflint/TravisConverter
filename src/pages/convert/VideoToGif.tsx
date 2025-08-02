@@ -291,295 +291,294 @@ const VideoToGif = () => {
   }
 
   return (
-    <WidthSyncProvider>
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container mx-auto px-4 py-8">
-          <div className="max-w-4xl mx-auto">
-          <div className="grid lg:grid-cols-3 gap-8">
-          {/* Video Preview */}
-          <div className="lg:col-span-2">
-            <Card>
-              <CardContent className="p-6">
-                <video
-                  ref={videoRef}
-                  src={videoUrl}
-                  controls
-                  className="w-full h-auto rounded-lg"
-                />
-                <div className="mt-4 flex gap-2">
-                  <span className="text-sm text-muted-foreground">Use current position as:</span>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => copyPlayerTime('start')}
-                  >
-                    Trim Start
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => copyPlayerTime('end')}
-                  >
-                    Trim End
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      <main>
+        <div className="container px-4">
+          <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Video to GIF Converter" }]} />
+        </div>
+        
+        <div className="container mx-auto px-4 py-8 max-w-7xl">
+          <div className="grid lg:grid-cols-[1fr_400px] gap-8">
+            {/* Video Preview - Left Side */}
+            <div className="space-y-4">
+              <video
+                ref={videoRef}
+                src={videoUrl}
+                controls
+                className="w-full h-auto rounded-lg border"
+              />
+              <div className="flex gap-2">
+                <span className="text-sm text-muted-foreground">Use current position as:</span>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => copyPlayerTime('start')}
+                >
+                  Trim Start
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => copyPlayerTime('end')}
+                >
+                  Trim End
+                </Button>
+              </div>
+            </div>
 
-          {/* GIF Options Panel */}
-          <div className="lg:col-span-1">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Settings className="w-5 h-5" />
-                  GIF Options
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* Trim Controls */}
-                <div className="space-y-4">
-                  <div>
-                    <Label className="flex items-center gap-2 text-sm font-medium mb-2">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      Trim start
-                    </Label>
-                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
-                      <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          value={trimStart}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            // Allow typing and auto-format basic patterns
-                            if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
-                              setTrimStart(value);
-                            }
-                          }}
-                          onBlur={(e) => {
-                            // Format the time when user finishes editing
-                            const value = e.target.value;
-                            const formatted = formatTimeInput(value);
-                            setTrimStart(formatted);
-                          }}
-                          placeholder="00:00:00.00"
-                          className="flex-1 font-mono"
-                        />
-                        <Button
-                          onClick={() => copyPlayerTime('start')}
-                          variant="outline"
-                          size="sm"
-                          className="px-3"
-                          title="Use current video time"
-                        >
-                          <Play className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label className="flex items-center gap-2 text-sm font-medium mb-2">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      Trim end
-                    </Label>
-                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
-                      <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          value={trimEnd}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            // Allow typing and auto-format basic patterns
-                            if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
-                              setTrimEnd(value);
-                            }
-                          }}
-                          onBlur={(e) => {
-                            // Format the time when user finishes editing
-                            const value = e.target.value;
-                            const formatted = formatTimeInput(value);
-                            setTrimEnd(formatted);
-                          }}
-                          placeholder="00:00:00.00"
-                          className="flex-1 font-mono"
-                        />
-                        <Button
-                          onClick={() => copyPlayerTime('end')}
-                          variant="outline"
-                          size="sm"
-                          className="px-3"
-                          title="Use current video time"
-                        >
-                          <Play className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <Separator />
-
-                {/* Dimensions */}
-                <div>
-                  <Label htmlFor="width" className="mb-2 block">Width (px)</Label>
-                  <Input
-                    id="width"
-                    value={width}
-                    onChange={(e) => setWidth(e.target.value)}
-                    placeholder="400"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Enter GIF width in pixels (0 - 10000)
-                  </p>
-                </div>
-
-                {/* Loop Count */}
-                <div>
-                  <Label htmlFor="loop-count" className="mb-2 block">Loop Count</Label>
-                  <Input
-                    id="loop-count"
-                    value={loopCount}
-                    onChange={(e) => setLoopCount(e.target.value)}
-                    placeholder="0"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Enter Loop count (0-10000). Leave empty (0) to loop infinitely.
-                  </p>
-                </div>
-
-                {/* Transparency */}
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="transparency" 
-                    checked={preserveTransparency}
-                    onCheckedChange={(checked) => setPreserveTransparency(checked as boolean)}
-                  />
-                  <Label htmlFor="transparency">Preserve transparency (transparent video to transparent GIF)</Label>
-                </div>
-
-                <Separator />
-
-                {/* Optimize GIF */}
-                <div>
-                  <div className="flex items-center gap-2 mb-4">
-                    <Settings className="w-4 h-4" />
-                    <span className="font-medium">Optimize GIF</span>
-                  </div>
-
-                  {/* FPS */}
-                  <div className="mb-4">
-                    <Label htmlFor="fps" className="mb-2 block">FPS</Label>
-                    <Select value={fps} onValueChange={setFps}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="15">15</SelectItem>
-                        <SelectItem value="20">20</SelectItem>
-                        <SelectItem value="24">24</SelectItem>
-                        <SelectItem value="30">30</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Higher FPS (Frames Per Second) produce a smoother animation. 15 is recommended.
-                    </p>
-                  </div>
-
-                  {/* Compression */}
-                  <div className="mb-4">
-                    <Label className="mb-2 block">Compression</Label>
-                    <div className="px-2">
-                      <Slider
-                        value={compression}
-                        onValueChange={setCompression}
-                        max={20}
-                        min={1}
-                        step={1}
-                        className="mb-2"
-                      />
-                      <div className="text-center text-sm font-medium">{compression[0]}</div>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Applies lossy LZW compression. Default (10) is a good balance between compression & quality. Higher values compress more.
-                    </p>
-                  </div>
-
-                  {/* Background */}
-                  <div className="flex items-center space-x-2">
-                    <Checkbox 
-                      id="background" 
-                      checked={optimizeBackground}
-                      onCheckedChange={(checked) => setOptimizeBackground(checked as boolean)}
-                    />
-                    <Label htmlFor="background">
-                      Optimize for static background (assign same colors to moving parts of the image)
-                    </Label>
-                  </div>
-                </div>
-
-                <Separator />
-
-                {/* Action Buttons */}
-                <div className="space-y-3">
-                  <Button 
-                    variant="outline" 
-                    className="w-full"
-                    onClick={resetAllOptions}
-                  >
-                    Reset all options
-                  </Button>
-                  
-                  <Button 
-                    className="w-full" 
-                    size="lg"
-                    onClick={handleConvert}
-                    disabled={isConverting}
-                  >
-                    {isConverting ? "Converting..." : "Convert to GIF →"}
-                  </Button>
-
-                  {/* Conversion Result */}
-                  {conversionResult && (
-                    <div className="mt-4 p-4 rounded-lg border">
-                      {conversionResult.success ? (
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-2 text-green-600">
-                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                            <span className="font-medium">Conversion completed</span>
-                          </div>
-                          <Button 
-                            className="w-full" 
-                            onClick={() => conversionResult.downloadUrl && window.open(conversionResult.downloadUrl)}
+            {/* GIF Options Panel - Right Side */}
+            <div>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Settings className="w-5 h-5" />
+                    GIF Options
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Trim Controls */}
+                  <div className="space-y-4">
+                    <div>
+                      <Label className="flex items-center gap-2 text-sm font-medium mb-2">
+                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        Trim start
+                      </Label>
+                      <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                        <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            value={trimStart}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              // Allow typing and auto-format basic patterns
+                              if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
+                                setTrimStart(value);
+                              }
+                            }}
+                            onBlur={(e) => {
+                              // Format the time when user finishes editing
+                              const value = e.target.value;
+                              const formatted = formatTimeInput(value);
+                              setTrimStart(formatted);
+                            }}
+                            placeholder="00:00:00.00"
+                            className="flex-1 font-mono"
+                          />
+                          <Button
+                            onClick={() => copyPlayerTime('start')}
+                            variant="outline"
+                            size="sm"
+                            className="px-3"
+                            title="Use current video time"
                           >
-                            <Download className="w-4 h-4 mr-2" />
-                            Download GIF
+                            <Play className="w-3 h-3" />
                           </Button>
                         </div>
-                      ) : (
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2 text-red-600">
-                            <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                            <span className="font-medium">Conversion failed</span>
-                          </div>
-                          <p className="text-sm text-muted-foreground">{conversionResult.error}</p>
-                        </div>
-                      )}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-           </div>
-         </div>
-         </div>
-         </main>
-         <Footer />
-       </div>
-     </WidthSyncProvider>
-   );
- };
- 
- export default VideoToGif;
+
+                    <div>
+                      <Label className="flex items-center gap-2 text-sm font-medium mb-2">
+                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        Trim end
+                      </Label>
+                      <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                        <div className="text-xs text-muted-foreground">hh : mm : ss.ms</div>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            value={trimEnd}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              // Allow typing and auto-format basic patterns
+                              if (value.match(/^\d{0,2}:?\d{0,2}:?\d{0,2}\.?\d{0,2}$/)) {
+                                setTrimEnd(value);
+                              }
+                            }}
+                            onBlur={(e) => {
+                              // Format the time when user finishes editing
+                              const value = e.target.value;
+                              const formatted = formatTimeInput(value);
+                              setTrimEnd(formatted);
+                            }}
+                            placeholder="00:00:00.00"
+                            className="flex-1 font-mono"
+                          />
+                          <Button
+                            onClick={() => copyPlayerTime('end')}
+                            variant="outline"
+                            size="sm"
+                            className="px-3"
+                            title="Use current video time"
+                          >
+                            <Play className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  {/* Dimensions */}
+                  <div>
+                    <Label htmlFor="width" className="mb-2 block">Width (px)</Label>
+                    <Input
+                      id="width"
+                      value={width}
+                      onChange={(e) => setWidth(e.target.value)}
+                      placeholder="400"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Enter GIF width in pixels (0 - 10000)
+                    </p>
+                  </div>
+
+                  {/* Loop Count */}
+                  <div>
+                    <Label htmlFor="loop-count" className="mb-2 block">Loop Count</Label>
+                    <Input
+                      id="loop-count"
+                      value={loopCount}
+                      onChange={(e) => setLoopCount(e.target.value)}
+                      placeholder="0"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Enter Loop count (0-10000). Leave empty (0) to loop infinitely.
+                    </p>
+                  </div>
+
+                  {/* Transparency */}
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="transparency" 
+                      checked={preserveTransparency}
+                      onCheckedChange={(checked) => setPreserveTransparency(checked as boolean)}
+                    />
+                    <Label htmlFor="transparency">Preserve transparency (transparent video to transparent GIF)</Label>
+                  </div>
+
+                  <Separator />
+
+                  {/* Optimize GIF */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <Settings className="w-4 h-4" />
+                      <span className="font-medium">Optimize GIF</span>
+                    </div>
+
+                    {/* FPS */}
+                    <div className="mb-4">
+                      <Label htmlFor="fps" className="mb-2 block">FPS</Label>
+                      <Select value={fps} onValueChange={setFps}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="10">10</SelectItem>
+                          <SelectItem value="15">15</SelectItem>
+                          <SelectItem value="20">20</SelectItem>
+                          <SelectItem value="24">24</SelectItem>
+                          <SelectItem value="30">30</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Higher FPS (Frames Per Second) produce a smoother animation. 15 is recommended.
+                      </p>
+                    </div>
+
+                    {/* Compression */}
+                    <div className="mb-4">
+                      <Label className="mb-2 block">Compression</Label>
+                      <div className="px-2">
+                        <Slider
+                          value={compression}
+                          onValueChange={setCompression}
+                          max={20}
+                          min={1}
+                          step={1}
+                          className="mb-2"
+                        />
+                        <div className="text-center text-sm font-medium">{compression[0]}</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Applies lossy LZW compression. Default (10) is a good balance between compression & quality. Higher values compress more.
+                      </p>
+                    </div>
+
+                    {/* Background */}
+                    <div className="flex items-center space-x-2">
+                      <Checkbox 
+                        id="background" 
+                        checked={optimizeBackground}
+                        onCheckedChange={(checked) => setOptimizeBackground(checked as boolean)}
+                      />
+                      <Label htmlFor="background">
+                        Optimize for static background (assign same colors to moving parts of the image)
+                      </Label>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  {/* Action Buttons */}
+                  <div className="space-y-3">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={resetAllOptions}
+                    >
+                      Reset all options
+                    </Button>
+                    
+                    <Button 
+                      className="w-full" 
+                      size="lg"
+                      onClick={handleConvert}
+                      disabled={isConverting}
+                    >
+                      {isConverting ? "Converting..." : "Convert to GIF →"}
+                    </Button>
+
+                    {/* Conversion Result */}
+                    {conversionResult && (
+                      <div className="mt-4 p-4 rounded-lg border">
+                        {conversionResult.success ? (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2 text-green-600">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span className="font-medium">Conversion completed</span>
+                            </div>
+                            <Button 
+                              className="w-full" 
+                              onClick={() => conversionResult.downloadUrl && window.open(conversionResult.downloadUrl)}
+                            >
+                              <Download className="w-4 h-4 mr-2" />
+                              Download GIF
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-red-600">
+                              <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                              <span className="font-medium">Conversion failed</span>
+                            </div>
+                            <p className="text-sm text-muted-foreground">{conversionResult.error}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default VideoToGif;

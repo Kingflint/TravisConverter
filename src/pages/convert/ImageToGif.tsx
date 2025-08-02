@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { Download, FileImage, Play, Shield, Zap } from "lucide-react";
+import { Download, FileImage, Play, Shield, Zap, Settings } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import { backendConversionService } from "@/services/backendConversionService";
 
 interface ConvertedFile {
@@ -128,54 +129,97 @@ const ImageToGif = () => {
                 />
 
                 {files.length > 0 && (
-                  <div className="mt-8">
-                    {/* File List & Conversion */}
-                    <Card>
-                      <CardContent className="p-6">
-                        <div className="flex items-center justify-between mb-6">
-                          <h3 className="text-lg font-semibold">Files to Convert ({files.length})</h3>
-                          {files.some(f => f.status === 'pending') && (
-                            <Button onClick={startConversion} size="lg" className="bg-gradient-primary">
-                              Convert to GIF
-                            </Button>
-                          )}
-                        </div>
-                        
-                        <div className="space-y-4">
-                          {files.map((file) => (
-                            <div key={file.id} className="flex items-center space-x-4 p-4 border rounded-lg">
-                              <FileImage className="w-8 h-8 text-primary" />
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium truncate">{file.originalFile.name}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  {(file.originalFile.size / 1024 / 1024).toFixed(2)} MB
-                                </p>
-                                {file.status === 'converting' && <Progress value={file.progress} className="mt-2" />}
+                  <div className="mt-8 max-w-7xl mx-auto">
+                    <div className="grid lg:grid-cols-[1fr_400px] gap-8">
+                      {/* File List - Left Side */}
+                      <div className="space-y-4">
+                        <Card>
+                          <CardContent className="p-6">
+                            <div className="flex items-center justify-between mb-6">
+                              <h3 className="text-lg font-semibold">Files to Convert ({files.length})</h3>
+                              {files.some(f => f.status === 'pending') && (
+                                <Button onClick={startConversion} size="lg" className="bg-gradient-primary">
+                                  Convert to GIF
+                                </Button>
+                              )}
+                            </div>
+                            
+                            <div className="space-y-4">
+                              {files.map((file) => (
+                                <div key={file.id} className="flex items-center space-x-4 p-4 border rounded-lg">
+                                  <FileImage className="w-8 h-8 text-primary" />
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-medium truncate">{file.originalFile.name}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                      {(file.originalFile.size / 1024 / 1024).toFixed(2)} MB
+                                    </p>
+                                    {file.status === 'converting' && <Progress value={file.progress} className="mt-2" />}
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <Badge variant={
+                                      file.status === 'completed' ? 'default' :
+                                      file.status === 'error' ? 'destructive' :
+                                      file.status === 'converting' ? 'secondary' : 'outline'
+                                    }>
+                                      {file.status === 'pending' && 'Ready'}
+                                      {file.status === 'converting' && 'Converting...'}
+                                      {file.status === 'completed' && 'Completed'}
+                                      {file.status === 'error' && 'Error'}
+                                    </Badge>
+                                    {file.status === 'completed' && file.downloadUrl && (
+                                      <Button size="sm" asChild>
+                                        <a href={file.downloadUrl} download={file.originalFile.name.replace(/\.(jpg|jpeg|png|bmp|tiff)$/i, '.gif')}>
+                                          <Download className="w-4 h-4 mr-2" />Download
+                                        </a>
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+
+                      {/* GIF Options Panel - Right Side */}
+                      <div className="space-y-4">
+                        <Card>
+                          <CardContent className="p-6">
+                            <div className="flex items-center gap-2 mb-4">
+                              <Settings className="w-5 h-5" />
+                              <h3 className="text-lg font-semibold">GIF Options</h3>
+                            </div>
+                            
+                            <div className="space-y-4">
+                              <div>
+                                <Label className="text-sm font-medium mb-2 block">Frame Rate (FPS)</Label>
+                                <Badge variant="outline" className="text-xs">Higher FPS = smoother animation</Badge>
                               </div>
+                              
+                              <div>
+                                <Label className="text-sm font-medium mb-2 block">Dimensions</Label>
+                                <Badge variant="outline" className="text-xs">Width: 500px, Height: 400px</Badge>
+                              </div>
+                              
+                              <div>
+                                <Label className="text-sm font-medium mb-2 block">Loop Count</Label>
+                                <Badge variant="outline" className="text-xs">Infinite loop</Badge>
+                              </div>
+                              
                               <div className="flex items-center space-x-2">
-                                <Badge variant={
-                                  file.status === 'completed' ? 'default' :
-                                  file.status === 'error' ? 'destructive' :
-                                  file.status === 'converting' ? 'secondary' : 'outline'
-                                }>
-                                  {file.status === 'pending' && 'Ready'}
-                                  {file.status === 'converting' && 'Converting...'}
-                                  {file.status === 'completed' && 'Completed'}
-                                  {file.status === 'error' && 'Error'}
-                                </Badge>
-                                {file.status === 'completed' && file.downloadUrl && (
-                                  <Button size="sm" asChild>
-                                    <a href={file.downloadUrl} download={file.originalFile.name.replace(/\.(jpg|jpeg|png|bmp|tiff)$/i, '.gif')}>
-                                      <Download className="w-4 h-4 mr-2" />Download
-                                    </a>
-                                  </Button>
-                                )}
+                                <input type="checkbox" checked={true} readOnly className="rounded" />
+                                <Label className="text-sm">Preserve transparency</Label>
+                              </div>
+                              
+                              <div className="flex items-center space-x-2">
+                                <input type="checkbox" checked={true} readOnly className="rounded" />
+                                <Label className="text-sm">Optimize background</Label>
                               </div>
                             </div>
-                          ))}
-                        </div>
-                      </CardContent>
-                    </Card>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
