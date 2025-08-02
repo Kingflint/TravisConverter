@@ -244,22 +244,24 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
         
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
-            <div className="text-center mb-12">
-              <Badge variant="secondary" className="mb-4">
-                {config.icon}
-                {config.inputFormat.toUpperCase()} → {config.outputFormat.toUpperCase()}
-              </Badge>
-              <h1 className="text-4xl md:text-5xl font-bold mb-6">{config.title}</h1>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                {config.description}
-              </p>
-            </div>
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-12">
+                <Badge variant="secondary" className="mb-4">
+                  {config.icon}
+                  {config.inputFormat.toUpperCase()} → {config.outputFormat.toUpperCase()}
+                </Badge>
+                <h1 className="text-4xl md:text-5xl font-bold mb-6">{config.title}</h1>
+                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                  {config.description}
+                </p>
+              </div>
 
-            <FileUploadZone 
-              onFilesSelected={handleFilesSelected}
-              acceptedFileTypes={config.acceptedFileTypes}
-              maxFileSize={config.maxFileSize}
-            />
+              <FileUploadZone 
+                onFilesSelected={handleFilesSelected}
+                acceptedFileTypes={config.acceptedFileTypes}
+                maxFileSize={config.maxFileSize}
+              />
+            </div>
           </div>
         </section>
 
@@ -348,13 +350,15 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
         {!uploadedFiles.length && (
           <section className="py-8">
             <div className="container px-4">
-              {config.category === 'audio' ? (
-                <AudioConversionSettings />
-              ) : config.category === 'video' ? (
-                <VideoConversionSettings />
-              ) : (
-                <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
-              )}
+              <div className="max-w-4xl mx-auto">
+                {config.category === 'audio' ? (
+                  <AudioConversionSettings />
+                ) : config.category === 'video' ? (
+                  <VideoConversionSettings />
+                ) : (
+                  <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+                )}
+              </div>
             </div>
           </section>
         )}
@@ -363,26 +367,28 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
         
         <section className="py-16">
           <div className="container px-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">High Quality Conversion</h3>
-                <p className="text-muted-foreground">
-                  Convert your {config.inputFormat.toUpperCase()} files to {config.outputFormat.toUpperCase()} with the highest quality possible.
-                </p>
-              </div>
-              
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Fast & Easy</h3>
-                <p className="text-muted-foreground">
-                  Simple drag-and-drop interface with batch conversion support for multiple files.
-                </p>
-              </div>
-              
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Free & Secure</h3>
-                <p className="text-muted-foreground">
-                  Your files are processed securely and automatically deleted after conversion.
-                </p>
+            <div className="max-w-4xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">High Quality Conversion</h3>
+                  <p className="text-muted-foreground">
+                    Convert your {config.inputFormat.toUpperCase()} files to {config.outputFormat.toUpperCase()} with the highest quality possible.
+                  </p>
+                </div>
+                
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Fast & Easy</h3>
+                  <p className="text-muted-foreground">
+                    Simple drag-and-drop interface with batch conversion support for multiple files.
+                  </p>
+                </div>
+                
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Free & Secure</h3>
+                  <p className="text-muted-foreground">
+                    Your files are processed securely and automatically deleted after conversion.
+                  </p>
+                </div>
               </div>
             </div>
           </div>

@@ -240,22 +240,24 @@ export const ToolTemplate = ({ config }: ToolTemplateProps) => {
         
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
-            <div className="text-center mb-12">
-              <Badge variant="secondary" className="mb-4">
-                {config.icon}
-                {config.inputFormat.toUpperCase()} Tool
-              </Badge>
-              <h1 className="text-4xl md:text-5xl font-bold mb-6">{config.title}</h1>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                {config.description}
-              </p>
-            </div>
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-12">
+                <Badge variant="secondary" className="mb-4">
+                  {config.icon}
+                  {config.inputFormat.toUpperCase()} Tool
+                </Badge>
+                <h1 className="text-4xl md:text-5xl font-bold mb-6">{config.title}</h1>
+                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                  {config.description}
+                </p>
+              </div>
 
-            <FileUploadZone 
-              onFilesSelected={handleFilesSelected}
-              acceptedFileTypes={config.acceptedFileTypes}
-              maxFileSize={config.maxFileSize}
-            />
+              <FileUploadZone 
+                onFilesSelected={handleFilesSelected}
+                acceptedFileTypes={config.acceptedFileTypes}
+                maxFileSize={config.maxFileSize}
+              />
+            </div>
           </div>
         </section>
 
@@ -344,7 +346,9 @@ export const ToolTemplate = ({ config }: ToolTemplateProps) => {
         {!uploadedFiles.length && (
           <section className="py-8">
             <div className="container px-4">
-              <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+              <div className="max-w-4xl mx-auto">
+                <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+              </div>
             </div>
           </section>
         )}
@@ -353,26 +357,28 @@ export const ToolTemplate = ({ config }: ToolTemplateProps) => {
         
         <section className="py-16">
           <div className="container px-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Professional Results</h3>
-                <p className="text-muted-foreground">
-                  Use our advanced {config.title.toLowerCase()} tool to achieve professional-quality results.
-                </p>
-              </div>
-              
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Easy to Use</h3>
-                <p className="text-muted-foreground">
-                  Simple interface with powerful features makes file editing accessible to everyone.
-                </p>
-              </div>
-              
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Fast Processing</h3>
-                <p className="text-muted-foreground">
-                  Quick processing with real-time preview to see your changes instantly.
-                </p>
+            <div className="max-w-4xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Professional Results</h3>
+                  <p className="text-muted-foreground">
+                    Use our advanced {config.title.toLowerCase()} tool to achieve professional-quality results.
+                  </p>
+                </div>
+                
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Easy to Use</h3>
+                  <p className="text-muted-foreground">
+                    Simple interface with powerful features makes file editing accessible to everyone.
+                  </p>
+                </div>
+                
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Fast Processing</h3>
+                  <p className="text-muted-foreground">
+                    Quick processing with real-time preview to see your changes instantly.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
