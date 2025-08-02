@@ -11,6 +11,7 @@ import { Upload, ChevronDown, Cloud, HardDrive, Link as LinkIcon, X, FileIcon, S
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { backendConversionService } from "@/services/backendConversionService";
+import { useWidthSync } from "@/contexts/WidthSyncContext";
 
 interface FormatSettings {
   // Image settings
@@ -67,6 +68,7 @@ export const FileUploadZone = ({
   const [urlInput, setUrlInput] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const { toast } = useToast();
+  const { uploadZoneRef } = useWidthSync();
 
   // File type to output format mappings
   const formatMappings: { [key: string]: string[] } = {
@@ -655,6 +657,7 @@ export const FileUploadZone = ({
     <div className="w-full max-w-4xl mx-auto">
       {/* Main upload area */}
       <div 
+        ref={uploadZoneRef}
         {...getRootProps()}
         className={`border-2 border-dashed rounded-lg p-16 transition-all duration-300 cursor-pointer ${
           isDragActive 

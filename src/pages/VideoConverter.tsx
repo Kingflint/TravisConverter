@@ -6,6 +6,7 @@ import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
 import { useState } from "react";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 
 const VideoConverter = () => {
   const [files, setFiles] = useState<File[]>([]);
@@ -23,75 +24,77 @@ const VideoConverter = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      
-      <main>
-        <div className="container px-4">
-          <Breadcrumb items={[{ label: "Video Converter" }]} />
-        </div>
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
         
-        <section className="py-16 bg-gradient-subtle">
+        <main>
           <div className="container px-4">
-            <div className="text-center mb-12">
-              <h1 className="text-4xl md:text-5xl font-bold mb-6">Online Video Converter</h1>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                Easily convert your videos to MP4, MOV, MKV, and more.
-              </p>
-            </div>
-
-            <FileUploadZone 
-              onFilesSelected={handleFilesSelected}
-              acceptedFileTypes="video/*"
-              maxFileSize={1024 * 1024 * 1024} // 1GB
-            />
-            
-            {files.length > 0 && (
-              <div className="mt-8">
-                <VideoConversionSettings 
-                  inputFormat="mp4"
-                  outputFormat={settings.outputFormat}
-                  onApply={(payload) => console.log("Video conversion payload:", payload)}
-                />
-              </div>
-            )}
+            <Breadcrumb items={[{ label: "Video Converter" }]} />
           </div>
-        </section>
+          
+          <section className="py-16 bg-gradient-subtle">
+            <div className="container px-4">
+              <div className="text-center mb-12">
+                <h1 className="text-4xl md:text-5xl font-bold mb-6">Online Video Converter</h1>
+                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                  Easily convert your videos to MP4, MOV, MKV, and more.
+                </p>
+              </div>
 
-        <HowToSection type="video" />
-        
-        <section className="py-16">
-          <div className="container px-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Convert Any Video</h3>
-                <p className="text-muted-foreground">
-                  Convert more than 60 video formats to popular video extensions such as MP4, MKV, WebM, AVI, and more.
-                </p>
-              </div>
+              <FileUploadZone 
+                onFilesSelected={handleFilesSelected}
+                acceptedFileTypes="video/*"
+                maxFileSize={1024 * 1024 * 1024} // 1GB
+              />
               
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Best Video Converter</h3>
-                <p className="text-muted-foreground">
-                  Convert videos in the highest quality. You can adjust video bitrate, resolution, and many other settings to achieve the best video quality.
-                </p>
-              </div>
-              
-              <div className="text-center">
-                <h3 className="text-xl font-semibold mb-4">Free & Secure</h3>
-                <p className="text-muted-foreground">
-                  Our Video Converter is free and works on any web browser. We guarantee file security and privacy. Files are protected with 256-bit SSL encryption and automatically delete after a few hours.
-                </p>
+              {files.length > 0 && (
+                <div className="mt-8">
+                  <VideoConversionSettings 
+                    inputFormat="mp4"
+                    outputFormat={settings.outputFormat}
+                    onApply={(payload) => console.log("Video conversion payload:", payload)}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+
+          <HowToSection type="video" />
+          
+          <section className="py-16">
+            <div className="container px-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Convert Any Video</h3>
+                  <p className="text-muted-foreground">
+                    Convert more than 60 video formats to popular video extensions such as MP4, MKV, WebM, AVI, and more.
+                  </p>
+                </div>
+                
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Best Video Converter</h3>
+                  <p className="text-muted-foreground">
+                    Convert videos in the highest quality. You can adjust video bitrate, resolution, and many other settings to achieve the best video quality.
+                  </p>
+                </div>
+                
+                <div className="text-center">
+                  <h3 className="text-xl font-semibold mb-4">Free & Secure</h3>
+                  <p className="text-muted-foreground">
+                    Our Video Converter is free and works on any web browser. We guarantee file security and privacy. Files are protected with 256-bit SSL encryption and automatically delete after a few hours.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <FeatureSection />
-      </main>
+          <FeatureSection />
+        </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </WidthSyncProvider>
   );
 };
 

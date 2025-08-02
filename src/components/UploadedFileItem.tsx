@@ -9,6 +9,7 @@ import { FileFormat, formatFileSize, getCategoryIcon, getAvailableOutputFormats 
 import { ConversionSettings, ConversionOptions } from "./ConversionSettings";
 import { backendConversionService, ConversionOptions as BackendConversionOptions } from "@/services/backendConversionService";
 import { useToast } from "@/hooks/use-toast";
+import { useWidthSync } from "@/hooks/useWidthSync";
 
 interface UploadedFileItemProps {
   file: File;
@@ -39,6 +40,7 @@ export const UploadedFileItem = ({
   onSettingsClick,
   disabled = false
 }: UploadedFileItemProps) => {
+  const { ref } = useWidthSync('uploaded-file-item', true);
   const [selectedOutputFormatState, setSelectedOutputFormatState] = useState<string>(
     selectedOutputFormat?.extension || ""
   );
@@ -205,7 +207,7 @@ export const UploadedFileItem = ({
   };
 
   return (
-    <Card className="w-full">
+    <Card ref={ref} className="w-full">
       <CardContent className="p-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           {/* File Icon & Info */}

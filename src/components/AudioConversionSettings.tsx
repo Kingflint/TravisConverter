@@ -6,6 +6,7 @@ import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useWidthSync } from "@/hooks/useWidthSync";
 import { Separator } from "@/components/ui/separator";
 
 interface AudioConversionPayload {
@@ -44,6 +45,7 @@ export const AudioConversionSettings = ({
   outputFormat = "mp3",
   onApply 
 }: AudioConversionSettingsProps) => {
+  const { ref } = useWidthSync('audio-conversion-settings', true);
   const [audioCodec, setAudioCodec] = useState("auto");
   const [volume, setVolume] = useState([100]);
   const [fadeIn, setFadeIn] = useState(false);
@@ -106,7 +108,7 @@ export const AudioConversionSettings = ({
   };
 
   return (
-    <Card className="w-full">
+    <Card ref={ref} className="w-full">
       <CardHeader>
         <CardTitle>Audio Conversion Settings</CardTitle>
       </CardHeader>

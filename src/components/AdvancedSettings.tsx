@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useWidthSync } from "@/hooks/useWidthSync";
 
 interface AdvancedSettingsProps {
   settings: any;
@@ -16,6 +17,7 @@ interface AdvancedSettingsProps {
 
 export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSettingsProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { ref } = useWidthSync('advanced-settings', isOpen);
 
   const updateSetting = (key: string, value: any) => {
     onSettingsChange({ ...settings, [key]: value });
@@ -30,7 +32,7 @@ export const AdvancedSettings = ({ settings, onSettingsChange }: AdvancedSetting
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-4">
-        <Card>
+        <Card ref={ref}>
           <CardHeader>
             <CardTitle>Advanced Conversion Settings</CardTitle>
           </CardHeader>

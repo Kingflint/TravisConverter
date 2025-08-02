@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload } from "lucide-react";
+import { useWidthSync } from "@/hooks/useWidthSync";
 
 interface VideoConversionPayload {
   tasks: {
@@ -57,6 +58,7 @@ export const VideoConversionSettings = ({
   outputFormat = "mov",
   onApply 
 }: VideoConversionSettingsProps) => {
+  const { ref } = useWidthSync('video-conversion-settings', true);
   // Video Options
   const [videoCodec, setVideoCodec] = useState("auto");
   const [resizeVideo, setResizeVideo] = useState("no-change");
@@ -228,7 +230,7 @@ export const VideoConversionSettings = ({
   };
 
   return (
-    <Card className="w-full">
+    <Card ref={ref} className="w-full">
       <CardHeader>
         <CardTitle>Video Conversion Settings</CardTitle>
       </CardHeader>
