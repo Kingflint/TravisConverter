@@ -34,7 +34,7 @@ const VideoConverter = () => {
           </div>
           
           <section className="py-16 bg-gradient-subtle">
-            <div className="container px-4">
+            <div className="container px-4 max-w-6xl mx-auto">
               <div className="text-center mb-12">
                 <h1 className="text-4xl md:text-5xl font-bold mb-6">Online Video Converter</h1>
                 <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
@@ -49,7 +49,7 @@ const VideoConverter = () => {
               />
               
               {files.length > 0 && (
-                <div className="mt-8">
+                <div className="mt-8 flex justify-center">
                   <VideoConversionSettings 
                     inputFormat="mp4"
                     outputFormat={settings.outputFormat}
