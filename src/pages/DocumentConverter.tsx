@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { backendConversionService } from "@/services/backendConversionService";
 import { FileText, Download, Loader2, AlertCircle, X } from "lucide-react";
+import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 
 const DocumentConverter = () => {
   const [files, setFiles] = useState<File[]>([]);
@@ -102,8 +103,9 @@ const DocumentConverter = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <WidthSyncProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
       
       <main>
         <div className="container px-4">
@@ -296,8 +298,9 @@ const DocumentConverter = () => {
         <FeatureSection />
       </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </WidthSyncProvider>
   );
 };
 
