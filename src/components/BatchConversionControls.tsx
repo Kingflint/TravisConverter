@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Download, Play, Settings, RotateCw } from "lucide-react";
 import { FileFormat, getAvailableOutputFormats } from "@/utils/formatDetection";
 import { ConversionSettings, ConversionOptions } from "./ConversionSettings";
+import { useWidthSync } from "@/hooks/useWidthSync";
 
 interface BatchConversionControlsProps {
   files: Array<{
@@ -34,6 +35,7 @@ export const BatchConversionControls = ({
   isConverting,
   completedCount
 }: BatchConversionControlsProps) => {
+  const { ref } = useWidthSync('batch-controls', files.length > 0);
   const [globalOutputFormat, setGlobalOutputFormat] = useState<string>("");
   const [globalSettings, setGlobalSettings] = useState<ConversionOptions>({});
   const [showGlobalSettings, setShowGlobalSettings] = useState(false);
@@ -80,7 +82,8 @@ export const BatchConversionControls = ({
   };
 
   return (
-    <Card className="mb-6">
+    <div ref={ref}>
+      <Card className="mb-6">
       <CardHeader>
         <CardTitle className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <span className="text-lg sm:text-xl">Batch Conversion Controls</span>
@@ -209,5 +212,6 @@ export const BatchConversionControls = ({
         )}
       </CardContent>
     </Card>
+    </div>
   );
 };
