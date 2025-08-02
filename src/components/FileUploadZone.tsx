@@ -654,7 +654,7 @@ export const FileUploadZone = ({
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full max-w-4xl mx-auto">
       {/* Wrapper div that matches Card structure for width sync */}
       <div ref={uploadZoneRef} className="w-full">
         {/* Main upload area */}

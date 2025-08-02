@@ -230,7 +230,8 @@ export const VideoConversionSettings = ({
   };
 
   return (
-    <Card ref={ref} className="w-full">
+    <div className="w-full max-w-4xl mx-auto">
+      <Card ref={ref} className="w-full">
       <CardHeader>
         <CardTitle>Video Conversion Settings</CardTitle>
       </CardHeader>
@@ -571,5 +572,6 @@ export const VideoConversionSettings = ({
         </Button>
       </CardContent>
     </Card>
+    </div>
   );
 };
