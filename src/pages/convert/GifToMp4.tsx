@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { FileUploadZone } from "@/components/FileUploadZone";
-import { Footer } from "@/components/Footer";
+
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -284,7 +284,7 @@ const GifToMp4 = () => {
           </div>
         </main>
 
-        <Footer />
+        
       </div>
     </WidthSyncProvider>
   );
