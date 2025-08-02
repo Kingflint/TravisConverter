@@ -467,35 +467,6 @@ export const FileUploadZone = ({
     }
   };
 
-  const handleDownload = async (file: SelectedFile) => {
-    if (!file.downloadUrl) return;
-    
-    try {
-      const response = await fetch(file.downloadUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      a.download = `${file.name.split('.')[0]}.${file.outputFormat}`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      
-      toast({
-        title: "Download started",
-        description: `Downloading ${a.download}`,
-      });
-    } catch (error) {
-      toast({
-        title: "Download failed", 
-        description: "Failed to download the converted file.",
-        variant: "destructive"
-      });
-    }
-  };
-
   const renderSettingsContent = () => {
     if (!currentSettingsFileId) return null;
     
@@ -869,12 +840,7 @@ export const FileUploadZone = ({
                 </div>
                 <div className="flex items-center gap-2">
                   {selectedFile.conversionStatus === 'completed' && selectedFile.downloadUrl ? (
-                    <a
-                      href={selectedFile.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center h-7 px-3 text-xs font-medium text-white bg-green-600 hover:bg-green-700 rounded"
-                    >
+                    <a href={selectedFile.downloadUrl} target="_blank">
                       Download
                     </a>
                   ) : (
