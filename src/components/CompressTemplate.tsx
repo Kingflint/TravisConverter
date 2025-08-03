@@ -22,7 +22,7 @@ interface CompressConfig {
   title: string;
   description: string;
   inputFormat: string;
-  category: string;
+  category?: string;
   acceptedFileTypes: string;
   maxFileSize: number;
   icon?: React.ReactNode;
@@ -255,6 +255,7 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
               onFilesSelected={handleFilesSelected}
               acceptedFileTypes={config.acceptedFileTypes}
               maxFileSize={config.maxFileSize}
+              category={config.category}
             />
           </div>
         </section>

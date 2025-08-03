@@ -22,7 +22,7 @@ interface ToolConfig {
   title: string;
   description: string;
   inputFormat: string;
-  category: 'video' | 'audio' | 'image' | 'document' | 'archive';
+  category?: string;
   acceptedFileTypes: string;
   maxFileSize: number;
   icon?: React.ReactNode;

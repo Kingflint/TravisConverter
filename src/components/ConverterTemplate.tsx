@@ -24,7 +24,7 @@ interface ConverterConfig {
   description: string;
   inputFormat: string;
   outputFormat: string;
-  category: 'video' | 'audio' | 'image' | 'document' | 'archive';
+  category?: string;
   acceptedFileTypes: string;
   maxFileSize: number;
   icon?: React.ReactNode;

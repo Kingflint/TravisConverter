@@ -25,7 +25,7 @@ interface ConsistentFileUploadProps {
   allowMultiple?: boolean;
   outputFormats?: string[];
   defaultOutputFormat?: string;
-  category?: 'video' | 'audio' | 'image' | 'document' | 'archive';
+  category?: string;
 }
 
 export const ConsistentFileUpload = ({
@@ -72,7 +72,10 @@ export const ConsistentFileUpload = ({
     
     const fileType = detectFileType(file.name);
     const validations = getFileTypeValidations();
-    const allowedExtensions = validations[category];
+    const allowedExtensions = validations[category as keyof typeof validations];
+    
+    if (!allowedExtensions) return true; // Unknown category, skip validation
+    
     const extension = file.name.split('.').pop()?.toLowerCase();
     
     if (!extension || !allowedExtensions.includes(extension)) {
@@ -331,8 +334,10 @@ export const ConsistentFileUpload = ({
                       input.multiple = allowMultiple;
                       if (category) {
                         const validations = getFileTypeValidations();
-                        const allowedExtensions = validations[category];
-                        input.accept = allowedExtensions.map(ext => `.${ext}`).join(',');
+                        const allowedExtensions = validations[category as keyof typeof validations];
+                        if (allowedExtensions) {
+                          input.accept = allowedExtensions.map(ext => `.${ext}`).join(',');
+                        }
                       } else {
                         input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
                       }
