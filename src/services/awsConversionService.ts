@@ -173,7 +173,7 @@ export class AWSConversionService {
     return new Promise((resolve, reject) => {
       try {
         // Create a blob from the input buffer
-        const blob = new Blob([inputBuffer as BlobPart], { type: inputFormat.mimeType });
+        const blob = new Blob([inputBuffer], { type: inputFormat.mimeType });
         const url = URL.createObjectURL(blob);
 
         // Create an image element
@@ -269,7 +269,7 @@ export class AWSConversionService {
 
       // Create a blob URL for download
       const arrayBuffer = await response.Body.transformToByteArray();
-      const blob = new Blob([arrayBuffer as BlobPart]);
+      const blob = new Blob([arrayBuffer]);
       return URL.createObjectURL(blob);
     } catch (error) {
       console.error('Failed to get download URL:', error);
