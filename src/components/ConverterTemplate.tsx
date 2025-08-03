@@ -13,7 +13,7 @@ import { useState, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { detectFileFormat, FileFormat, SUPPORTED_FORMATS } from "@/utils/formatDetection";
+import { detectFileFormat, FileFormat, SUPPORTED_FORMATS, getAvailableOutputFormats } from "@/utils/formatDetection";
 import { backendConversionService } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +55,29 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     resolution: 'original',
   });
   const { toast } = useToast();
+
+  // Check if this is a fixed format route (input-to-output pattern)
+  const isFixedFormat = config.inputFormat !== "audio" && config.inputFormat !== "video" && config.inputFormat !== "image" && config.inputFormat !== "document";
+  
+  // Get available output formats for generic converters
+  const getOutputFormats = () => {
+    if (isFixedFormat) {
+      return [config.outputFormat];
+    }
+    
+    // For generic converters, return all formats for the category
+    if (config.category === 'audio') {
+      return ['mp3', 'wav', 'aac', 'flac', 'ogg'];
+    } else if (config.category === 'video') {
+      return ['mp4', 'avi', 'mov', 'webm', 'mkv'];
+    } else if (config.category === 'image') {
+      return ['jpg', 'png', 'gif', 'webp', 'bmp'];
+    } else if (config.category === 'document') {
+      return ['pdf', 'docx', 'txt', 'rtf'];
+    }
+    
+    return [config.outputFormat];
+  };
 
   const handleFilesSelected = (selectedFiles: File[]) => {
     const newUploadedFiles: UploadedFile[] = selectedFiles.map((file, index) => {
@@ -261,27 +284,15 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
                 acceptedFileTypes={config.acceptedFileTypes}
                 maxFileSize={config.maxFileSize}
                 category={config.category}
+                outputFormats={getOutputFormats()}
+                defaultOutputFormat={config.outputFormat}
+                isFixedFormat={isFixedFormat}
+                inputFormat={isFixedFormat ? config.inputFormat : undefined}
               />
             </div>
           </div>
         </section>
 
-
-        {!uploadedFiles.length && (
-          <section className="py-8">
-            <div className="container px-4">
-              <div className="max-w-4xl mx-auto">
-                {config.category === 'audio' ? (
-                  <AudioConversionSettings />
-                ) : config.category === 'video' ? (
-                  <VideoConversionSettings />
-                ) : (
-                  <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
-                )}
-              </div>
-            </div>
-          </section>
-        )}
 
         <HowToSection type={config.category as "video" | "audio" | "image" | "document"} />
         

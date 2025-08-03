@@ -26,6 +26,8 @@ interface ConsistentFileUploadProps {
   outputFormats?: string[];
   defaultOutputFormat?: string;
   category?: string;
+  isFixedFormat?: boolean; // True for routes like "mp3-to-ogg"
+  inputFormat?: string; // Specific input format for fixed routes
 }
 
 export const ConsistentFileUpload = ({
@@ -35,7 +37,9 @@ export const ConsistentFileUpload = ({
   allowMultiple = true,
   outputFormats = [],
   defaultOutputFormat,
-  category
+  category,
+  isFixedFormat = false,
+  inputFormat
 }: ConsistentFileUploadProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
@@ -68,6 +72,20 @@ export const ConsistentFileUpload = ({
   };
 
   const validateFileType = (file: File): boolean => {
+    // For fixed format routes, validate specific input format
+    if (isFixedFormat && inputFormat) {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (!extension || extension !== inputFormat.toLowerCase()) {
+        toast({
+          title: "Invalid file type",
+          description: `Please select a ${inputFormat.toUpperCase()} file only.`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      return true;
+    }
+    
     if (!category) return true; // No validation if no category specified
     
     const fileType = detectFileType(file.name);
@@ -193,6 +211,24 @@ export const ConsistentFileUpload = ({
             outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
           />
         );
+      case 'image':
+        return (
+          <div className="p-4 space-y-4">
+            <h3 className="text-lg font-medium">Image Settings</h3>
+            <p className="text-sm text-muted-foreground">
+              Image conversion settings will be available here.
+            </p>
+          </div>
+        );
+      case 'document':
+        return (
+          <div className="p-4 space-y-4">
+            <h3 className="text-lg font-medium">Document Settings</h3>
+            <p className="text-sm text-muted-foreground">
+              Document conversion settings will be available here.
+            </p>
+          </div>
+        );
       default:
         return (
           <div className="p-4 text-center text-muted-foreground">
@@ -230,7 +266,11 @@ export const ConsistentFileUpload = ({
                 {outputFormats.length > 0 && (
                   <>
                     <span className="text-xs text-muted-foreground">Output:</span>
-                    <Select value={file.outputFormat} onValueChange={(value) => updateOutputFormat(file.id, value)}>
+                    <Select 
+                      value={file.outputFormat} 
+                      onValueChange={(value) => updateOutputFormat(file.id, value)}
+                      disabled={isFixedFormat} // Disable for fixed format routes
+                    >
                       <SelectTrigger className="w-20 h-8">
                         <SelectValue />
                       </SelectTrigger>
@@ -245,16 +285,15 @@ export const ConsistentFileUpload = ({
                   </>
                 )}
                 
-                {(file.fileType === 'video' || file.fileType === 'audio') && (
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-8 w-8 p-0"
-                    onClick={() => openSettingsModal(file)}
-                  >
-                    <Settings className="w-4 h-4" />
-                  </Button>
-                )}
+                {/* Settings icon for all file types */}
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 w-8 p-0"
+                  onClick={() => openSettingsModal(file)}
+                >
+                  <Settings className="w-4 h-4" />
+                </Button>
                 
                 <Button 
                   variant="ghost" 
