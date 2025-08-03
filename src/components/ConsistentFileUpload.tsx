@@ -72,15 +72,25 @@ export const ConsistentFileUpload: React.FC<ConsistentFileUploadProps> = ({
   if (!showUploadZone) {
     return (
       <div className="w-full space-y-4">
+        {/* Add More Files Button at top */}
+        <Button 
+          variant="outline" 
+          onClick={handleConvertMore}
+          className="w-fit bg-muted/50 border-muted-foreground/25"
+        >
+          <Upload className="mr-2 h-4 w-4" />
+          Add More Files
+        </Button>
+
         {/* Uploaded Files List */}
         <div className="space-y-3">
           {uploadedFiles.map((file) => (
-            <Card key={file.id} className="p-4">
+            <div key={file.id} className="bg-muted/30 rounded-lg p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
-                  <FileIcon className="h-8 w-8 text-muted-foreground" />
+                  <FileIcon className="h-6 w-6 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-sm">{file.name}</p>
+                    <p className="font-medium text-sm text-foreground">{file.name}</p>
                     <p className="text-sm text-muted-foreground">{file.size}</p>
                   </div>
                 </div>
@@ -89,7 +99,7 @@ export const ConsistentFileUpload: React.FC<ConsistentFileUploadProps> = ({
                     <>
                       <span className="text-sm text-muted-foreground">Output:</span>
                       <Select value={selectedOutputFormat} onValueChange={setSelectedOutputFormat}>
-                        <SelectTrigger className="w-24">
+                        <SelectTrigger className="w-20 h-8 text-xs">
                           <SelectValue placeholder="Format" />
                         </SelectTrigger>
                         <SelectContent>
@@ -102,33 +112,33 @@ export const ConsistentFileUpload: React.FC<ConsistentFileUploadProps> = ({
                       </Select>
                     </>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => removeFile(file.id)}>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => removeFile(file.id)}>
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <Code className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => removeFile(file.id)}>
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
-            </Card>
+            </div>
           ))}
         </div>
 
-        {/* Convert More Button (replaces upload zone) */}
-        <div className="flex gap-3">
-          <Button 
-            variant="outline" 
-            onClick={handleConvertMore}
-            className="flex-1"
-          >
-            <Upload className="mr-2 h-4 w-4" />
-            Add More Files
-          </Button>
-          
+        {/* Added files count and Convert button */}
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Added {uploadedFiles.length} file{uploadedFiles.length !== 1 ? 's' : ''}
+          </p>
           {outputFormats.length > 0 && (
             <Button 
               onClick={handleConvertClick}
               disabled={!selectedOutputFormat}
               className="px-8"
             >
-              Convert
+              Convert →
             </Button>
           )}
         </div>
