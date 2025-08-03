@@ -46,6 +46,7 @@ const VideoConverter = () => {
                 onFilesSelected={handleFilesSelected}
                 acceptedFileTypes="video/*"
                 maxFileSize={1024 * 1024 * 1024} // 1GB
+                category="video"
               />
               
               {files.length > 0 && (

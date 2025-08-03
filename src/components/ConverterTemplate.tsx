@@ -24,7 +24,7 @@ interface ConverterConfig {
   description: string;
   inputFormat: string;
   outputFormat: string;
-  category: string;
+  category: 'video' | 'audio' | 'image' | 'document' | 'archive';
   acceptedFileTypes: string;
   maxFileSize: number;
   icon?: React.ReactNode;
@@ -260,6 +260,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
                 onFilesSelected={handleFilesSelected}
                 acceptedFileTypes={config.acceptedFileTypes}
                 maxFileSize={config.maxFileSize}
+                category={config.category}
               />
             </div>
           </div>

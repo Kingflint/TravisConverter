@@ -3,8 +3,11 @@ import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Upload, ChevronDown, X, Settings, Code, Cloud, HardDrive, Link } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Upload, ChevronDown, X, Settings, Cloud, HardDrive, Link } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { VideoConversionSettings } from "@/components/VideoConversionSettings";
+import { AudioConversionSettings } from "@/components/AudioConversionSettings";
 
 interface UploadedFile {
   id: string;
@@ -12,6 +15,7 @@ interface UploadedFile {
   name: string;
   size: string;
   outputFormat?: string;
+  fileType?: 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown';
 }
 
 interface ConsistentFileUploadProps {
@@ -21,6 +25,7 @@ interface ConsistentFileUploadProps {
   allowMultiple?: boolean;
   outputFormats?: string[];
   defaultOutputFormat?: string;
+  category?: 'video' | 'audio' | 'image' | 'document' | 'archive';
 }
 
 export const ConsistentFileUpload = ({
@@ -29,11 +34,57 @@ export const ConsistentFileUpload = ({
   maxFileSize = 1024 * 1024 * 1024, // 1GB
   allowMultiple = true,
   outputFormats = [],
-  defaultOutputFormat
+  defaultOutputFormat,
+  category
 }: ConsistentFileUploadProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [selectedFileForSettings, setSelectedFileForSettings] = useState<UploadedFile | null>(null);
   const { toast } = useToast();
+
+  // File type validation based on extensions
+  const getFileTypeValidations = () => {
+    return {
+      video: ['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', 'mkv', 'm4v', '3gp'],
+      audio: ['mp3', 'wav', 'aac', 'flac', 'ogg', 'wma', 'm4a', 'aiff'],
+      image: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'tiff', 'ico'],
+      document: ['pdf', 'doc', 'docx', 'txt', 'rtf', 'odt', 'pages'],
+      archive: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz']
+    };
+  };
+
+  const detectFileType = (fileName: string): 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown' => {
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    if (!extension) return 'unknown';
+
+    const validations = getFileTypeValidations();
+    for (const [type, extensions] of Object.entries(validations)) {
+      if (extensions.includes(extension)) {
+        return type as 'video' | 'audio' | 'image' | 'document' | 'archive';
+      }
+    }
+    return 'unknown';
+  };
+
+  const validateFileType = (file: File): boolean => {
+    if (!category) return true; // No validation if no category specified
+    
+    const fileType = detectFileType(file.name);
+    const validations = getFileTypeValidations();
+    const allowedExtensions = validations[category];
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    
+    if (!extension || !allowedExtensions.includes(extension)) {
+      toast({
+        title: "Invalid file type",
+        description: `Please select a ${category} file. Allowed formats: ${allowedExtensions.join(', ').toUpperCase()}`,
+        variant: "destructive",
+      });
+      return false;
+    }
+    return true;
+  };
 
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 B';
@@ -56,7 +107,7 @@ export const ConsistentFileUpload = ({
   };
 
   const handleFileSelection = (files: File[]) => {
-    const validFiles = files.filter(validateFileSize);
+    const validFiles = files.filter(file => validateFileSize(file) && validateFileType(file));
     if (validFiles.length === 0) return;
 
     const newUploadedFiles: UploadedFile[] = validFiles.map(file => ({
@@ -64,7 +115,8 @@ export const ConsistentFileUpload = ({
       file,
       name: file.name,
       size: formatFileSize(file.size),
-      outputFormat: defaultOutputFormat || outputFormats[0]
+      outputFormat: defaultOutputFormat || outputFormats[0],
+      fileType: detectFileType(file.name)
     }));
 
     if (allowMultiple) {
@@ -115,6 +167,38 @@ export const ConsistentFileUpload = ({
     );
   };
 
+  const openSettingsModal = (file: UploadedFile) => {
+    setSelectedFileForSettings(file);
+    setSettingsModalOpen(true);
+  };
+
+  const renderSettingsContent = () => {
+    if (!selectedFileForSettings) return null;
+
+    switch (selectedFileForSettings.fileType) {
+      case 'video':
+        return (
+          <VideoConversionSettings 
+            inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
+            outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
+          />
+        );
+      case 'audio':
+        return (
+          <AudioConversionSettings 
+            inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
+            outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
+          />
+        );
+      default:
+        return (
+          <div className="p-4 text-center text-muted-foreground">
+            No advanced settings available for this file type.
+          </div>
+        );
+    }
+  };
+
   // If files are uploaded, show the uploaded files view
   if (uploadedFiles.length > 0) {
     return (
@@ -158,13 +242,16 @@ export const ConsistentFileUpload = ({
                   </>
                 )}
                 
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <Settings className="w-4 h-4" />
-                </Button>
-                
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <Code className="w-4 h-4" />
-                </Button>
+                {(file.fileType === 'video' || file.fileType === 'audio') && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 w-8 p-0"
+                    onClick={() => openSettingsModal(file)}
+                  >
+                    <Settings className="w-4 h-4" />
+                  </Button>
+                )}
                 
                 <Button 
                   variant="ghost" 
@@ -188,6 +275,16 @@ export const ConsistentFileUpload = ({
             Convert →
           </Button>
         </div>
+
+        {/* Settings Modal */}
+        <Dialog open={settingsModalOpen} onOpenChange={setSettingsModalOpen}>
+          <DialogContent className="sm:max-w-4xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Advanced Options</DialogTitle>
+            </DialogHeader>
+            {renderSettingsContent()}
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
@@ -232,7 +329,13 @@ export const ConsistentFileUpload = ({
                       const input = document.createElement('input');
                       input.type = 'file';
                       input.multiple = allowMultiple;
-                      input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
+                      if (category) {
+                        const validations = getFileTypeValidations();
+                        const allowedExtensions = validations[category];
+                        input.accept = allowedExtensions.map(ext => `.${ext}`).join(',');
+                      } else {
+                        input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
+                      }
                       input.onchange = (event) => {
                         const files = Array.from((event.target as HTMLInputElement).files || []);
                         if (files.length > 0) {
