@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { UploadedFileItem } from "@/components/UploadedFileItem";
-import { BatchConversionControls } from "@/components/BatchConversionControls";
+
 import { AdvancedSettings } from "@/components/AdvancedSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
@@ -266,15 +266,6 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
             <div className="container px-4">
               <div className="max-w-6xl mx-auto">
                 
-                {/* Batch Controls */}
-                <BatchConversionControls
-                  files={uploadedFiles}
-                  onUpdateFile={updateFile}
-                  onBatchConvert={handleBatchCompress}
-                  onBatchDownload={handleBatchDownload}
-                  isConverting={isBatchConverting}
-                  completedCount={completedCount}
-                />
 
                 {/* Files List */}
                 <div className="space-y-1">

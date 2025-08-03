@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { UploadedFileItem } from "@/components/UploadedFileItem";
-import { BatchConversionControls } from "@/components/BatchConversionControls";
+
 import { AdvancedSettings } from "@/components/AdvancedSettings";
 import { AudioConversionSettings } from "@/components/AudioConversionSettings";
 import { VideoConversionSettings } from "@/components/VideoConversionSettings";
@@ -272,15 +272,6 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
             <div className="container px-4">
               <div className="max-w-4xl mx-auto">
                 
-                {/* Batch Controls */}
-                <BatchConversionControls
-                  files={uploadedFiles}
-                  onUpdateFile={updateFile}
-                  onBatchConvert={handleBatchConvert}
-                  onBatchDownload={handleBatchDownload}
-                  isConverting={isBatchConverting}
-                  completedCount={completedCount}
-                />
 
                 {/* Files List */}
                 <div className="space-y-1">

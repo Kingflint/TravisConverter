@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { Header } from "./Header";
 import { ConsistentFileUpload } from "./ConsistentFileUpload";
 import { UploadedFileItem } from "./UploadedFileItem";
-import { BatchConversionControls } from "./BatchConversionControls";
+
 import { ConversionHistory, ConversionHistoryItem } from "./ConversionHistory";
 import { Footer } from "./Footer";
 import { Button } from "@/components/ui/button";
@@ -326,15 +326,6 @@ const Homepage = () => {
             <div className="container px-4">
               <div className="max-w-4xl mx-auto">
                 
-                {/* Batch Controls */}
-                <BatchConversionControls
-                  files={uploadedFiles}
-                  onUpdateFile={updateFile}
-                  onBatchConvert={handleBatchConvert}
-                  onBatchDownload={handleBatchDownload}
-                  isConverting={isBatchConverting}
-                  completedCount={completedCount}
-                />
 
                 {/* Files List */}
                 <div className="space-y-1">
