@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { Footer } from "@/components/Footer";
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -121,10 +121,13 @@ const ApngToGif = () => {
                   </p>
                 </div>
 
-                <FileUploadZone 
+                <ConsistentFileUpload
                   onFilesSelected={handleFilesSelected}
                   acceptedFileTypes=".apng,.png"
                   maxFileSize={50 * 1024 * 1024} // 50MB
+                  allowMultiple={false}
+                  outputFormats={['gif']}
+                  defaultOutputFormat="gif"
                 />
 
                 {files.length > 0 && (

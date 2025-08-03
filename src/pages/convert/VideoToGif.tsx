@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { Footer } from "@/components/Footer";
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -218,10 +218,13 @@ const VideoToGif = () => {
                     </p>
                   </div>
 
-                  <FileUploadZone 
+                  <ConsistentFileUpload
                     onFilesSelected={(files) => files.length > 0 && handleFileSelect({ 0: files[0], length: files.length } as any as FileList)}
                     acceptedFileTypes="video/*"
                     maxFileSize={1024 * 1024 * 1024} // 1GB
+                    allowMultiple={false}
+                    outputFormats={['gif']}
+                    defaultOutputFormat="gif"
                   />
                 </div>
               </div>

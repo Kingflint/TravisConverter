@@ -1,6 +1,6 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { Footer } from "@/components/Footer";
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Sparkles } from "lucide-react";
@@ -36,10 +36,13 @@ const GifMaker = () => {
                   </p>
                 </div>
 
-                <FileUploadZone 
+                <ConsistentFileUpload
                   onFilesSelected={handleFilesSelected}
                   acceptedFileTypes="video/*,image/*"
                   maxFileSize={500 * 1024 * 1024} // 500MB
+                  allowMultiple={true}
+                  outputFormats={['gif']}
+                  defaultOutputFormat="gif"
                 />
                 
                 {files.length > 0 && (

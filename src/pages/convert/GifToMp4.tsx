@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { Footer } from "@/components/Footer";
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -116,10 +116,13 @@ const GifToMp4 = () => {
                   </p>
                 </div>
 
-                <FileUploadZone 
+                <ConsistentFileUpload
                   onFilesSelected={handleFilesSelected}
                   acceptedFileTypes=".gif"
                   maxFileSize={1024 * 1024 * 1024} // 1GB
+                  allowMultiple={false}
+                  outputFormats={['mp4']}
+                  defaultOutputFormat="mp4"
                 />
 
                 {files.length > 0 && (
