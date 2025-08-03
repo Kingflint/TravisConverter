@@ -2,7 +2,8 @@ import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, ChevronDown, X, Settings, Code } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Upload, ChevronDown, X, Settings, Code, Cloud, HardDrive, Link } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadedFile {
@@ -191,32 +192,134 @@ export const ConsistentFileUpload = ({
     );
   }
 
-  // Initial upload state
+  // Initial upload state - matching original FileUploadZone design
   return (
-    <div
-      {...getRootProps()}
-      className={`
-        border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors
-        ${isDragActive 
-          ? 'border-primary bg-primary/5' 
-          : 'border-muted-foreground/25 hover:border-primary hover:bg-primary/5'
-        }
-      `}
-    >
-      <input {...getInputProps()} />
-      <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-      <h3 className="text-lg font-semibold mb-2">
-        {isDragActive ? 'Drop files here' : 'Choose files or drag and drop'}
-      </h3>
-      <p className="text-muted-foreground mb-4">
-        {acceptedFileTypes === "*" 
-          ? "Any file type supported" 
-          : `Supported formats: ${acceptedFileTypes}`
-        }
-      </p>
-      <Button variant="outline">
-        Select Files
-      </Button>
+    <div className="w-full max-w-4xl mx-auto">
+      <div className="w-full">
+        {/* Main upload area */}
+        <div 
+          {...getRootProps()}
+          className={`border-2 border-dashed rounded-lg p-16 transition-all duration-300 cursor-pointer ${
+            isDragActive 
+              ? "border-primary bg-upload-active" 
+              : "border-upload-border bg-upload-zone hover:border-primary/50"
+          }`}
+        >
+          <input {...getInputProps()} />
+          <div className="text-center space-y-6">
+            {/* Choose Files Button with Dropdown */}
+            <div className="flex justify-center">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    size="lg"
+                    className="bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-3 text-base font-medium"
+                  >
+                    <Upload className="w-5 h-5 mr-2" />
+                    Choose Files
+                    <ChevronDown className="w-4 h-4 ml-2" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center" className="w-56 bg-background border border-border shadow-lg z-50 p-1">
+                  <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Upload Source
+                  </DropdownMenuLabel>
+                  
+                  <DropdownMenuItem 
+                    className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const input = document.createElement('input');
+                      input.type = 'file';
+                      input.multiple = allowMultiple;
+                      input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
+                      input.onchange = (event) => {
+                        const files = Array.from((event.target as HTMLInputElement).files || []);
+                        if (files.length > 0) {
+                          handleFileSelection(files);
+                        }
+                      };
+                      input.click();
+                    }}
+                  >
+                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary/10 mr-3">
+                      <Upload className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium">From Device</span>
+                      <span className="text-xs text-muted-foreground">Select files locally</span>
+                    </div>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="my-1" />
+                  
+                  <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Cloud Storage
+                  </DropdownMenuLabel>
+                  
+                  <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
+                      <Cloud className="w-4 h-4 text-blue-500" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium">Dropbox</span>
+                      <span className="text-xs text-muted-foreground">Import from Dropbox</span>
+                    </div>
+                  </DropdownMenuItem>
+                  
+                  <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
+                      <HardDrive className="w-4 h-4 text-green-500" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium">Google Drive</span>
+                      <span className="text-xs text-muted-foreground">Import from Drive</span>
+                    </div>
+                  </DropdownMenuItem>
+                  
+                  <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
+                      <Cloud className="w-4 h-4 text-purple-500" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium">OneDrive</span>
+                      <span className="text-xs text-muted-foreground">Import from OneDrive</span>
+                    </div>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="my-1" />
+                  
+                  <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
+                      <Link className="w-4 h-4 text-orange-500" />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium">From URL</span>
+                      <span className="text-xs text-muted-foreground">Import from web URL</span>
+                    </div>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            {/* Drag and drop text */}
+            <div className="space-y-2">
+              <p className="text-lg text-foreground">or drag and drop files here</p>
+              <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                {acceptedFileTypes === "*" 
+                  ? "Any file type supported" 
+                  : `Supported formats: ${acceptedFileTypes}`
+                }
+              </p>
+              {maxFileSize && (
+                <p className="text-xs text-muted-foreground">
+                  Maximum file size: {formatFileSize(maxFileSize)}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
