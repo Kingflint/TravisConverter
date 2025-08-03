@@ -271,9 +271,6 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
           <section className="py-8 bg-muted/30">
             <div className="container px-4">
               <div className="max-w-4xl mx-auto">
-                <h2 className="text-2xl font-semibold mb-6 text-foreground">
-                  File Conversion Center
-                </h2>
                 
                 {/* Batch Controls */}
                 <BatchConversionControls
@@ -288,9 +285,6 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
                 {/* Files List */}
                 <div className="space-y-1">
                   <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-medium text-foreground">
-                      Uploaded Files ({uploadedFiles.length})
-                    </h3>
                     <Button 
                       variant="outline" 
                       size="sm"
