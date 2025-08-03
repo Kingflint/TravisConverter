@@ -1,6 +1,6 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { AdvancedSettings } from "@/components/AdvancedSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
@@ -40,7 +40,7 @@ const ImageConverter = () => {
                   </p>
                 </div>
 
-                <FileUploadZone 
+                <ConsistentFileUpload 
                   onFilesSelected={handleFilesSelected}
                   acceptedFileTypes="image/*"
                   maxFileSize={50 * 1024 * 1024} // 50MB

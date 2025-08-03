@@ -1,6 +1,6 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { UploadedFileItem } from "@/components/UploadedFileItem";
 import { BatchConversionControls } from "@/components/BatchConversionControls";
 import { AdvancedSettings } from "@/components/AdvancedSettings";
@@ -54,7 +54,7 @@ export const ToolTemplate = ({ config }: ToolTemplateProps) => {
   });
   const { toast } = useToast();
 
-  const handleFilesSelected = (selectedFiles: File[], formats: { [fileId: string]: string }, settings: { [fileId: string]: any }) => {
+  const handleFilesSelected = (selectedFiles: File[]) => {
     const newUploadedFiles: UploadedFile[] = selectedFiles.map((file, index) => {
       const detectedFormat = detectFileFormat(file);
       if (!detectedFormat) {
@@ -254,7 +254,7 @@ export const ToolTemplate = ({ config }: ToolTemplateProps) => {
                   </p>
                 </div>
 
-                <FileUploadZone 
+                <ConsistentFileUpload 
                   onFilesSelected={handleFilesSelected}
                   acceptedFileTypes={config.acceptedFileTypes}
                   maxFileSize={config.maxFileSize}

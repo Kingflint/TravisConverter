@@ -1,6 +1,6 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { VideoConversionSettings } from "@/components/VideoConversionSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
@@ -42,7 +42,7 @@ const VideoConverter = () => {
                 </p>
               </div>
 
-              <FileUploadZone 
+              <ConsistentFileUpload 
                 onFilesSelected={handleFilesSelected}
                 acceptedFileTypes="video/*"
                 maxFileSize={1024 * 1024 * 1024} // 1GB

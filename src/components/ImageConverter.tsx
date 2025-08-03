@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Header } from "./Header";
 import { Breadcrumb } from "./Breadcrumb";
-import { FileUploadZone } from "./FileUploadZone";
+import { ConsistentFileUpload } from "./ConsistentFileUpload";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { HowToSection } from "./HowToSection";
 import { MobileAppSection } from "./MobileAppSection";
@@ -171,7 +171,7 @@ const ImageConverter = () => {
               </p>
             </div>
 
-            <FileUploadZone 
+            <ConsistentFileUpload 
               onFilesSelected={handleFilesSelected}
               acceptedFileTypes="image/*"
               maxFileSize={1024 * 1024 * 1024} // 1GB

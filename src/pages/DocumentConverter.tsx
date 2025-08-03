@@ -1,6 +1,6 @@
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { FileUploadZone } from "@/components/FileUploadZone";
+import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -123,7 +123,7 @@ const DocumentConverter = () => {
             </div>
 
 
-            <FileUploadZone 
+            <ConsistentFileUpload 
               onFilesSelected={handleFilesSelected}
               acceptedFileTypes=".pdf,.docx,.epub,.jpg,.jpeg,.heic"
               maxFileSize={100 * 1024 * 1024} // 100MB

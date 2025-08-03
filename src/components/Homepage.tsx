@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { Header } from "./Header";
-import { FileUploadZone } from "./FileUploadZone";
+import { ConsistentFileUpload } from "./ConsistentFileUpload";
 import { UploadedFileItem } from "./UploadedFileItem";
 import { BatchConversionControls } from "./BatchConversionControls";
 import { ConversionHistory, ConversionHistoryItem } from "./ConversionHistory";
@@ -70,7 +70,7 @@ const Homepage = () => {
     }
   }, []);
 
-  const handleFilesSelected = (selectedFiles: File[], formats: { [fileId: string]: string }, settings: { [fileId: string]: any }) => {
+  const handleFilesSelected = (selectedFiles: File[]) => {
     const newUploadedFiles: UploadedFile[] = selectedFiles.map((file, index) => {
       const detectedFormat = detectFileFormat(file);
       if (!detectedFormat) {
@@ -82,16 +82,12 @@ const Homepage = () => {
         return null;
       }
 
-      // Get the file ID from the formats object (we'll use index as fallback)
-      const fileId = Object.keys(formats)[index] || crypto.randomUUID();
-      const selectedOutputFormatString = formats[fileId];
-      const selectedOutputFormat = SUPPORTED_FORMATS[selectedOutputFormatString];
+      const fileId = crypto.randomUUID();
 
       return {
         id: fileId,
         file,
         detectedFormat,
-        selectedOutputFormat,
         conversionStatus: 'idle'
       };
     }).filter(Boolean) as UploadedFile[];
@@ -315,7 +311,7 @@ const Homepage = () => {
             </div>
 
             <div className="max-w-4xl mx-auto">
-              <FileUploadZone 
+              <ConsistentFileUpload 
                 onFilesSelected={handleFilesSelected}
                 acceptedFileTypes="*/*"
                 maxFileSize={1024 * 1024 * 1024} // 1GB
