@@ -302,20 +302,14 @@ export const ConsistentFileUpload = ({
               </DropdownMenu>
             </div>
 
-            {/* Drag and drop text */}
+            {/* File size and terms text */}
             <div className="space-y-2">
-              <p className="text-lg text-foreground">or drag and drop files here</p>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                {acceptedFileTypes === "*" 
-                  ? "Any file type supported" 
-                  : `Supported formats: ${acceptedFileTypes}`
-                }
+              <p className="text-sm text-muted-foreground">
+                Max file size 1GB. <span className="text-primary cursor-pointer hover:underline">Sign Up</span> for more
               </p>
-              {maxFileSize && (
-                <p className="text-xs text-muted-foreground">
-                  Maximum file size: {formatFileSize(maxFileSize)}
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">
+                By proceeding, you agree to our <span className="text-primary cursor-pointer hover:underline">Terms of Use</span>
+              </p>
             </div>
           </div>
         </div>
