@@ -81,7 +81,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     // This callback is just for compatibility
   };
 
-  const handleConvert = async (files: any[], outputFormat: string) => {
+  const handleConvert = async (files: any[], outputFormat: string, updateFileStatus?: (fileId: string, updates: Partial<UploadedFile>) => void) => {
     if (!files || files.length === 0) {
       toast({
         title: "No files to convert",
@@ -95,24 +95,44 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
       // Convert files using the backend service
       const fileObjects = files.map(f => f.file);
       
-      await backendConversionService.batchConvert(
+      const results = await backendConversionService.batchConvert(
         fileObjects,
         outputFormat,
         {},
         config.category,
         (fileIndex: number, progress: number) => {
-          toast({
-            title: `Processing ${fileIndex + 1} of ${files.length}`,
-            description: `Converting ${files[fileIndex]?.name}...`,
-          });
+          // Update progress in ConsistentFileUpload
+          if (updateFileStatus) {
+            updateFileStatus(files[fileIndex]?.id, { 
+              progress,
+              conversionStatus: 'converting'
+            });
+          }
         },
         (fileIndex: number, result: any) => {
+          // Update file status when conversion is successful (only when response.success === true)
+          if (updateFileStatus && result.success === true) {
+            updateFileStatus(files[fileIndex]?.id, {
+              conversionStatus: 'completed',
+              downloadUrl: result.downloadUrl,
+              progress: 100
+            });
+          }
+          
           toast({
             title: `File ${fileIndex + 1} completed`,
             description: `${files[fileIndex]?.name} has been converted successfully.`,
           });
         },
         (fileIndex: number, error: string) => {
+          // Update file status when conversion fails
+          if (updateFileStatus) {
+            updateFileStatus(files[fileIndex]?.id, {
+              conversionStatus: 'error',
+              progress: 0
+            });
+          }
+          
           toast({
             title: `File ${fileIndex + 1} failed`,
             description: `${files[fileIndex]?.name}: ${error}`,

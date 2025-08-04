@@ -34,7 +34,7 @@ interface ConsistentFileUploadProps {
   category?: string;
   isFixedFormat?: boolean; // True for routes like "mp3-to-ogg"
   inputFormat?: string; // Specific input format for fixed routes
-  onConvert?: (files: UploadedFile[], outputFormat: string) => Promise<void>;
+  onConvert?: (files: UploadedFile[], outputFormat: string, updateFileStatus?: (fileId: string, updates: Partial<UploadedFile>) => void) => Promise<void>;
 }
 
 export const ConsistentFileUpload = ({
@@ -405,8 +405,8 @@ export const ConsistentFileUpload = ({
     ));
 
     try {
-      // Pass only files that need conversion
-      await onConvert(filesToConvert, batchOutputFormat);
+      // Pass only files that need conversion with updateFileStatus function
+      await onConvert(filesToConvert, batchOutputFormat, updateFileStatus);
     } catch (error) {
       // Update failed files
       setUploadedFiles(prev => prev.map(file => 
