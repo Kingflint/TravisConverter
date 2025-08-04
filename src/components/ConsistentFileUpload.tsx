@@ -214,7 +214,24 @@ export const ConsistentFileUpload = ({
     });
   };
 
+  const getFileExtension = (fileName: string): string => {
+    return fileName.split('.').pop()?.toLowerCase() || '';
+  };
+
   const updateOutputFormat = (id: string, format: string) => {
+    const file = uploadedFiles.find(f => f.id === id);
+    if (file) {
+      const currentExtension = getFileExtension(file.name);
+      if (currentExtension === format.toLowerCase()) {
+        toast({
+          title: "Same format detected",
+          description: `File is already in ${format.toUpperCase()} format. Please select a different output format.`,
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+
     setUploadedFiles(prev => 
       prev.map(file => 
         file.id === id ? { ...file, outputFormat: format } : file
@@ -226,8 +243,27 @@ export const ConsistentFileUpload = ({
   const handleBatchOutputFormatChange = (format: string) => {
     setBatchOutputFormat(format);
     if (format !== "select") {
+      // Check if any files already have this format
+      const sameFormatFiles = uploadedFiles.filter(file => 
+        getFileExtension(file.name) === format.toLowerCase()
+      );
+      
+      if (sameFormatFiles.length > 0) {
+        toast({
+          title: "Same format detected",
+          description: `${sameFormatFiles.length} file(s) already in ${format.toUpperCase()} format. They will be skipped.`,
+          variant: "destructive"
+        });
+      }
+
       setUploadedFiles(prev => 
-        prev.map(file => ({ ...file, outputFormat: format }))
+        prev.map(file => {
+          const currentExtension = getFileExtension(file.name);
+          // Only update format if it's different from current extension
+          return currentExtension === format.toLowerCase() 
+            ? file 
+            : { ...file, outputFormat: format };
+        })
       );
     }
   };
@@ -283,13 +319,18 @@ export const ConsistentFileUpload = ({
   };
 
   const handleBatchConvert = async () => {
-    // Check if any files have output format selected
-    const hasValidFormats = uploadedFiles.every(file => file.outputFormat && file.outputFormat !== "select");
-    
-    if (!hasValidFormats) {
+    // Filter out files that need conversion (different format from current)
+    const filesToConvert = uploadedFiles.filter(file => {
+      const currentExtension = getFileExtension(file.name);
+      return file.outputFormat && 
+             file.outputFormat !== "select" && 
+             currentExtension !== file.outputFormat.toLowerCase();
+    });
+
+    if (filesToConvert.length === 0) {
       toast({
-        title: "Select output formats",
-        description: "Please select output formats for all files.",
+        title: "No files to convert",
+        description: "All files are already in their target format or no valid formats selected.",
         variant: "destructive"
       });
       return;
@@ -306,8 +347,8 @@ export const ConsistentFileUpload = ({
 
     setIsConverting(true);
     try {
-      // Pass files with their individual output formats
-      await onConvert(uploadedFiles, batchOutputFormat);
+      // Pass only files that need conversion
+      await onConvert(filesToConvert, batchOutputFormat);
     } catch (error) {
       toast({
         title: "Conversion failed",
@@ -493,7 +534,12 @@ export const ConsistentFileUpload = ({
             <Button 
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={handleBatchConvert}
-              disabled={isConverting || !uploadedFiles.every(file => file.outputFormat && file.outputFormat !== "select")}
+              disabled={isConverting || uploadedFiles.filter(file => {
+                const currentExtension = getFileExtension(file.name);
+                return file.outputFormat && 
+                       file.outputFormat !== "select" && 
+                       currentExtension !== file.outputFormat.toLowerCase();
+              }).length === 0}
             >
               {isConverting ? "Converting..." : "Convert →"}
             </Button>
