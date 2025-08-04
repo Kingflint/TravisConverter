@@ -63,14 +63,11 @@ export const CONVERSION_MATRIX: Record<string, string[]> = {
   rtf: ['pdf', 'docx', 'txt'],
   
   // Video conversions
-  mp4: ['avi', 'mov', 'mkv', 'webm', 'gif', 'mp3', 'wav', 'aac'],
-  avi: ['mp4', 'mov', 'mkv', 'webm', 'gif', 'mp3', 'wav', 'aac'],
-  mov: ['mp4', 'avi', 'mkv', 'webm', 'gif', 'mp3', 'wav', 'aac'],
-  mkv: ['mp4', 'avi', 'mov', 'webm', 'mp3', 'wav', 'aac'],
-  webm: ['mp4', 'avi', 'mov', 'mkv', 'gif', 'mp3', 'wav', 'aac'],
-  
-  // Video category (for generic video input)
-  video: ['mp4', 'avi', 'mov', 'mkv', 'webm', 'gif', 'mp3', 'wav', 'aac', 'flac'],
+  mp4: ['avi', 'mov', 'mkv', 'webm', 'gif', 'mp3'],
+  avi: ['mp4', 'mov', 'mkv', 'webm', 'gif'],
+  mov: ['mp4', 'avi', 'mkv', 'webm', 'gif'],
+  mkv: ['mp4', 'avi', 'mov', 'webm'],
+  webm: ['mp4', 'avi', 'mov', 'mkv', 'gif'],
   
   // Audio conversions
   mp3: ['wav', 'flac', 'aac'],
