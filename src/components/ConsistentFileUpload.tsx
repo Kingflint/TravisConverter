@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Upload, ChevronDown, X, Settings, Cloud, HardDrive, Link } from "lucide-react";
+import { Upload, ChevronDown, X, Settings, Cloud, HardDrive, Link, Download, RotateCw, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { VideoConversionSettings } from "@/components/VideoConversionSettings";
 import { AudioConversionSettings } from "@/components/AudioConversionSettings";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 
 interface UploadedFile {
   id: string;
@@ -16,6 +18,10 @@ interface UploadedFile {
   size: string;
   outputFormat?: string;
   fileType?: 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown';
+  conversionStatus?: 'idle' | 'converting' | 'completed' | 'error';
+  progress?: number;
+  downloadUrl?: string;
+  conversionResult?: any;
 }
 
 interface ConsistentFileUploadProps {
@@ -143,7 +149,9 @@ export const ConsistentFileUpload = ({
       name: file.name,
       size: formatFileSize(file.size),
       outputFormat: defaultOutputFormat || outputFormats[0],
-      fileType: detectFileType(file.name)
+      fileType: detectFileType(file.name),
+      conversionStatus: 'idle',
+      progress: 0
     }));
 
     let updatedFiles: UploadedFile[];
@@ -318,6 +326,48 @@ export const ConsistentFileUpload = ({
     }
   };
 
+  const handleDownload = async (file: UploadedFile) => {
+    if (!file.downloadUrl) return;
+    
+    try {
+      // Use the same download logic as UploadedFileItem
+      const response = await fetch(file.downloadUrl, {
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Download failed: ${response.status}`);
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${file.name.split('.')[0]}.${file.outputFormat}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up the blob URL
+      window.URL.revokeObjectURL(url);
+      
+      toast({ 
+        title: "Download successful", 
+        description: "File downloaded successfully."
+      });
+    } catch (error) {
+      console.error('Download error:', error);
+      toast({ 
+        title: "Download failed", 
+        description: "Failed to download the converted file.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleBatchConvert = async () => {
     // Filter out files that need conversion (different format from current)
     const filesToConvert = uploadedFiles.filter(file => {
@@ -346,10 +396,25 @@ export const ConsistentFileUpload = ({
     }
 
     setIsConverting(true);
+    
+    // Update all files to converting status
+    setUploadedFiles(prev => prev.map(file => 
+      filesToConvert.find(f => f.id === file.id) 
+        ? { ...file, conversionStatus: 'converting' as const, progress: 0 }
+        : file
+    ));
+
     try {
       // Pass only files that need conversion
       await onConvert(filesToConvert, batchOutputFormat);
     } catch (error) {
+      // Update failed files
+      setUploadedFiles(prev => prev.map(file => 
+        filesToConvert.find(f => f.id === file.id) 
+          ? { ...file, conversionStatus: 'error' as const, progress: 0 }
+          : file
+      ));
+      
       toast({
         title: "Conversion failed",
         description: "Failed to convert files. Please try again.",
@@ -358,6 +423,13 @@ export const ConsistentFileUpload = ({
     } finally {
       setIsConverting(false);
     }
+  };
+
+  // Add function to update file conversion status
+  const updateFileStatus = (fileId: string, updates: Partial<UploadedFile>) => {
+    setUploadedFiles(prev => prev.map(file => 
+      file.id === fileId ? { ...file, ...updates } : file
+    ));
   };
 
   // If files are uploaded, show the uploaded files view
@@ -462,8 +534,27 @@ export const ConsistentFileUpload = ({
           {uploadedFiles.map((file) => (
             <div key={file.id} className="flex items-center justify-between p-3 border rounded-lg bg-card hover:bg-accent/50 transition-colors">
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm truncate">{file.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-medium text-sm truncate">{file.name}</p>
+                  {/* Status Badge */}
+                  {file.conversionStatus === 'converting' && (
+                    <Badge variant="secondary" className="text-xs">Converting...</Badge>
+                  )}
+                  {file.conversionStatus === 'completed' && (
+                    <Badge variant="default" className="text-xs bg-green-500">Ready</Badge>
+                  )}
+                  {file.conversionStatus === 'error' && (
+                    <Badge variant="destructive" className="text-xs">Failed</Badge>
+                  )}
+                </div>
                 <p className="text-xs text-muted-foreground">{file.size}</p>
+                
+                {/* Progress Bar */}
+                {file.conversionStatus === 'converting' && (
+                  <div className="mt-2">
+                    <Progress value={file.progress || 0} className="h-2" />
+                  </div>
+                )}
               </div>
               
               <div className="flex items-center gap-2 ml-4">
@@ -473,7 +564,7 @@ export const ConsistentFileUpload = ({
                     <Select 
                       value={file.outputFormat} 
                       onValueChange={(value) => updateOutputFormat(file.id, value)}
-                      disabled={isFixedFormat} // Disable for fixed format routes
+                      disabled={isFixedFormat || file.conversionStatus === 'converting'} // Disable during conversion
                     >
                       <SelectTrigger className="w-20 h-8 text-xs">
                         <SelectValue />
@@ -489,12 +580,38 @@ export const ConsistentFileUpload = ({
                   </>
                 )}
                 
+                {/* Download Button - Only show when conversion is completed */}
+                {file.conversionStatus === 'completed' && file.downloadUrl && (
+                  <Button
+                    size="sm"
+                    onClick={() => handleDownload(file)}
+                    className="h-8 px-3 bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    <Download className="w-3 h-3 mr-1" />
+                    Download
+                  </Button>
+                )}
+                
+                {/* Error Indicator */}
+                {file.conversionStatus === 'error' && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="h-8 px-3"
+                    disabled
+                  >
+                    <AlertCircle className="h-3 w-3 mr-1" />
+                    Failed
+                  </Button>
+                )}
+                
                 {/* Settings icon for all file types */}
                 <Button 
                   variant="ghost" 
                   size="sm" 
                   className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                   onClick={() => openSettingsModal(file)}
+                  disabled={file.conversionStatus === 'converting'}
                 >
                   <Settings className="w-4 h-4" />
                 </Button>
@@ -504,6 +621,7 @@ export const ConsistentFileUpload = ({
                   size="sm" 
                   onClick={() => removeFile(file.id)}
                   className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                  disabled={file.conversionStatus === 'converting'}
                 >
                   <X className="w-4 h-4" />
                 </Button>
