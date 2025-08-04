@@ -80,37 +80,8 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   };
 
   const handleFilesSelected = (selectedFiles: File[]) => {
-    const newUploadedFiles: UploadedFile[] = selectedFiles.map((file, index) => {
-      const detectedFormat = detectFileFormat(file);
-      if (!detectedFormat) {
-        toast({
-          title: "Unsupported file format",
-          description: `File "${file.name}" is not supported for conversion.`,
-          variant: "destructive",
-        });
-        return null;
-      }
-
-      const fileId = crypto.randomUUID();
-      const selectedOutputFormat = SUPPORTED_FORMATS[config.outputFormat];
-
-      return {
-        id: fileId,
-        file,
-        detectedFormat,
-        selectedOutputFormat,
-        conversionStatus: 'idle'
-      };
-    }).filter(Boolean) as UploadedFile[];
-
-    setUploadedFiles(prev => [...prev, ...newUploadedFiles]);
-    
-    if (newUploadedFiles.length > 0) {
-      toast({
-        title: "Files uploaded successfully",
-        description: `${newUploadedFiles.length} file(s) ready for conversion.`,
-      });
-    }
+    // The ConsistentFileUpload component now handles all file management
+    // This callback is just for compatibility
   };
 
   const updateFile = useCallback((fileId: string, updates: Partial<UploadedFile>) => {
