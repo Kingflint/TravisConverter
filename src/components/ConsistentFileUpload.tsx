@@ -222,6 +222,16 @@ export const ConsistentFileUpload = ({
     );
   };
 
+  // Update all files when batch format changes
+  const handleBatchOutputFormatChange = (format: string) => {
+    setBatchOutputFormat(format);
+    if (format !== "select") {
+      setUploadedFiles(prev => 
+        prev.map(file => ({ ...file, outputFormat: format }))
+      );
+    }
+  };
+
   const openSettingsModal = (file: UploadedFile) => {
     setSelectedFileForSettings(file);
     setSettingsModalOpen(true);
@@ -273,10 +283,13 @@ export const ConsistentFileUpload = ({
   };
 
   const handleBatchConvert = async () => {
-    if (batchOutputFormat === "select") {
+    // Check if any files have output format selected
+    const hasValidFormats = uploadedFiles.every(file => file.outputFormat && file.outputFormat !== "select");
+    
+    if (!hasValidFormats) {
       toast({
-        title: "Select output format",
-        description: "Please select an output format for conversion.",
+        title: "Select output formats",
+        description: "Please select output formats for all files.",
         variant: "destructive"
       });
       return;
@@ -293,6 +306,7 @@ export const ConsistentFileUpload = ({
 
     setIsConverting(true);
     try {
+      // Pass files with their individual output formats
       await onConvert(uploadedFiles, batchOutputFormat);
     } catch (error) {
       toast({
@@ -462,7 +476,7 @@ export const ConsistentFileUpload = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
-              <Select value={batchOutputFormat} onValueChange={setBatchOutputFormat}>
+              <Select value={batchOutputFormat} onValueChange={handleBatchOutputFormatChange}>
                 <SelectTrigger className="w-24 h-8 text-xs">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
@@ -479,7 +493,7 @@ export const ConsistentFileUpload = ({
             <Button 
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={handleBatchConvert}
-              disabled={isConverting || batchOutputFormat === "select"}
+              disabled={isConverting || !uploadedFiles.every(file => file.outputFormat && file.outputFormat !== "select")}
             >
               {isConverting ? "Converting..." : "Convert →"}
             </Button>
