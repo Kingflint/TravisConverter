@@ -579,7 +579,7 @@ export const ConsistentFileUpload = ({
                           </SelectItem>
                         ))}
                         <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider mt-2 border-t">
-                          Audio
+                          Audio  
                         </div>
                         {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
                           <SelectItem key={format} value={format} className="pl-4">
