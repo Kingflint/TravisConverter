@@ -48,7 +48,9 @@ export const ConsistentFileUpload = ({
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [selectedFileForSettings, setSelectedFileForSettings] = useState<UploadedFile | null>(null);
   const [isConverting, setIsConverting] = useState(false);
-  const [batchOutputFormat, setBatchOutputFormat] = useState<string>("select");
+  const [batchOutputFormat, setBatchOutputFormat] = useState<string>(
+    isFixedFormat ? (defaultOutputFormat || "select") : "select"
+  );
   const { toast } = useToast();
 
   // File type validation based on extensions
