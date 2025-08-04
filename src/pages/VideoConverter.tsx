@@ -5,10 +5,10 @@ const VideoConverter = () => {
     <ConverterTemplate
       config={{
         title: "Online Video Converter",
-        description: "Easily convert your videos to MP4, MOV, MKV, and more.",
+        description: "Convert your videos to MP4, MOV, MKV, and extract audio to MP3, WAV, and more.",
         inputFormat: "video",
         outputFormat: "mp4",
-        category: "video",
+        category: "video,audio",
         acceptedFileTypes: "video/*",
         maxFileSize: 1024 * 1024 * 1024, // 1GB
       }}
