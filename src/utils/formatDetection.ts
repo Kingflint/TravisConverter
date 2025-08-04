@@ -30,12 +30,17 @@ export const SUPPORTED_FORMATS: Record<string, FileFormat> = {
   mov: { extension: 'mov', mimeType: 'video/quicktime', category: 'video', name: 'QuickTime' },
   mkv: { extension: 'mkv', mimeType: 'video/x-matroska', category: 'video', name: 'MKV' },
   webm: { extension: 'webm', mimeType: 'video/webm', category: 'video', name: 'WebM' },
+  '3gp': { extension: '3gp', mimeType: 'video/3gpp', category: 'video', name: '3GP' },
+  flv: { extension: 'flv', mimeType: 'video/x-flv', category: 'video', name: 'FLV' },
+  ogv: { extension: 'ogv', mimeType: 'video/ogg', category: 'video', name: 'OGV' },
+  wmv: { extension: 'wmv', mimeType: 'video/x-ms-wmv', category: 'video', name: 'WMV' },
   
   // Audio
   mp3: { extension: 'mp3', mimeType: 'audio/mpeg', category: 'audio', name: 'MP3' },
   wav: { extension: 'wav', mimeType: 'audio/wav', category: 'audio', name: 'WAV' },
   flac: { extension: 'flac', mimeType: 'audio/flac', category: 'audio', name: 'FLAC' },
   aac: { extension: 'aac', mimeType: 'audio/aac', category: 'audio', name: 'AAC' },
+  ogg: { extension: 'ogg', mimeType: 'audio/ogg', category: 'audio', name: 'OGG' },
   
   // Archives
   zip: { extension: 'zip', mimeType: 'application/zip', category: 'archive', name: 'ZIP' },
@@ -63,17 +68,22 @@ export const CONVERSION_MATRIX: Record<string, string[]> = {
   rtf: ['pdf', 'docx', 'txt'],
   
   // Video conversions
-  mp4: ['avi', 'mov', 'mkv', 'webm', 'gif', 'mp3'],
-  avi: ['mp4', 'mov', 'mkv', 'webm', 'gif'],
-  mov: ['mp4', 'avi', 'mkv', 'webm', 'gif'],
-  mkv: ['mp4', 'avi', 'mov', 'webm'],
-  webm: ['mp4', 'avi', 'mov', 'mkv', 'gif'],
+  mp4: ['3gp', 'avi', 'flv', 'mkv', 'mov', 'ogv', 'webm', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  avi: ['3gp', 'mp4', 'flv', 'mkv', 'mov', 'ogv', 'webm', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  mov: ['3gp', 'mp4', 'avi', 'flv', 'mkv', 'ogv', 'webm', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  mkv: ['3gp', 'mp4', 'avi', 'flv', 'mov', 'ogv', 'webm', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  webm: ['3gp', 'mp4', 'avi', 'flv', 'mkv', 'mov', 'ogv', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  '3gp': ['mp4', 'avi', 'flv', 'mkv', 'mov', 'ogv', 'webm', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  flv: ['3gp', 'mp4', 'avi', 'mkv', 'mov', 'ogv', 'webm', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  ogv: ['3gp', 'mp4', 'avi', 'flv', 'mkv', 'mov', 'webm', 'wmv', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
+  wmv: ['3gp', 'mp4', 'avi', 'flv', 'mkv', 'mov', 'ogv', 'webm', 'gif', 'mp3', 'wav', 'aac', 'flac', 'ogg'],
   
   // Audio conversions
-  mp3: ['wav', 'flac', 'aac'],
-  wav: ['mp3', 'flac', 'aac'],
-  flac: ['mp3', 'wav', 'aac'],
-  aac: ['mp3', 'wav', 'flac'],
+  mp3: ['wav', 'flac', 'aac', 'ogg'],
+  wav: ['mp3', 'flac', 'aac', 'ogg'],
+  flac: ['mp3', 'wav', 'aac', 'ogg'],
+  aac: ['mp3', 'wav', 'flac', 'ogg'],
+  ogg: ['mp3', 'wav', 'flac', 'aac'],
   
   // Archive conversions
   zip: ['rar', '7z'],
