@@ -3,9 +3,6 @@ import { Breadcrumb } from "@/components/Breadcrumb";
 import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { UploadedFileItem } from "@/components/UploadedFileItem";
 
-import { AdvancedSettings } from "@/components/AdvancedSettings";
-import { AudioConversionSettings } from "@/components/AudioConversionSettings";
-import { VideoConversionSettings } from "@/components/VideoConversionSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -82,6 +79,60 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   const handleFilesSelected = (selectedFiles: File[]) => {
     // The ConsistentFileUpload component now handles all file management
     // This callback is just for compatibility
+  };
+
+  const handleConvert = async (files: any[], outputFormat: string) => {
+    if (!files || files.length === 0) {
+      toast({
+        title: "No files to convert",
+        description: "Please select files first.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      // Convert files using the backend service
+      const fileObjects = files.map(f => f.file);
+      
+      await backendConversionService.batchConvert(
+        fileObjects,
+        outputFormat,
+        {},
+        config.category,
+        (fileIndex: number, progress: number) => {
+          toast({
+            title: `Processing ${fileIndex + 1} of ${files.length}`,
+            description: `Converting ${files[fileIndex]?.name}...`,
+          });
+        },
+        (fileIndex: number, result: any) => {
+          toast({
+            title: `File ${fileIndex + 1} completed`,
+            description: `${files[fileIndex]?.name} has been converted successfully.`,
+          });
+        },
+        (fileIndex: number, error: string) => {
+          toast({
+            title: `File ${fileIndex + 1} failed`,
+            description: `${files[fileIndex]?.name}: ${error}`,
+            variant: "destructive"
+          });
+        }
+      );
+
+      toast({
+        title: "Conversion completed",
+        description: "All files have been processed successfully.",
+      });
+
+    } catch (error) {
+      toast({
+        title: "Conversion failed",
+        description: "Failed to convert files. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const updateFile = useCallback((fileId: string, updates: Partial<UploadedFile>) => {
@@ -259,6 +310,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
                 defaultOutputFormat={config.outputFormat}
                 isFixedFormat={isFixedFormat}
                 inputFormat={isFixedFormat ? config.inputFormat : undefined}
+                onConvert={handleConvert}
               />
             </div>
           </div>

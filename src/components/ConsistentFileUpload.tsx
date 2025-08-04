@@ -28,6 +28,7 @@ interface ConsistentFileUploadProps {
   category?: string;
   isFixedFormat?: boolean; // True for routes like "mp3-to-ogg"
   inputFormat?: string; // Specific input format for fixed routes
+  onConvert?: (files: UploadedFile[], outputFormat: string) => Promise<void>;
 }
 
 export const ConsistentFileUpload = ({
@@ -39,12 +40,15 @@ export const ConsistentFileUpload = ({
   defaultOutputFormat,
   category,
   isFixedFormat = false,
-  inputFormat
+  inputFormat,
+  onConvert
 }: ConsistentFileUploadProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [selectedFileForSettings, setSelectedFileForSettings] = useState<UploadedFile | null>(null);
+  const [isConverting, setIsConverting] = useState(false);
+  const [batchOutputFormat, setBatchOutputFormat] = useState<string>("select");
   const { toast } = useToast();
 
   // File type validation based on extensions
@@ -266,6 +270,39 @@ export const ConsistentFileUpload = ({
     }
   };
 
+  const handleBatchConvert = async () => {
+    if (batchOutputFormat === "select") {
+      toast({
+        title: "Select output format",
+        description: "Please select an output format for conversion.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!onConvert) {
+      toast({
+        title: "Conversion not available",
+        description: "Conversion functionality is not configured.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsConverting(true);
+    try {
+      await onConvert(uploadedFiles, batchOutputFormat);
+    } catch (error) {
+      toast({
+        title: "Conversion failed",
+        description: "Failed to convert files. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsConverting(false);
+    }
+  };
+
   // If files are uploaded, show the uploaded files view
   if (uploadedFiles.length > 0) {
     return (
@@ -423,7 +460,7 @@ export const ConsistentFileUpload = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
-              <Select defaultValue="select">
+              <Select value={batchOutputFormat} onValueChange={setBatchOutputFormat}>
                 <SelectTrigger className="w-24 h-8 text-xs">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
@@ -437,8 +474,12 @@ export const ConsistentFileUpload = ({
                 </SelectContent>
               </Select>
             </div>
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-              Convert →
+            <Button 
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={handleBatchConvert}
+              disabled={isConverting || batchOutputFormat === "select"}
+            >
+              {isConverting ? "Converting..." : "Convert →"}
             </Button>
           </div>
         </div>
