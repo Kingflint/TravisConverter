@@ -99,17 +99,6 @@ const GifToMp4 = () => {
             <div className="container px-4">
               <div className="max-w-4xl mx-auto">
                 <div className="text-center mb-12">
-                  <div className="flex items-center justify-center gap-2 mb-4">
-                    <Badge variant="secondary" className="text-sm">
-                      <Play className="w-4 h-4 mr-1" />
-                      GIF
-                    </Badge>
-                    <span className="text-muted-foreground">→</span>
-                    <Badge variant="secondary" className="text-sm">
-                      <Video className="w-4 h-4 mr-1" />
-                      MP4
-                    </Badge>
-                  </div>
                   <h1 className="text-4xl md:text-5xl font-bold mb-6">GIF to MP4</h1>
                   <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
                     Convert GIF to MP4 online, for free.

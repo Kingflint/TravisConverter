@@ -98,17 +98,6 @@ const PngToJpg = () => {
       <main className="container mx-auto px-4 py-8">
         {/* Hero Section */}
         <div className="text-center mb-12">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <Badge variant="secondary" className="text-sm">
-              <FileImage className="w-4 h-4 mr-1" />
-              PNG
-            </Badge>
-            <span className="text-muted-foreground">→</span>
-            <Badge variant="secondary" className="text-sm">
-              <FileImage className="w-4 h-4 mr-1" />
-              JPG
-            </Badge>
-          </div>
           <h1 className="text-4xl md:text-5xl font-bold mb-4">PNG to JPG Converter</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Convert PNG images to JPG format online. Reduce file size while maintaining quality.

@@ -191,9 +191,6 @@ const HistoryItem = ({
               {item.originalFileName.split('.')[0]}.{item.targetFormat}
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-1">
-              <Badge variant="outline" className="text-xs">
-                {item.originalFormat.toUpperCase()} → {item.targetFormat.toUpperCase()}
-              </Badge>
               <span className="text-xs text-muted-foreground">
                 {formatFileSize(item.fileSize)}
               </span>
