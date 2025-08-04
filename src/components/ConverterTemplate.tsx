@@ -92,54 +92,55 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     }
 
     try {
-      // Convert files using the backend service
-      const fileObjects = files.map(f => f.file);
-      
-      const results = await backendConversionService.batchConvert(
-        fileObjects,
-        outputFormat,
-        {},
-        config.category,
-        (fileIndex: number, progress: number) => {
-          // Update progress in ConsistentFileUpload
-          if (updateFileStatus) {
-            updateFileStatus(files[fileIndex]?.id, { 
-              progress,
-              conversionStatus: 'converting'
-            });
-          }
-        },
-        (fileIndex: number, result: any) => {
+      // Process each file individually with its specific output format
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const fileOutputFormat = file.outputFormat || outputFormat;
+        
+        if (updateFileStatus) {
+          updateFileStatus(file.id, { 
+            progress: 0,
+            conversionStatus: 'converting'
+          });
+        }
+        
+        try {
+          const result = await backendConversionService.convertFile(
+            file.file,
+            fileOutputFormat,
+            {},
+            config.category
+          );
+          
           // Update file status when conversion is successful (only when response.success === true)
           if (updateFileStatus && result.success === true) {
-            updateFileStatus(files[fileIndex]?.id, {
+            updateFileStatus(file.id, {
               conversionStatus: 'completed',
-              downloadUrl: result.downloadUrl,
+              downloadUrl: result.export_url,
               progress: 100
             });
           }
           
           toast({
-            title: `File ${fileIndex + 1} completed`,
-            description: `${files[fileIndex]?.name} has been converted successfully.`,
+            title: `File ${i + 1} completed`,
+            description: `${file.name} has been converted successfully.`,
           });
-        },
-        (fileIndex: number, error: string) => {
+        } catch (error) {
           // Update file status when conversion fails
           if (updateFileStatus) {
-            updateFileStatus(files[fileIndex]?.id, {
+            updateFileStatus(file.id, {
               conversionStatus: 'error',
               progress: 0
             });
           }
           
           toast({
-            title: `File ${fileIndex + 1} failed`,
-            description: `${files[fileIndex]?.name}: ${error}`,
+            title: `File ${i + 1} failed`,
+            description: `${file.name}: ${error.message}`,
             variant: "destructive"
           });
         }
-      );
+      }
 
       toast({
         title: "Conversion completed",
