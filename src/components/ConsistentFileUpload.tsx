@@ -405,8 +405,10 @@ export const ConsistentFileUpload = ({
     ));
 
     try {
-      // Pass only files that need conversion with updateFileStatus function
-      await onConvert(filesToConvert, batchOutputFormat, updateFileStatus);
+      // Convert each file with its individual output format
+      for (const file of filesToConvert) {
+        await onConvert([file], file.outputFormat!, updateFileStatus);
+      }
     } catch (error) {
       // Update failed files
       setUploadedFiles(prev => prev.map(file => 
