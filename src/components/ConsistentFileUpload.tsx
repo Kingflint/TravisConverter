@@ -570,23 +570,34 @@ export const ConsistentFileUpload = ({
                         <SelectValue />
                       </SelectTrigger>
                        <SelectContent className="bg-background border border-border shadow-lg z-50">
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                          Video
-                        </div>
-                        {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
-                          <SelectItem key={format} value={format} className="pl-4">
-                            {format.toUpperCase()}
-                          </SelectItem>
-                        ))}
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider mt-2 border-t">
-                          Audio  
-                        </div>
-                        {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
-                          <SelectItem key={format} value={format} className="pl-4">
-                            {format.toUpperCase()}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
+                         {/* Video Formats */}
+                         {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
+                           <>
+                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b">
+                               Video
+                             </div>
+                             {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
+                               <SelectItem key={format} value={format}>
+                                 {format.toUpperCase()}
+                               </SelectItem>
+                             ))}
+                           </>
+                         )}
+                         
+                         {/* Audio Formats */}
+                         {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
+                           <>
+                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                               Audio
+                             </div>
+                             {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
+                               <SelectItem key={format} value={format}>
+                                 {format.toUpperCase()}
+                               </SelectItem>
+                             ))}
+                           </>
+                         )}
+                       </SelectContent>
                     </Select>
                   </>
                 )}
@@ -650,24 +661,36 @@ export const ConsistentFileUpload = ({
                 <SelectTrigger className="w-24 h-8 text-xs">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
-                <SelectContent className="bg-background border border-border shadow-lg z-50">
-                  <SelectItem value="select">Select</SelectItem>
-                  <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Video
-                  </div>
-                  {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
-                    <SelectItem key={format} value={format} className="pl-4">
-                      {format.toUpperCase()}
-                    </SelectItem>
-                  ))}
-                  <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider mt-2 border-t">
-                    Audio
-                  </div>
-                  {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
-                    <SelectItem key={format} value={format} className="pl-4">
-                      {format.toUpperCase()}
-                    </SelectItem>
-                  ))}
+                 <SelectContent className="bg-background border border-border shadow-lg z-50">
+                   <SelectItem value="select">Select</SelectItem>
+                   
+                   {/* Video Formats */}
+                   {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
+                     <>
+                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                         Video
+                       </div>
+                       {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
+                         <SelectItem key={format} value={format}>
+                           {format.toUpperCase()}
+                         </SelectItem>
+                       ))}
+                     </>
+                   )}
+                   
+                   {/* Audio Formats */}
+                   {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
+                     <>
+                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                         Audio
+                       </div>
+                       {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
+                         <SelectItem key={format} value={format}>
+                           {format.toUpperCase()}
+                         </SelectItem>
+                       ))}
+                     </>
+                   )}
                 </SelectContent>
               </Select>
             </div>
