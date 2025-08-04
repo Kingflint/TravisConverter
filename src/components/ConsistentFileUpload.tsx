@@ -140,13 +140,18 @@ export const ConsistentFileUpload = ({
       fileType: detectFileType(file.name)
     }));
 
+    let updatedFiles: UploadedFile[];
     if (allowMultiple) {
-      setUploadedFiles(prev => [...prev, ...newUploadedFiles]);
+      updatedFiles = [...uploadedFiles, ...newUploadedFiles];
+      setUploadedFiles(updatedFiles);
     } else {
-      setUploadedFiles(newUploadedFiles);
+      updatedFiles = newUploadedFiles;
+      setUploadedFiles(updatedFiles);
     }
     
-    onFilesSelected(validFiles);
+    // Send the full list of files to parent component
+    const allFiles = updatedFiles.map(f => f.file);
+    onFilesSelected(allFiles);
   };
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -166,7 +171,30 @@ export const ConsistentFileUpload = ({
     onDropRejected: () => setIsDragActive(false),
   });
 
-  const handleReUpload = () => {
+  const handleAddMoreFiles = () => {
+    // Create a file input to add more files to existing list
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = allowMultiple;
+    if (category) {
+      const validations = getFileTypeValidations();
+      const allowedExtensions = validations[category as keyof typeof validations];
+      if (allowedExtensions) {
+        input.accept = allowedExtensions.map(ext => `.${ext}`).join(',');
+      }
+    } else {
+      input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
+    }
+    input.onchange = (event) => {
+      const files = Array.from((event.target as HTMLInputElement).files || []);
+      if (files.length > 0) {
+        handleFileSelection(files);
+      }
+    };
+    input.click();
+  };
+
+  const handleClearAll = () => {
     setUploadedFiles([]);
     onFilesSelected([]);
   };
@@ -242,21 +270,103 @@ export const ConsistentFileUpload = ({
   if (uploadedFiles.length > 0) {
     return (
       <div className="space-y-4">
-        {/* Add More Files Button */}
-        <Button
-          variant="outline"
-          onClick={handleReUpload}
-          className="w-full border-dashed border-2 h-14 text-primary hover:bg-primary/5"
-        >
-          <Upload className="w-5 h-5 mr-2" />
-          Add More Files
-          <ChevronDown className="w-4 h-4 ml-2" />
-        </Button>
+        {/* Add More Files and Clear All Buttons */}
+        <div className="flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="flex-1 border-dashed border-2 h-12 text-primary hover:bg-primary/5"
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                Add More Files
+                <ChevronDown className="w-4 h-4 ml-2" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56 bg-background border border-border shadow-lg z-50 p-1">
+              <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Upload Source
+              </DropdownMenuLabel>
+              
+              <DropdownMenuItem 
+                className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors" 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleAddMoreFiles();
+                }}
+              >
+                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary/10 mr-3">
+                  <Upload className="w-4 h-4 text-primary" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">From Device</span>
+                  <span className="text-xs text-muted-foreground">Select files locally</span>
+                </div>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator className="my-1" />
+              
+              <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Cloud Storage
+              </DropdownMenuLabel>
+              
+              <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
+                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
+                  <Cloud className="w-4 h-4 text-blue-500" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">From Dropbox</span>
+                  <span className="text-xs text-muted-foreground">Import from Dropbox</span>
+                </div>
+              </DropdownMenuItem>
+              
+              <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
+                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
+                  <HardDrive className="w-4 h-4 text-green-500" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">From Google Drive</span>
+                  <span className="text-xs text-muted-foreground">Import from Drive</span>
+                </div>
+              </DropdownMenuItem>
+              
+              <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
+                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
+                  <Cloud className="w-4 h-4 text-purple-500" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">From OneDrive</span>
+                  <span className="text-xs text-muted-foreground">Import from OneDrive</span>
+                </div>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator className="my-1" />
+              
+              <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
+                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
+                  <Link className="w-4 h-4 text-orange-500" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">From URL</span>
+                  <span className="text-xs text-muted-foreground">Import from web URL</span>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          
+          <Button
+            variant="outline"
+            onClick={handleClearAll}
+            className="h-12 px-4 text-muted-foreground hover:text-destructive"
+          >
+            Clear All
+          </Button>
+        </div>
 
         {/* Uploaded Files List */}
-        <div className="space-y-3">
+        <div className="space-y-2">
           {uploadedFiles.map((file) => (
-            <div key={file.id} className="flex items-center justify-between p-4 border rounded-lg bg-card">
+            <div key={file.id} className="flex items-center justify-between p-3 border rounded-lg bg-card hover:bg-accent/50 transition-colors">
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{file.name}</p>
                 <p className="text-xs text-muted-foreground">{file.size}</p>
@@ -265,16 +375,16 @@ export const ConsistentFileUpload = ({
               <div className="flex items-center gap-2 ml-4">
                 {outputFormats.length > 0 && (
                   <>
-                    <span className="text-xs text-muted-foreground">Output:</span>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">Output:</span>
                     <Select 
                       value={file.outputFormat} 
                       onValueChange={(value) => updateOutputFormat(file.id, value)}
                       disabled={isFixedFormat} // Disable for fixed format routes
                     >
-                      <SelectTrigger className="w-20 h-8">
+                      <SelectTrigger className="w-20 h-8 text-xs">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background border border-border shadow-lg z-50">
                         {outputFormats.map((format) => (
                           <SelectItem key={format} value={format}>
                             {format.toUpperCase()}
@@ -289,7 +399,7 @@ export const ConsistentFileUpload = ({
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                   onClick={() => openSettingsModal(file)}
                 >
                   <Settings className="w-4 h-4" />
@@ -299,7 +409,7 @@ export const ConsistentFileUpload = ({
                   variant="ghost" 
                   size="sm" 
                   onClick={() => removeFile(file.id)}
-                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                 >
                   <X className="w-4 h-4" />
                 </Button>
@@ -308,14 +418,29 @@ export const ConsistentFileUpload = ({
           ))}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-4">
-          <p className="text-sm text-muted-foreground">
-            Added {uploadedFiles.length} file{uploadedFiles.length !== 1 ? 's' : ''}
-          </p>
-          <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-            Convert →
-          </Button>
+        {/* Convert All Section */}
+        <div className="border-t pt-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
+              <Select defaultValue="select">
+                <SelectTrigger className="w-24 h-8 text-xs">
+                  <SelectValue placeholder="Select" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border border-border shadow-lg z-50">
+                  <SelectItem value="select">Select</SelectItem>
+                  {outputFormats.map((format) => (
+                    <SelectItem key={format} value={format}>
+                      {format.toUpperCase()}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+              Convert →
+            </Button>
+          </div>
         </div>
 
         {/* Settings Modal */}
