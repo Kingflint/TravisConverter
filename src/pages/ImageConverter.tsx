@@ -5,7 +5,7 @@ const ImageConverter = () => {
     <ConverterTemplate
       config={{
         title: "Online Image Converter",
-        description: "Convert your images to JPG, PNG, WEBP, and more formats with high quality.",
+        description: "Convert images between BMP, EPS, GIF, ICO, JPEG, JPG, PNG, PSD, SVG, TGA, TIFF, WEBP formats with high quality.",
         inputFormat: "image",
         outputFormat: "jpg",
         category: "image",

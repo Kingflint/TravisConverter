@@ -54,7 +54,16 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   const { toast } = useToast();
 
   // Check if this is a fixed format route (input-to-output pattern)
-  const isFixedFormat = config.inputFormat !== "audio" && config.inputFormat !== "video" && config.inputFormat !== "image" && config.inputFormat !== "document";
+  // Fixed format means the output format is predetermined and cannot be changed
+  const isFixedFormat = config.outputFormat && (
+    // Traditional fixed format (specific input to specific output)
+    (config.inputFormat !== "audio" && config.inputFormat !== "video" && config.inputFormat !== "image" && config.inputFormat !== "document" && config.inputFormat !== "pdf") ||
+    // Cross-category converters (e.g., video-to-mp3, where video input produces audio output)
+    (config.title.toLowerCase().includes(" to ") && 
+     ((config.category === "video" && config.outputFormat === "mp3") ||
+      (config.category === "audio" && ["mp4", "avi", "mov", "webm", "mkv"].includes(config.outputFormat)) ||
+      (config.category === "image" && ["mp4", "mp3", "pdf"].includes(config.outputFormat))))
+  );
   
   // Get available output formats for generic converters
   const getOutputFormats = () => {
@@ -68,9 +77,9 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     } else if (config.category === 'video') {
       return ['mp4', 'avi', 'mov', 'webm', 'mkv'];
     } else if (config.category === 'image') {
-      return ['jpg', 'png', 'gif', 'webp', 'bmp'];
+      return ['bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'];
     } else if (config.category === 'document') {
-      return ['pdf', 'docx', 'txt', 'rtf'];
+      return ['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'];
     }
     
     return [config.outputFormat];
