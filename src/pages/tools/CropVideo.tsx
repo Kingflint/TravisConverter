@@ -9,10 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Toggle } from "@/components/ui/toggle";
-import { Scissors, Upload, Play, Pause, RotateCw, Settings, Code, Lock, ArrowRight, Plus, ChevronDown } from "lucide-react";
+import { Scissors, Upload, RotateCw, Lock, ArrowRight, ChevronDown, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { backendConversionService } from "@/services/backendConversionService";
 
 interface CropSettings {
   aspectRatio: string;
@@ -50,21 +48,23 @@ interface CropOverlay {
 const CropVideo = () => {
   const [uploadedVideo, setUploadedVideo] = useState<UploadedVideo | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [videoRef, setVideoRef] = useState<HTMLVideoElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [containerRef, setContainerRef] = useState<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const { toast } = useToast();
 
   const [cropSettings, setCropSettings] = useState<CropSettings>({
-    aspectRatio: 'freeform',
+    aspectRatio: '16:9',
     orientation: 'landscape',
-    width: 960,
-    height: 540,
-    positionX: 480,
-    positionY: 270,
+    width: 1920,
+    height: 1080,
+    positionX: 0,
+    positionY: 0,
     outputFormat: 'mp4'
   });
+
+  const [isAspectRatioLocked, setIsAspectRatioLocked] = useState(false);
 
   const [cropOverlay, setCropOverlay] = useState<CropOverlay>({
     x: 480,
@@ -166,33 +166,45 @@ const CropVideo = () => {
     }
   };
 
+  // 1. Show all value as int (no decimals)
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const handleVideoRef = (ref: HTMLVideoElement | null) => {
-    setVideoRef(ref);
-    if (ref) {
-      ref.addEventListener('timeupdate', () => {
-        setCurrentTime(ref.currentTime);
-      });
-    }
+    return Math.floor(bytes / Math.pow(k, i)) + ' ' + sizes[i];
   };
 
   const handleContainerRef = (ref: HTMLDivElement | null) => {
     setContainerRef(ref);
   };
 
+  const handleVideoRef = (ref: HTMLVideoElement | null) => {
+    videoRef.current = ref;
+  };
+
+  // Add video event listener using useEffect to prevent infinite loops
+  useEffect(() => {
+    const videoElement = videoRef.current;
+    if (videoElement) {
+      const handleTimeUpdate = () => {
+        setCurrentTime(videoElement.currentTime);
+      };
+
+      videoElement.addEventListener('timeupdate', handleTimeUpdate);
+
+      return () => {
+        videoElement.removeEventListener('timeupdate', handleTimeUpdate);
+      };
+    }
+  }, [uploadedVideo?.url]); // Only re-run when video URL changes
+
   const togglePlayPause = () => {
-    if (videoRef) {
+    if (videoRef.current) {
       if (isPlaying) {
-        videoRef.pause();
+        videoRef.current.pause();
       } else {
-        videoRef.play();
+        videoRef.current.play();
       }
       setIsPlaying(!isPlaying);
     }
@@ -206,24 +218,31 @@ const CropVideo = () => {
         const [width, height] = value.split(':').map(Number);
         const ratio = width / height;
 
+        let newWidth, newHeight;
         if (prev.orientation === 'landscape') {
-          newSettings.width = Math.round(prev.height * ratio);
-          newSettings.height = prev.height;
+          newWidth = Math.round(prev.height * ratio);
+          newHeight = prev.height;
         } else {
-          newSettings.width = prev.width;
-          newSettings.height = Math.round(prev.width / ratio);
+          newWidth = prev.width;
+          newHeight = Math.round(prev.width / ratio);
         }
+
+        // Update overlay with new dimensions
+        setCropOverlay(prev => ({
+          ...prev,
+          width: newWidth,
+          height: newHeight
+        }));
+
+        return {
+          ...newSettings,
+          width: newWidth,
+          height: newHeight
+        };
       }
 
       return newSettings;
     });
-
-    // Update overlay
-    setCropOverlay(prev => ({
-      ...prev,
-      width: cropSettings.width,
-      height: cropSettings.height
-    }));
   };
 
   const handleOrientationChange = (orientation: 'landscape' | 'portrait') => {
@@ -231,38 +250,84 @@ const CropVideo = () => {
       const newSettings = { ...prev, orientation };
 
       if (uploadedVideo) {
+        let newWidth, newHeight;
         if (orientation === 'landscape') {
-          newSettings.width = Math.max(prev.width, prev.height);
-          newSettings.height = Math.min(prev.width, prev.height);
+          newWidth = Math.max(prev.width, prev.height);
+          newHeight = Math.min(prev.width, prev.height);
         } else {
-          newSettings.width = Math.min(prev.width, prev.height);
-          newSettings.height = Math.max(prev.width, prev.height);
+          newWidth = Math.min(prev.width, prev.height);
+          newHeight = Math.max(prev.width, prev.height);
         }
+
+        // Update overlay with new dimensions
+        setCropOverlay(prev => ({
+          ...prev,
+          width: newWidth,
+          height: newHeight
+        }));
+
+        return {
+          ...newSettings,
+          width: newWidth,
+          height: newHeight
+        };
       }
 
       return newSettings;
     });
-
-    // Update overlay
-    setCropOverlay(prev => ({
-      ...prev,
-      width: cropSettings.width,
-      height: cropSettings.height
-    }));
   };
 
   const handleCropSettingsChange = (field: keyof CropSettings, value: number) => {
-    setCropSettings(prev => ({ ...prev, [field]: value }));
+    const newValue = Math.round(value);
 
-    // Update overlay position/size
-    if (field === 'positionX' || field === 'positionY' || field === 'width' || field === 'height') {
-      setCropOverlay(prev => ({
-        ...prev,
-        x: field === 'positionX' ? value : prev.x,
-        y: field === 'positionY' ? value : prev.y,
-        width: field === 'width' ? value : prev.width,
-        height: field === 'height' ? value : prev.height
-      }));
+    if (isAspectRatioLocked && (field === 'width' || field === 'height')) {
+      // Maintain aspect ratio when locked
+      const currentRatio = cropSettings.width / cropSettings.height;
+
+      // Prevent division by zero
+      if (currentRatio === 0 || !isFinite(currentRatio)) {
+        setCropSettings(prev => ({ ...prev, [field]: newValue }));
+        return;
+      }
+
+      if (field === 'width') {
+        const newHeight = Math.round(newValue / currentRatio);
+        setCropSettings(prev => ({
+          ...prev,
+          width: newValue,
+          height: newHeight
+        }));
+        setCropOverlay(prev => ({
+          ...prev,
+          width: newValue,
+          height: newHeight
+        }));
+      } else if (field === 'height') {
+        const newWidth = Math.round(newValue * currentRatio);
+        setCropSettings(prev => ({
+          ...prev,
+          width: newWidth,
+          height: newValue
+        }));
+        setCropOverlay(prev => ({
+          ...prev,
+          width: newWidth,
+          height: newValue
+        }));
+      }
+    } else {
+      setCropSettings(prev => ({ ...prev, [field]: newValue }));
+
+      // Update overlay position/size only for position and size fields
+      if (field === 'positionX' || field === 'positionY' || field === 'width' || field === 'height') {
+        setCropOverlay(prev => ({
+          ...prev,
+          x: field === 'positionX' ? newValue : prev.x,
+          y: field === 'positionY' ? newValue : prev.y,
+          width: field === 'width' ? newValue : prev.width,
+          height: field === 'height' ? newValue : prev.height
+        }));
+      }
     }
   };
 
@@ -289,8 +354,6 @@ const CropVideo = () => {
       return;
     }
 
-    setCropSettings(prev => ({ ...prev }));
-
     // Update status to converting
     setUploadedVideo(prev => prev ? { ...prev, conversionStatus: 'converting' } : null);
 
@@ -302,10 +365,10 @@ const CropVideo = () => {
         tasks: {
           crop: {
             options: {
-              x: cropSettings.positionX,
-              y: cropSettings.positionY,
-              width: cropSettings.width,
-              height: cropSettings.height,
+              x: Math.round(cropSettings.positionX),
+              y: Math.round(cropSettings.positionY),
+              width: Math.round(cropSettings.width),
+              height: Math.round(cropSettings.height),
               output_format: cropSettings.outputFormat
             }
           }
@@ -314,22 +377,25 @@ const CropVideo = () => {
 
       formData.append('input_body', JSON.stringify(inputBody));
 
+      console.log('Sending crop request:', inputBody);
+
       const response = await fetch('http://localhost:5000/api/video_tools/crop-video', {
         method: 'POST',
         body: formData
       });
 
-      if (!response.ok) {
-        throw new Error('Crop operation failed');
-      }
-
       const result = await response.json();
+      console.log('Crop response:', result);
+
+      if (!response.ok) {
+        throw new Error(result.message || `HTTP ${response.status}: ${response.statusText}`);
+      }
 
       if (result.success) {
         setUploadedVideo(prev => prev ? {
           ...prev,
           conversionStatus: 'completed',
-          downloadUrl: result.download_url
+          downloadUrl: `http://localhost:5000${result.download_url}`
         } : null);
 
         toast({
@@ -341,6 +407,9 @@ const CropVideo = () => {
       }
 
     } catch (error) {
+      console.error('Crop error:', error);
+      setUploadedVideo(prev => prev ? { ...prev, conversionStatus: 'error' } : null);
+
       toast({
         title: "Crop failed",
         description: error instanceof Error ? error.message : "Failed to crop video. Please try again.",
@@ -360,6 +429,7 @@ const CropVideo = () => {
     }
   };
 
+  // 2. Put 'Save as' label and extension select inline
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
@@ -391,13 +461,172 @@ const CropVideo = () => {
     }
   };
 
+  // Mouse event handlers for interactive crop overlay
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!containerRef || !uploadedVideo) return;
+
+    const rect = containerRef.getBoundingClientRect();
+    const videoWidth = uploadedVideo.width || 1;
+    const videoHeight = uploadedVideo.height || 1;
+
+    // Convert mouse position to video coordinates
+    const mouseX = ((e.clientX - rect.left) / rect.width) * videoWidth;
+    const mouseY = ((e.clientY - rect.top) / rect.height) * videoHeight;
+
+    setCropOverlay(prev => {
+      if (prev.isDragging) {
+        // Handle dragging
+        const newX = Math.max(0, Math.min(videoWidth - prev.width, mouseX - prev.width / 2));
+        const newY = Math.max(0, Math.min(videoHeight - prev.height, mouseY - prev.height / 2));
+
+        // Update crop settings
+        setCropSettings(cropSettings => ({ ...cropSettings, positionX: newX, positionY: newY }));
+
+        return { ...prev, x: newX, y: newY };
+      } else if (prev.isResizing) {
+        // Handle resizing
+        const handle = prev.resizeHandle;
+        let newX = prev.x;
+        let newY = prev.y;
+        let newWidth = prev.width;
+        let newHeight = prev.height;
+
+        switch (handle) {
+          case 'nw':
+            newWidth = Math.max(50, prev.x + prev.width - mouseX);
+            newHeight = Math.max(50, prev.y + prev.height - mouseY);
+            newX = mouseX;
+            newY = mouseY;
+            break;
+          case 'ne':
+            newWidth = Math.max(50, mouseX - prev.x);
+            newHeight = Math.max(50, prev.y + prev.height - mouseY);
+            newY = mouseY;
+            break;
+          case 'sw':
+            newWidth = Math.max(50, prev.x + prev.width - mouseX);
+            newHeight = Math.max(50, mouseY - prev.y);
+            newX = mouseX;
+            break;
+          case 'se':
+            newWidth = Math.max(50, mouseX - prev.x);
+            newHeight = Math.max(50, mouseY - prev.y);
+            break;
+          case 'n':
+            newHeight = Math.max(50, prev.y + prev.height - mouseY);
+            newY = mouseY;
+            break;
+          case 's':
+            newHeight = Math.max(50, mouseY - prev.y);
+            break;
+          case 'w':
+            newWidth = Math.max(50, prev.x + prev.width - mouseX);
+            newX = mouseX;
+            break;
+          case 'e':
+            newWidth = Math.max(50, mouseX - prev.x);
+            break;
+        }
+
+        // Ensure crop area stays within video bounds and respects constraints
+        const constrainedSize = constrainCropSize(newWidth, newHeight, videoWidth, videoHeight);
+        const constrainedPosition = constrainCropPosition(newX, newY, constrainedSize.width, constrainedSize.height, videoWidth, videoHeight);
+
+        // Update crop settings
+        setCropSettings(cropSettings => ({
+          ...cropSettings,
+          positionX: constrainedPosition.x,
+          positionY: constrainedPosition.y,
+          width: constrainedSize.width,
+          height: constrainedSize.height
+        }));
+
+        return {
+          ...prev,
+          x: constrainedPosition.x,
+          y: constrainedPosition.y,
+          width: constrainedSize.width,
+          height: constrainedSize.height
+        };
+      }
+      return prev;
+    });
+  }, [containerRef, uploadedVideo]);
+
+  const handleMouseUp = useCallback(() => {
+    setCropOverlay(prev => ({
+      ...prev,
+      isDragging: false,
+      isResizing: false,
+      resizeHandle: null
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (cropOverlay.isDragging || cropOverlay.isResizing) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [cropOverlay.isDragging, cropOverlay.isResizing, handleMouseMove, handleMouseUp]);
+
+  // Add constraints for crop box
+  const MIN_CROP_SIZE = 50;
+  const MAX_CROP_SIZE = 10000;
+
+  const constrainCropSize = (width: number, height: number, videoWidth: number, videoHeight: number) => {
+    return {
+      width: Math.max(MIN_CROP_SIZE, Math.min(width, Math.min(MAX_CROP_SIZE, videoWidth))),
+      height: Math.max(MIN_CROP_SIZE, Math.min(height, Math.min(MAX_CROP_SIZE, videoHeight)))
+    };
+  };
+
+  const constrainCropPosition = (x: number, y: number, width: number, height: number, videoWidth: number, videoHeight: number) => {
+    return {
+      x: Math.max(0, Math.min(x, videoWidth - width)),
+      y: Math.max(0, Math.min(y, videoHeight - height))
+    };
+  };
+
+  const removeVideo = () => {
+    if (uploadedVideo?.url) {
+      URL.revokeObjectURL(uploadedVideo.url);
+    }
+    setUploadedVideo(null);
+    setCropSettings({
+      aspectRatio: '16:9',
+      orientation: 'landscape',
+      width: 1920,
+      height: 1080,
+      positionX: 0,
+      positionY: 0,
+      outputFormat: 'mp4'
+    });
+    setCropOverlay({
+      x: 480,
+      y: 270,
+      width: 960,
+      height: 540,
+      isDragging: false,
+      isResizing: false,
+      resizeHandle: null
+    });
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      <SEOHead
-        title="Crop Video"
-        description="Crop video files to remove unwanted areas and focus on the important content."
-        keywords="video crop tool, video editing, online video editor, crop video online"
-      />
+      {/* Only show SEOHead when no video is uploaded */}
+      {!uploadedVideo && (
+        <SEOHead
+          title="Crop Video"
+          description="Crop video files to remove unwanted areas and focus on the important content."
+          keywords="video crop tool, video editing, online video editor, crop video online"
+        />
+      )}
       <Header />
 
       <main>
@@ -408,34 +637,55 @@ const CropVideo = () => {
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
             <div className="max-w-6xl mx-auto">
-              <div className="text-center mb-12">
-                <Badge variant="secondary" className="mb-4">
-                  <Scissors className="w-4 h-4 mr-1" />
-                  VIDEO TOOL
-                </Badge>
-                <h1 className="text-4xl md:text-5xl font-bold mb-6">Crop Video</h1>
-                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  Crop video files to remove unwanted areas and focus on the important content.
-                </p>
-              </div>
-
               {!uploadedVideo ? (
-                <ConsistentFileUpload
-                  onFilesSelected={handleFilesSelected}
-                  acceptedFileTypes="video/*"
-                  maxFileSize={1024 * 1024 * 1024} // 1GB
-                  category="video"
-                  allowMultiple={false}
-                />
+                <>
+                  <div className="text-center mb-12">
+                    <Badge variant="secondary" className="mb-4">
+                      <Scissors className="w-4 h-4 mr-1" />
+                      VIDEO TOOL
+                    </Badge>
+                    <h1 className="text-4xl md:text-5xl font-bold mb-6">Crop Video</h1>
+                    <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                      Crop video files to remove unwanted areas and focus on the important content.
+                    </p>
+                  </div>
+
+                  <ConsistentFileUpload
+                    onFilesSelected={handleFilesSelected}
+                    acceptedFileTypes="video/*"
+                    maxFileSize={1024 * 1024 * 1024} // 1GB
+                    category="video"
+                    allowMultiple={false}
+                  />
+                </>
               ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  {/* Left Side - Video Player with Crop Overlay */}
-                  <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  {/* Left Side - Video Player with Crop Overlay (2/3 width) */}
+                  <div className="lg:col-span-2 space-y-6">
+                    {/* Video Information */}
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <h2 className="text-lg font-semibold">{uploadedVideo.name}</h2>
+                        <p className="text-sm text-muted-foreground">
+                          {uploadedVideo.size} • {uploadedVideo.width}×{uploadedVideo.height} • {uploadedVideo.duration ? formatTime(uploadedVideo.duration) : 'Unknown duration'}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={removeVideo}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <X className="w-4 h-4 mr-1" />
+                        Remove Video
+                      </Button>
+                    </div>
+
                     {/* Video Player with Crop Overlay */}
                     <div className="relative bg-black rounded-lg overflow-hidden">
                       <div
                         ref={handleContainerRef}
-                        className="relative w-full h-64"
+                        className="relative w-full h-96 lg:h-[500px]"
                       >
                         <video
                           ref={handleVideoRef}
@@ -444,42 +694,63 @@ const CropVideo = () => {
                           src={uploadedVideo.url}
                         />
 
-                        {/* Crop Overlay */}
+                        {/* Crop Overlay with 12 handles */}
                         <div
-                          className="absolute border-2 border-white border-dashed pointer-events-none"
+                          className="absolute border-2 border-white border-dashed cursor-move"
                           style={{
                             left: `${(cropOverlay.x / (uploadedVideo.width || 1)) * 100}%`,
                             top: `${(cropOverlay.y / (uploadedVideo.height || 1)) * 100}%`,
                             width: `${(cropOverlay.width / (uploadedVideo.width || 1)) * 100}%`,
                             height: `${(cropOverlay.height / (uploadedVideo.height || 1)) * 100}%`
                           }}
+                          onMouseDown={(e) => {
+                            if (e.target === e.currentTarget) {
+                              setCropOverlay(prev => ({ ...prev, isDragging: true }));
+                            }
+                          }}
                         >
-                          {/* Resize handles */}
-                          <div className="absolute -top-1 -left-1 w-2 h-2 bg-white rounded-full cursor-nw-resize" />
-                          <div className="absolute -top-1 -right-1 w-2 h-2 bg-white rounded-full cursor-ne-resize" />
-                          <div className="absolute -bottom-1 -left-1 w-2 h-2 bg-white rounded-full cursor-sw-resize" />
-                          <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-white rounded-full cursor-se-resize" />
-                          <div className="absolute top-1/2 -left-1 w-2 h-2 bg-white rounded-full cursor-w-resize" />
-                          <div className="absolute top-1/2 -right-1 w-2 h-2 bg-white rounded-full cursor-e-resize" />
-                          <div className="absolute -top-1 left-1/2 w-2 h-2 bg-white rounded-full cursor-n-resize" />
-                          <div className="absolute -bottom-1 left-1/2 w-2 h-2 bg-white rounded-full cursor-s-resize" />
+                          {/* Rule of thirds grid */}
+                          <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
+                            <div className="border-r border-b border-white border-dashed opacity-50"></div>
+                            <div className="border-r border-b border-white border-dashed opacity-50"></div>
+                            <div className="border-b border-white border-dashed opacity-50"></div>
+                            <div className="border-r border-b border-white border-dashed opacity-50"></div>
+                            <div className="border-r border-b border-white border-dashed opacity-50"></div>
+                            <div className="border-b border-white border-dashed opacity-50"></div>
+                            <div className="border-r border-white border-dashed opacity-50"></div>
+                            <div className="border-r border-white border-dashed opacity-50"></div>
+                            <div></div>
+                          </div>
+
+                          {/* 12 handles: 3 per side (corners + 1/3, 2/3 positions) */}
+                          {/* Top side */}
+                          <div className="absolute -top-1 -left-1 w-3 h-3 bg-white rounded-full cursor-nw-resize border border-gray-300" onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'nw' })); }} />
+                          <div className="absolute -top-1 left-1/3 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateX(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'n1' })); }} />
+                          <div className="absolute -top-1 left-2/3 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateX(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'n2' })); }} />
+                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full cursor-ne-resize border border-gray-300" onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'ne' })); }} />
+                          {/* Right side */}
+                          <div className="absolute top-1/3 -right-1 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateY(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'e1' })); }} />
+                          <div className="absolute top-2/3 -right-1 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateY(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'e2' })); }} />
+                          {/* Bottom side */}
+                          <div className="absolute -bottom-1 -left-1 w-3 h-3 bg-white rounded-full cursor-sw-resize border border-gray-300" onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'sw' })); }} />
+                          <div className="absolute -bottom-1 left-1/3 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateX(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 's1' })); }} />
+                          <div className="absolute -bottom-1 left-2/3 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateX(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 's2' })); }} />
+                          <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-white rounded-full cursor-se-resize border border-gray-300" onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'se' })); }} />
+                          {/* Left side */}
+                          <div className="absolute top-1/3 -left-1 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateY(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'w1' })); }} />
+                          <div className="absolute top-2/3 -left-1 w-3 h-3 bg-white rounded-full border border-gray-300" style={{ transform: 'translateY(-50%)' }} onMouseDown={(e) => { e.stopPropagation(); setCropOverlay(prev => ({ ...prev, isResizing: true, resizeHandle: 'w2' })); }} />
                         </div>
                       </div>
                     </div>
 
-                    {/* Subtitle */}
-                    <div className="text-center text-white text-sm">
-                      and welcome back to FrontendExpert.
-                    </div>
-
-                    {/* Output Format */}
-                    <div className="space-y-2">
-                      <Label htmlFor="output-format">Save as</Label>
+                    {/* Save As (inline) */}
+                    <div className="flex items-center space-x-2">
+                      <Label htmlFor="output-format" className="whitespace-nowrap">Save as</Label>
                       <Select
                         value={cropSettings.outputFormat}
                         onValueChange={(value) => setCropSettings(prev => ({ ...prev, outputFormat: value }))}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="w-28">
                           <SelectValue placeholder="Select output format" />
                         </SelectTrigger>
                         <SelectContent>
@@ -493,15 +764,11 @@ const CropVideo = () => {
                     </div>
                   </div>
 
-                  {/* Right Side - Video Crop Settings */}
-                  <div className="space-y-6">
-                    <div className="bg-card rounded-lg p-6">
-                      <div className="flex items-center justify-between mb-6">
+                  {/* Right Side - Video Crop Settings (1/3 width) */}
+                  <div className="lg:col-span-1 space-y-6">
+                    <div className="bg-card rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-4">
                         <h3 className="font-semibold text-lg">Video Crop Settings</h3>
-                        <div className="flex space-x-2">
-                          <Settings className="w-4 h-4 text-muted-foreground" />
-                          <Code className="w-4 h-4 text-muted-foreground" />
-                        </div>
                       </div>
 
                       {/* Aspect Ratio */}
@@ -525,15 +792,14 @@ const CropVideo = () => {
                       </div>
 
                       {/* Orientation */}
-                      <div className="space-y-2 mb-4">
+                      <div className="flex items-center justify-between mb-4">
                         <Label>Orientation</Label>
-                        <Toggle
-                          pressed={cropSettings.orientation === 'landscape'}
-                          onPressedChange={() => handleOrientationChange('landscape')}
-                          className="w-full"
+                        <Button
+                          variant="outline"
+                          onClick={() => handleOrientationChange(cropSettings.orientation === 'landscape' ? 'portrait' : 'landscape')}
                         >
-                          Landscape
-                        </Toggle>
+                          Toggle
+                        </Button>
                       </div>
 
                       {/* Width and Height */}
@@ -542,24 +808,34 @@ const CropVideo = () => {
                         <div className="flex items-center space-x-2">
                           <Input
                             type="number"
-                            value={cropSettings.width}
+                            value={Math.round(cropSettings.width)}
                             onChange={(e) => handleCropSettingsChange('width', parseInt(e.target.value) || 0)}
-                            min="0"
-                            max="10000"
+                            min={MIN_CROP_SIZE}
+                            max={MAX_CROP_SIZE}
                             className="flex-1"
                           />
-                          <Lock className="w-4 h-4 text-muted-foreground" />
+                          <button
+                            type="button"
+                            onClick={() => setIsAspectRatioLocked(!isAspectRatioLocked)}
+                            className={`p-1 rounded transition-colors ${isAspectRatioLocked
+                              ? 'bg-blue-500 text-white'
+                              : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                              }`}
+                            title={isAspectRatioLocked ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
+                          >
+                            <Lock className="w-4 h-4" />
+                          </button>
                           <Input
                             type="number"
-                            value={cropSettings.height}
+                            value={Math.round(cropSettings.height)}
                             onChange={(e) => handleCropSettingsChange('height', parseInt(e.target.value) || 0)}
-                            min="0"
-                            max="10000"
+                            min={MIN_CROP_SIZE}
+                            max={MAX_CROP_SIZE}
                             className="flex-1"
                           />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          Enter crop rectangle's width and height in pixels (0 - 10000). Odd dimension numbers will be rounded down to the nearest even number.
+                          Enter crop rectangle's width and height in pixels ({MIN_CROP_SIZE} - {MAX_CROP_SIZE}).
                         </p>
                       </div>
 
@@ -569,12 +845,14 @@ const CropVideo = () => {
                         <Input
                           id="position-x"
                           type="number"
-                          value={cropSettings.positionX}
+                          value={Math.round(cropSettings.positionX)}
                           onChange={(e) => handleCropSettingsChange('positionX', parseInt(e.target.value) || 0)}
                           min="0"
+                          max={uploadedVideo?.width || MAX_CROP_SIZE}
+                          className="flex-1"
                         />
                         <p className="text-xs text-muted-foreground">
-                          Enter the x-coordinate of the crop rectangle's top left position.
+                          Enter the x-coordinate of the crop rectangle's top left position (0 - {uploadedVideo?.width || 'max'}).
                         </p>
                       </div>
 
@@ -584,12 +862,14 @@ const CropVideo = () => {
                         <Input
                           id="position-y"
                           type="number"
-                          value={cropSettings.positionY}
+                          value={Math.round(cropSettings.positionY)}
                           onChange={(e) => handleCropSettingsChange('positionY', parseInt(e.target.value) || 0)}
                           min="0"
+                          max={uploadedVideo?.height || MAX_CROP_SIZE}
+                          className="flex-1"
                         />
                         <p className="text-xs text-muted-foreground">
-                          Enter the y-coordinate of the crop rectangle's top left position.
+                          Enter the y-coordinate of the crop rectangle's top left position (0 - {uploadedVideo?.height || 'max'}).
                         </p>
                       </div>
 
@@ -610,7 +890,7 @@ const CropVideo = () => {
                       <Button
                         onClick={handleCrop}
                         disabled={uploadedVideo.conversionStatus === 'converting'}
-                        className="w-full bg-purple-600 hover:bg-purple-700"
+                        className="w-full"
                       >
                         {uploadedVideo.conversionStatus === 'converting' ? (
                           <>
@@ -636,14 +916,6 @@ const CropVideo = () => {
                           Download Cropped Video
                         </Button>
                       )}
-
-                      {/* Floating Action Button */}
-                      <Button
-                        size="icon"
-                        className="fixed bottom-6 left-6 w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-700 shadow-lg"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </Button>
                     </div>
                   </div>
                 </div>
