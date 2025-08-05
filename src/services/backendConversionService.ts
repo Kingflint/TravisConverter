@@ -1,4 +1,4 @@
-const BASE_URL = 'https://3a0619cba880.ngrok-free.app';
+const BASE_URL = 'http://localhost:5000';
 
 export interface ConversionOptions {
   quality?: number;
@@ -310,8 +310,10 @@ class BackendConversionService {
       
       formData.append('input_body', JSON.stringify(inputBody));
       
-      // Use the general video-to-gif endpoint for video files
-      const endpoint = '/api/gif/video-to-gif';
+      // Determine correct endpoint based on file type
+      const inputFormat = file.name.split('.').pop()?.toLowerCase() || '';
+      const isVideoFile = ['mp4', 'avi', 'mov', 'webm', 'mkv', 'flv'].includes(inputFormat);
+      const endpoint = isVideoFile ? '/api/gif/video-to-gif' : '/api/gif/image-to-gif';
       
       console.log('GIF conversion details:', { inputFormat: file.type, endpoint, options });
       

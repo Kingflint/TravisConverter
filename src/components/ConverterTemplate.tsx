@@ -77,7 +77,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     } else if (config.category === 'video') {
       return ['mp4', 'avi', 'mov', 'webm', 'mkv'];
     } else if (config.category === 'image') {
-      return ['bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'];
+      return ['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'];
     } else if (config.category === 'document') {
       return ['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'];
     }
