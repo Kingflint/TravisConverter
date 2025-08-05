@@ -59,7 +59,7 @@ interface ConvertedFile {
   error?: string;
 }
 
-const ImageToGif = () => {
+const ImageToGif = () => { 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<ImageFile[]>([]);
@@ -293,20 +293,20 @@ const ImageToGif = () => {
         setConversionState({
           id: 'gif-conversion',
           status: 'completed',
-          progress: 100,
+              progress: 100,
           downloadUrl
         });
 
-        toast({
-          title: "Conversion completed",
+          toast({
+            title: "Conversion completed",
           description: `Successfully created GIF from ${images.length} images.`,
-        });
-      } else {
-        throw new Error(result.error || 'Conversion failed');
-      }
+          });
+        } else {
+          throw new Error(result.error || 'Conversion failed');
+        }
 
-    } catch (error) {
-      console.error('Conversion error:', error);
+      } catch (error) {
+        console.error('Conversion error:', error);
       setConversionState({
         id: 'gif-conversion',
         status: 'error',
@@ -314,12 +314,12 @@ const ImageToGif = () => {
         error: error instanceof Error ? error.message : 'Conversion failed'
       });
 
-      toast({
-        title: "Conversion failed",
-        description: error instanceof Error ? error.message : 'An error occurred during conversion.',
-        variant: "destructive"
-      });
-    }
+        toast({
+          title: "Conversion failed",
+          description: error instanceof Error ? error.message : 'An error occurred during conversion.',
+          variant: "destructive"
+        });
+      }
   };
 
   // Convert More - Reset to initial state
@@ -356,11 +356,11 @@ const ImageToGif = () => {
 
                 {/* Standard File Upload - only show when no images */}
                 {images.length === 0 && (
-                  <ConsistentFileUpload 
-                    onFilesSelected={handleFilesSelected}
-                    acceptedFileTypes="image/*"
-                    maxFileSize={50 * 1024 * 1024} // 50MB
-                    allowMultiple={true}
+                <ConsistentFileUpload
+                  onFilesSelected={handleFilesSelected}
+                  acceptedFileTypes="image/*"
+                  maxFileSize={50 * 1024 * 1024} // 50MB
+                  allowMultiple={true}
                     category="image"
                   />
                 )}
@@ -556,28 +556,28 @@ const ImageToGif = () => {
                                     <a href={conversionState.downloadUrl} download="animated.gif">
                                       <Download className="w-4 h-4 mr-2" />
                                       Download GIF
-                                    </a>
-                                  </Button>
-                                )}
-                              </div>
+                                        </a>
+                                      </Button>
+                                    )}
+                                  </div>
                             )}
 
                             {conversionState.status === 'error' && (
                               <div className="text-red-600 text-sm">
                                 {conversionState.error}
-                              </div>
+                                </div>
                             )}
                           </CardContent>
                         </Card>
                       )}
-                    </div>
+                      </div>
 
                     {/* Right Side - GIF Settings */}
                     <div className="space-y-6">
                       <Card className="sticky top-4">
-                        <CardContent className="p-6">
+                          <CardContent className="p-6">
                           <div className="flex items-center gap-2 mb-6">
-                            <Settings className="w-5 h-5" />
+                              <Settings className="w-5 h-5" />
                             <h3 className="text-lg font-semibold">GIF Options (All files)</h3>
                           </div>
                           
@@ -613,7 +613,7 @@ const ImageToGif = () => {
                                 Enter Loop count (0-10000). Leave empty (0) to loop infinitely. Only applies when creating a GIF from multiple images.
                               </p>
                             </div>
-
+                            
                             {/* GIF Width */}
                             <div className="space-y-2">
                               <Label className="text-sm font-medium">GIF width</Label>
@@ -628,8 +628,8 @@ const ImageToGif = () => {
                               <p className="text-xs text-muted-foreground">
                                 Enter GIF width in pixels (0 - 10000).
                               </p>
-                            </div>
-
+                              </div>
+                              
                             {/* Trim Images */}
                             <div className="space-y-2">
                               <div className="flex items-center space-x-2">
@@ -645,8 +645,8 @@ const ImageToGif = () => {
                               <p className="text-xs text-muted-foreground">
                                 Trim tall images from top & bottom to fit GIF width
                               </p>
-                            </div>
-
+                              </div>
+                              
                             {/* Fill color for smaller images - only show when Trim Images is NOT selected */}
                             {!settings.trimImages && (
                               <div className="space-y-2">
@@ -673,7 +673,7 @@ const ImageToGif = () => {
                                             className="w-full h-10"
                                           />
                                         </div>
-                                        <div>
+                              <div>
                                           <Label className="text-sm">Hex Code</Label>
                                           <Input
                                             type="text"
@@ -721,8 +721,8 @@ const ImageToGif = () => {
                                   <SelectItem value="bottom-right">Bottom Right</SelectItem>
                                 </SelectContent>
                               </Select>
-                            </div>
-
+                              </div>
+                              
                             {/* Effects */}
                             <div className="space-y-3">
                               <Label className="text-sm font-medium">Effects</Label>
@@ -736,8 +736,8 @@ const ImageToGif = () => {
                                   Crossfade Frames
                                 </Label>
                               </div>
-                            </div>
-
+                              </div>
+                              
                             {/* GIF Frame Overlap */}
                             <div className="space-y-2">
                               <Label className="text-sm font-medium">Gif Frame Overlap</Label>
@@ -798,9 +798,9 @@ const ImageToGif = () => {
                                 <>Create GIF →</>
                               )}
                             </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
+                            </div>
+                          </CardContent>
+                        </Card>
                     </div>
                   </div>
                 )}

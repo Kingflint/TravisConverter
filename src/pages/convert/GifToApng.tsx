@@ -1,6 +1,6 @@
 import { ConverterTemplate } from "@/components/ConverterTemplate";
 
-const GifToApng = () => {
+const GifToApng = () => { 
   const config = {
     title: "GIF to APNG Converter",
     description: "Convert GIF animations to APNG format with enhanced transparency support and better compression.",

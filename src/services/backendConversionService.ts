@@ -96,6 +96,27 @@ class BackendConversionService {
       return '/api/document/document-convert';
     }
     
+    // Handle archive conversions
+    if (category === 'archive') {
+      const archiveEndpoints: Record<string, string> = {
+        'zip-rar': '/api/archive/zip-to-rar',
+        'rar-zip': '/api/archive/rar-to-zip',
+        '7z-zip': '/api/archive/7z-to-zip',
+        'targz-zip': '/api/archive/tar-gz-to-zip',
+        'tgz-zip': '/api/archive/tar-gz-to-zip'
+      };
+      
+      const archiveKey = `${input}-${output}`;
+      console.log('Archive conversion mapping:', { input, output, archiveKey, endpoint: archiveEndpoints[archiveKey] });
+      
+      if (archiveEndpoints[archiveKey]) {
+        return archiveEndpoints[archiveKey];
+      }
+      
+      // Default archive conversion for any other combinations
+      return '/api/archive/convert';
+    }
+
     // Handle GIF conversions first
     const gifEndpoints: Record<string, string> = {
       'video-gif': '/api/gif/video-to-gif',

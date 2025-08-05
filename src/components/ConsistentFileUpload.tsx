@@ -66,11 +66,18 @@ export const ConsistentFileUpload = ({
       audio: ['mp3', 'wav', 'aac', 'flac', 'ogg', 'wma', 'm4a', 'aiff'],
       image: ['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'],
       document: ['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx', 'pages'],
-      archive: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz']
+      archive: ['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip']
     };
   };
 
   const detectFileType = (fileName: string): 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown' => {
+    const lowerFileName = fileName.toLowerCase();
+    
+    // Check for compound extensions first (tar.gz, tar.bz2, etc.)
+    if (lowerFileName.endsWith('.tar.gz')) return 'archive';
+    if (lowerFileName.endsWith('.tar.bz2')) return 'archive';
+    if (lowerFileName.endsWith('.tar.xz')) return 'archive';
+    
     const extension = fileName.split('.').pop()?.toLowerCase();
     if (!extension) return 'unknown';
 
@@ -106,7 +113,20 @@ export const ConsistentFileUpload = ({
     
     if (!allowedExtensions) return true; // Unknown category, skip validation
     
-    const extension = file.name.split('.').pop()?.toLowerCase();
+    // Check for compound extensions first
+    const lowerFileName = file.name.toLowerCase();
+    let extension = file.name.split('.').pop()?.toLowerCase();
+    
+    // Handle compound archive extensions
+    if (category === 'archive') {
+      if (lowerFileName.endsWith('.tar.gz')) {
+        extension = 'targz'; // Map .tar.gz files to internal 'targz' format
+      } else if (lowerFileName.endsWith('.tar.bz2')) {
+        extension = 'tar.bz2';
+      } else if (lowerFileName.endsWith('.tar.xz')) {
+        extension = 'tar.xz';
+      }
+    }
     
     if (!extension || !allowedExtensions.includes(extension)) {
       toast({
@@ -233,7 +253,7 @@ export const ConsistentFileUpload = ({
       if (currentExtension === format.toLowerCase()) {
         toast({
           title: "Same format detected",
-          description: `File is already in ${format.toUpperCase()} format. Please select a different output format.`,
+          description: `File is already in ${format === 'targz' ? 'TAR.GZ' : format.toUpperCase()} format. Please select a different output format.`,
           variant: "destructive"
         });
         return;
@@ -259,7 +279,7 @@ export const ConsistentFileUpload = ({
       if (sameFormatFiles.length > 0) {
         toast({
           title: "Same format detected",
-          description: `${sameFormatFiles.length} file(s) already in ${format.toUpperCase()} format. They will be skipped.`,
+          description: `${sameFormatFiles.length} file(s) already in ${format === 'targz' ? 'TAR.GZ' : format.toUpperCase()} format. They will be skipped.`,
           variant: "destructive"
         });
       }
@@ -625,6 +645,20 @@ export const ConsistentFileUpload = ({
                              ))}
                            </>
                          )}
+
+                         {/* Archive Formats */}
+                         {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
+                           <>
+                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                               Archive
+                             </div>
+                             {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
+                               <SelectItem key={format} value={format}>
+                                 {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
+                               </SelectItem>
+                             ))}
+                           </>
+                         )}
                        </SelectContent>
                     </Select>
                   </>
@@ -687,7 +721,7 @@ export const ConsistentFileUpload = ({
               <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
               {isFixedFormat ? (
                 <Badge variant="secondary" className="h-8 px-3 text-xs font-medium">
-                  {(defaultOutputFormat || batchOutputFormat).toUpperCase()}
+                  {((defaultOutputFormat || batchOutputFormat) === 'targz' ? 'TAR.GZ' : (defaultOutputFormat || batchOutputFormat).toUpperCase())}
                 </Badge>
               ) : (
                 <Select value={batchOutputFormat} onValueChange={handleBatchOutputFormatChange}>
@@ -748,6 +782,20 @@ export const ConsistentFileUpload = ({
                        {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
                          <SelectItem key={format} value={format}>
                            {format.toUpperCase()}
+                         </SelectItem>
+                       ))}
+                     </>
+                   )}
+
+                   {/* Archive Formats */}
+                   {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
+                     <>
+                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                         Archive
+                       </div>
+                       {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
+                         <SelectItem key={format} value={format}>
+                           {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
                          </SelectItem>
                        ))}
                      </>
