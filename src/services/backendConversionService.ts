@@ -36,6 +36,19 @@ export interface ConversionOptions {
   optimize_background?: boolean;
 }
 
+export interface VideoCompressionOptions {
+  videoCodec?: string;
+  videoBitrate?: number;
+  compressionLevel?: number;
+  resolution?: string;
+  frameRate?: string;
+  removeAudio?: boolean;
+  audioCodec?: string;
+  audioBitrate?: number;
+  twoPassEncoding?: boolean;
+  optimizeForWeb?: boolean;
+}
+
 export interface ConversionResult {
   success: boolean;
   export_url?: string;
@@ -46,6 +59,13 @@ export interface ConversionResult {
     width: number;
     height: number;
   };
+  compression_stats?: {
+    original_size: number;
+    compressed_size: number;
+    compression_ratio: string;
+    size_reduction: string;
+  };
+  settings_used?: any;
   error?: string;
   message?: string;
 }
@@ -390,6 +410,86 @@ class BackendConversionService {
       }
     } catch (error) {
       console.error('GIF conversion error:', error);
+      throw error;
+    }
+  }
+
+  async compressVideo(
+    file: File,
+    options: VideoCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for video compression
+      const inputBody = {
+        tasks: {
+          compress: {
+            options
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('Video compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/video_compression/compress-video`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw video compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'Video compression failed');
+      }
+    } catch (error) {
+      console.error('Video compression error:', error);
       throw error;
     }
   }

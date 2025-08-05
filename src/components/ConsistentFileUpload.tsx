@@ -7,7 +7,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Upload, ChevronDown, X, Settings, Cloud, HardDrive, Link, Download, RotateCw, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { VideoConversionSettings } from "@/components/VideoConversionSettings";
+import { VideoCompressionSettings } from "@/components/VideoCompressionSettings";
+import { VideoCompressionModalSettings } from "@/components/VideoCompressionModalSettings";
 import { AudioConversionSettings } from "@/components/AudioConversionSettings";
+import { useWidthSync } from "@/contexts/WidthSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
@@ -22,6 +25,7 @@ interface UploadedFile {
   progress?: number;
   downloadUrl?: string;
   conversionResult?: any;
+  individualSettings?: any; // Store individual settings per file
 }
 
 interface ConsistentFileUploadProps {
@@ -54,10 +58,23 @@ export const ConsistentFileUpload = ({
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [selectedFileForSettings, setSelectedFileForSettings] = useState<UploadedFile | null>(null);
   const [isConverting, setIsConverting] = useState(false);
+  const [modalSettings, setModalSettings] = useState<any>({
+    videoCodec: 'h264',
+    videoBitrate: 2000,
+    compressionLevel: 23,
+    resolution: 'original',
+    frameRate: 'original',
+    removeAudio: false,
+    audioCodec: 'aac',
+    audioBitrate: 128,
+    twoPassEncoding: false,
+    optimizeForWeb: true
+  });
   const [batchOutputFormat, setBatchOutputFormat] = useState<string>(
     isFixedFormat ? (defaultOutputFormat || "select") : "select"
   );
   const { toast } = useToast();
+  const { uploadZoneRef } = useWidthSync();
 
   // File type validation based on extensions
   const getFileTypeValidations = () => {
@@ -298,20 +315,55 @@ export const ConsistentFileUpload = ({
 
   const openSettingsModal = (file: UploadedFile) => {
     setSelectedFileForSettings(file);
+    // Load the file's individual settings or use defaults
+    const fileSettings = file.individualSettings || modalSettings;
+    setModalSettings(fileSettings);
     setSettingsModalOpen(true);
+  };
+
+  const handleModalSettingsChange = (newSettings: any) => {
+    setModalSettings(newSettings);
+    
+    // Store individual settings for the selected file
+    if (selectedFileForSettings) {
+      setUploadedFiles(prev => prev.map(file => 
+        file.id === selectedFileForSettings.id 
+          ? { ...file, individualSettings: newSettings }
+          : file
+      ));
+      
+      // Also store in sessionStorage for access during compression
+      const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+      allFileSettings[selectedFileForSettings.id] = newSettings;
+      sessionStorage.setItem('fileCompressionSettings', JSON.stringify(allFileSettings));
+      
+      console.log(`Settings updated for file ${selectedFileForSettings.name}:`, newSettings);
+    }
   };
 
   const renderSettingsContent = () => {
     if (!selectedFileForSettings) return null;
 
+    // Check if we're in a compression context (category is "video" for compression)
+    const isCompressionContext = category === "video";
+
     switch (selectedFileForSettings.fileType) {
       case 'video':
-        return (
-          <VideoConversionSettings 
-            inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
-            outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
-          />
-        );
+        if (isCompressionContext) {
+          return (
+            <VideoCompressionModalSettings 
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        } else {
+          return (
+            <VideoConversionSettings 
+              inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
+              outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
+            />
+          );
+        }
       case 'audio':
         return (
           <AudioConversionSettings 
@@ -389,18 +441,25 @@ export const ConsistentFileUpload = ({
   };
 
   const handleBatchConvert = async () => {
-    // Filter out files that need conversion (different format from current)
-    const filesToConvert = uploadedFiles.filter(file => {
-      const currentExtension = getFileExtension(file.name);
-      return file.outputFormat && 
-             file.outputFormat !== "select" && 
-             currentExtension !== file.outputFormat.toLowerCase();
-    });
+    // For compression pages (no output formats), use all files
+    // For conversion pages, filter files that need conversion
+    const filesToProcess = (!outputFormats || outputFormats.length === 0) 
+      ? uploadedFiles 
+      : uploadedFiles.filter(file => {
+          const currentExtension = getFileExtension(file.name);
+          return file.outputFormat && 
+                 file.outputFormat !== "select" && 
+                 currentExtension !== file.outputFormat.toLowerCase();
+        });
 
-    if (filesToConvert.length === 0) {
+    if (filesToProcess.length === 0) {
+      const message = (!outputFormats || outputFormats.length === 0)
+        ? "No files to compress."
+        : "All files are already in their target format or no valid formats selected.";
+      
       toast({
-        title: "No files to convert",
-        description: "All files are already in their target format or no valid formats selected.",
+        title: (!outputFormats || outputFormats.length === 0) ? "No files to compress" : "No files to convert",
+        description: message,
         variant: "destructive"
       });
       return;
@@ -408,8 +467,8 @@ export const ConsistentFileUpload = ({
 
     if (!onConvert) {
       toast({
-        title: "Conversion not available",
-        description: "Conversion functionality is not configured.",
+        title: (!outputFormats || outputFormats.length === 0) ? "Compression not available" : "Conversion not available",
+        description: (!outputFormats || outputFormats.length === 0) ? "Compression functionality is not configured." : "Conversion functionality is not configured.",
         variant: "destructive"
       });
       return;
@@ -419,25 +478,25 @@ export const ConsistentFileUpload = ({
     
     // Update all files to converting status
     setUploadedFiles(prev => prev.map(file => 
-      filesToConvert.find(f => f.id === file.id) 
+      filesToProcess.find(f => f.id === file.id) 
         ? { ...file, conversionStatus: 'converting' as const, progress: 0 }
         : file
     ));
 
     try {
-      // Pass only files that need conversion with updateFileStatus function
-      await onConvert(filesToConvert, batchOutputFormat, updateFileStatus);
+      // Pass files to process with updateFileStatus function
+      await onConvert(filesToProcess, batchOutputFormat, updateFileStatus);
     } catch (error) {
       // Update failed files
       setUploadedFiles(prev => prev.map(file => 
-        filesToConvert.find(f => f.id === file.id) 
+        filesToProcess.find(f => f.id === file.id) 
           ? { ...file, conversionStatus: 'error' as const, progress: 0 }
           : file
       ));
       
       toast({
-        title: "Conversion failed",
-        description: "Failed to convert files. Please try again.",
+        title: (!outputFormats || outputFormats.length === 0) ? "Compression failed" : "Conversion failed",
+        description: (!outputFormats || outputFormats.length === 0) ? "Failed to compress files. Please try again." : "Failed to convert files. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -550,7 +609,7 @@ export const ConsistentFileUpload = ({
         </div>
 
         {/* Uploaded Files List */}
-        <div className="space-y-2">
+        <div ref={uploadZoneRef} className="space-y-2">
           {uploadedFiles.map((file) => (
             <div key={file.id} className="flex items-center justify-between p-3 border rounded-lg bg-card hover:bg-accent/50 transition-colors">
               <div className="flex-1 min-w-0">
@@ -717,6 +776,12 @@ export const ConsistentFileUpload = ({
         {/* Convert All Section */}
         <div className="border-t pt-4">
           <div className="flex items-center justify-between">
+            {/* For compression pages, don't show format selection */}
+            {!outputFormats || outputFormats.length === 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Compress All ({uploadedFiles.length}) files</span>
+              </div>
+            ) : (
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
               {isFixedFormat ? (
@@ -804,17 +869,21 @@ export const ConsistentFileUpload = ({
               </Select>
               )}
             </div>
+            )}
             <Button 
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={handleBatchConvert}
-              disabled={isConverting || uploadedFiles.filter(file => {
+              disabled={isConverting || uploadedFiles.length === 0 || (!outputFormats || outputFormats.length === 0 ? false : uploadedFiles.filter(file => {
                 const currentExtension = getFileExtension(file.name);
                 return file.outputFormat && 
                        file.outputFormat !== "select" && 
                        currentExtension !== file.outputFormat.toLowerCase();
-              }).length === 0}
+              }).length === 0)}
             >
-              {isConverting ? "Converting..." : "Convert →"}
+              {isConverting ? 
+                (!outputFormats || outputFormats.length === 0 ? "Compressing..." : "Converting...") : 
+                (!outputFormats || outputFormats.length === 0 ? "Compress →" : "Convert →")
+              }
             </Button>
           </div>
         </div>

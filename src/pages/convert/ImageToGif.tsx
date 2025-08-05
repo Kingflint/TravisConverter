@@ -380,10 +380,10 @@ const ImageToGif = () => {
 
                 {/* Advanced Interface - only show when images are uploaded */}
                 {images.length > 0 && (
-                  <div className="grid lg:grid-cols-[1fr_350px] gap-8">
-                    {/* Left Side - Image Management */}
-                    <div className="space-y-6">
-                      {/* Add More Files Button */}
+                  <div className="space-y-8">
+                    {/* Top Row - Add Files and GIF Settings */}
+                    <div className="grid lg:grid-cols-[1fr_350px] gap-8">
+                      {/* Left Side - Add More Files */}
                       <Card>
                         <CardContent className="p-6">
                           <div className="flex items-center justify-between">
@@ -412,173 +412,12 @@ const ImageToGif = () => {
                         </CardContent>
                       </Card>
 
-                      {/* Images Grid */}
-                      <Card>
-                        <CardContent className="p-6">
-                          <DragDropContext onDragEnd={handleDragEnd}>
-                            <Droppable droppableId="images" direction="horizontal">
-                              {(provided) => (
-                                <div 
-                                  {...provided.droppableProps}
-                                  ref={provided.innerRef}
-                                  className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
-                                >
-                                  {images.map((image, index) => (
-                                    <Draggable key={image.id} draggableId={image.id} index={index}>
-                                      {(provided, snapshot) => (
-                                        <div
-                                          ref={provided.innerRef}
-                                          {...provided.draggableProps}
-                                          className={`relative group border rounded-lg overflow-hidden bg-white ${
-                                            snapshot.isDragging ? 'shadow-lg' : ''
-                                          }`}
-                                        >
-                                          {/* Drag Handle */}
-                                          <div 
-                                            {...provided.dragHandleProps}
-                                            className="absolute top-2 left-2 z-10 bg-black/50 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab"
-                                          >
-                                            <GripVertical className="w-4 h-4 text-white" />
-                                          </div>
-
-                                          {/* Image Preview */}
-                                          <div className="aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
-                                            <img
-                                              src={image.preview}
-                                              alt={`Image ${index + 1}`}
-                                              className="max-w-full max-h-full object-contain"
-                                              style={{
-                                                transform: `rotate(${image.rotation}deg) scale(${image.zoom / 100})`
-                                              }}
-                                            />
-                                          </div>
-
-                                          {/* Controls Overlay */}
-                                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                            <div className="grid grid-cols-2 gap-1">
-                                              <Button 
-                                                size="sm" 
-                                                variant="secondary"
-                                                className="w-7 h-7 p-0"
-                                                onClick={() => rotateImage(image.id, 'left')}
-                                                title="Rotate"
-                                              >
-                                                <RotateCcw className="w-3 h-3" />
-                                              </Button>
-                                              <Button 
-                                                size="sm" 
-                                                variant="secondary"
-                                                className="w-7 h-7 p-0"
-                                                onClick={() => openImagePreview(image.id)}
-                                                title="Zoom In"
-                                              >
-                                                <ZoomIn className="w-3 h-3" />
-                                              </Button>
-                                              <Button 
-                                                size="sm" 
-                                                variant="secondary"
-                                                className="w-7 h-7 p-0"
-                                                onClick={() => deleteImage(image.id)}
-                                                title="Delete"
-                                              >
-                                                <Trash2 className="w-3 h-3" />
-                                              </Button>
-                                              <Button 
-                                                size="sm" 
-                                                variant="secondary"
-                                                className="w-7 h-7 p-0"
-                                                onClick={() => duplicateImage(image.id)}
-                                                title="Duplicate"
-                                              >
-                                                <Copy className="w-3 h-3" />
-                                              </Button>
-                                            </div>
-                                          </div>
-
-                                          {/* Image Info */}
-                                          <div className="p-2 bg-gray-50">
-                                            <div className="text-xs text-gray-600 truncate">
-                                              {image.file.name}
-                                            </div>
-                                            <div className="text-xs text-gray-500">
-                                              {(image.file.size / 1024 / 1024).toFixed(1)} MB
-                                            </div>
-                                          </div>
-                                        </div>
-                                      )}
-                                    </Draggable>
-                                  ))}
-                                  {provided.placeholder}
-                                </div>
-                              )}
-                            </Droppable>
-                          </DragDropContext>
-                        </CardContent>
-                      </Card>
-
-                      {/* Conversion Status */}
-                      {conversionState && (
-                        <Card>
-                          <CardContent className="p-6">
-                            <div className="flex items-center justify-between mb-4">
-                              <h3 className="text-lg font-semibold">GIF Creation Status</h3>
-                              <Badge variant={
-                                conversionState.status === 'completed' ? 'default' :
-                                conversionState.status === 'error' ? 'destructive' :
-                                conversionState.status === 'converting' ? 'secondary' : 'outline'
-                              }>
-                                {conversionState.status === 'pending' && 'Ready'}
-                                {conversionState.status === 'converting' && 'Creating GIF...'}
-                                {conversionState.status === 'completed' && 'Completed'}
-                                {conversionState.status === 'error' && 'Error'}
-                              </Badge>
-                            </div>
-                            
-                            {conversionState.status === 'converting' && (
-                              <Progress value={conversionState.progress} className="mb-4" />
-                            )}
-
-                            {conversionState.status === 'completed' && (
-                              <div className="flex flex-col sm:flex-row gap-3">
-                                <Button 
-                                  onClick={convertMore} 
-                                  variant="outline"
-                                  className="flex-1"
-                                >
-                                  <RefreshCw className="w-4 h-4 mr-2" />
-                                  Convert More
-                                </Button>
-                                {conversionState.downloadUrl && (
-                                  <Button 
-                                    asChild 
-                                    className="flex-1"
-                                  >
-                                    <a href={conversionState.downloadUrl} download="animated.gif">
-                                      <Download className="w-4 h-4 mr-2" />
-                                      Download GIF
-                                        </a>
-                                      </Button>
-                                    )}
-                                  </div>
-                            )}
-
-                            {conversionState.status === 'error' && (
-                              <div className="text-red-600 text-sm">
-                                {conversionState.error}
-                                </div>
-                            )}
-                          </CardContent>
-                        </Card>
-                      )}
-                      </div>
-
-                    {/* Right Side - GIF Settings */}
-                    <div className="space-y-6">
+                      {/* Right Side - GIF Settings (moved here) */}
                       <Card className="sticky top-4">
-                          <CardContent className="p-6">
+                        <CardContent className="p-6">
                           <div className="flex items-center gap-2 mb-6">
-                              <Settings className="w-5 h-5" />
-                            <h3 className="text-lg font-semibold">GIF Options (All files)</h3>
+                            <Settings className="w-5 h-5" />
+                            <h3 className="text-lg font-semibold">GIF Options</h3>
                           </div>
                           
                           <div className="space-y-6">
@@ -628,8 +467,205 @@ const ImageToGif = () => {
                               <p className="text-xs text-muted-foreground">
                                 Enter GIF width in pixels (0 - 10000).
                               </p>
+                            </div>
+
+                            {/* Create GIF Button - Prominent placement */}
+                            <Button 
+                              onClick={convertToGif} 
+                              size="lg" 
+                              className="w-full bg-primary hover:bg-primary/90 text-white text-lg py-4"
+                              disabled={conversionState?.status === 'converting'}
+                            >
+                              {conversionState?.status === 'converting' ? (
+                                <>Creating GIF...</>
+                              ) : (
+                                <>Create GIF →</>
+                              )}
+                            </Button>
+
+                            {/* Reset Button */}
+                            <Button 
+                              variant="outline" 
+                              onClick={resetAllOptions}
+                              className="w-full"
+                            >
+                              Reset all options
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Bottom Row - Images Grid and Advanced Settings */}
+                    <div className="grid lg:grid-cols-[1fr_350px] gap-8">
+                      {/* Left Side - Images Grid */}
+                      <div className="space-y-6">
+                        {/* Images Grid */}
+                        <Card>
+                          <CardContent className="p-6">
+                            <DragDropContext onDragEnd={handleDragEnd}>
+                              <Droppable droppableId="images" direction="horizontal">
+                                {(provided) => (
+                                  <div 
+                                    {...provided.droppableProps}
+                                    ref={provided.innerRef}
+                                    className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+                                  >
+                                    {images.map((image, index) => (
+                                      <Draggable key={image.id} draggableId={image.id} index={index}>
+                                        {(provided, snapshot) => (
+                                          <div
+                                            ref={provided.innerRef}
+                                            {...provided.draggableProps}
+                                            className={`relative group border rounded-lg overflow-hidden bg-white ${
+                                              snapshot.isDragging ? 'shadow-lg' : ''
+                                            }`}
+                                          >
+                                            {/* Drag Handle */}
+                                            <div 
+                                              {...provided.dragHandleProps}
+                                              className="absolute top-2 left-2 z-10 bg-black/50 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab"
+                                            >
+                                              <GripVertical className="w-4 h-4 text-white" />
+                                            </div>
+
+                                            {/* Image Preview */}
+                                            <div className="aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
+                                              <img
+                                                src={image.preview}
+                                                alt={`Image ${index + 1}`}
+                                                className="max-w-full max-h-full object-contain"
+                                                style={{
+                                                  transform: `rotate(${image.rotation}deg) scale(${image.zoom / 100})`
+                                                }}
+                                              />
+                                            </div>
+
+                                            {/* Controls Overlay */}
+                                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                              <div className="grid grid-cols-2 gap-1">
+                                                <Button 
+                                                  size="sm" 
+                                                  variant="secondary"
+                                                  className="w-7 h-7 p-0"
+                                                  onClick={() => rotateImage(image.id, 'left')}
+                                                  title="Rotate"
+                                                >
+                                                  <RotateCcw className="w-3 h-3" />
+                                                </Button>
+                                                <Button 
+                                                  size="sm" 
+                                                  variant="secondary"
+                                                  className="w-7 h-7 p-0"
+                                                  onClick={() => openImagePreview(image.id)}
+                                                  title="Zoom In"
+                                                >
+                                                  <ZoomIn className="w-3 h-3" />
+                                                </Button>
+                                                <Button 
+                                                  size="sm" 
+                                                  variant="secondary"
+                                                  className="w-7 h-7 p-0"
+                                                  onClick={() => deleteImage(image.id)}
+                                                  title="Delete"
+                                                >
+                                                  <Trash2 className="w-3 h-3" />
+                                                </Button>
+                                                <Button 
+                                                  size="sm" 
+                                                  variant="secondary"
+                                                  className="w-7 h-7 p-0"
+                                                  onClick={() => duplicateImage(image.id)}
+                                                  title="Duplicate"
+                                                >
+                                                  <Copy className="w-3 h-3" />
+                                                </Button>
+                                              </div>
+                                            </div>
+
+                                            {/* Image Info */}
+                                            <div className="p-2 bg-gray-50">
+                                              <div className="text-xs text-gray-600 truncate">
+                                                {image.file.name}
+                                              </div>
+                                              <div className="text-xs text-gray-500">
+                                                {(image.file.size / 1024 / 1024).toFixed(1)} MB
+                                              </div>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </Draggable>
+                                    ))}
+                                    {provided.placeholder}
+                                  </div>
+                                )}
+                              </Droppable>
+                            </DragDropContext>
+                          </CardContent>
+                        </Card>
+
+                        {/* Conversion Status */}
+                        {conversionState && (
+                          <Card>
+                            <CardContent className="p-6">
+                              <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-lg font-semibold">GIF Creation Status</h3>
+                                <Badge variant={
+                                  conversionState.status === 'completed' ? 'default' :
+                                  conversionState.status === 'error' ? 'destructive' :
+                                  conversionState.status === 'converting' ? 'secondary' : 'outline'
+                                }>
+                                  {conversionState.status === 'pending' && 'Ready'}
+                                  {conversionState.status === 'converting' && 'Creating GIF...'}
+                                  {conversionState.status === 'completed' && 'Completed'}
+                                  {conversionState.status === 'error' && 'Error'}
+                                </Badge>
                               </div>
                               
+                              {conversionState.status === 'converting' && (
+                                <Progress value={conversionState.progress} className="mb-4" />
+                              )}
+
+                              {conversionState.status === 'completed' && (
+                                <div className="flex flex-col sm:flex-row gap-3">
+                                  <Button 
+                                    onClick={convertMore} 
+                                    variant="outline"
+                                    className="flex-1"
+                                  >
+                                    <RefreshCw className="w-4 h-4 mr-2" />
+                                    Convert More
+                                  </Button>
+                                  {conversionState.downloadUrl && (
+                                    <Button 
+                                      asChild 
+                                      className="flex-1"
+                                    >
+                                      <a href={conversionState.downloadUrl} download="animated.gif">
+                                        <Download className="w-4 h-4 mr-2" />
+                                        Download GIF
+                                      </a>
+                                    </Button>
+                                  )}
+                                </div>
+                              )}
+
+                              {conversionState.status === 'error' && (
+                                <div className="text-red-600 text-sm">
+                                  {conversionState.error}
+                                </div>
+                              )}
+                            </CardContent>
+                          </Card>
+                        )}
+                      </div>
+
+                      {/* Right Side - Advanced Settings (collapsible) */}
+                      <Card className="h-fit">
+                        <CardContent className="p-6">
+                          <h4 className="text-md font-semibold mb-4">Advanced Options</h4>
+                          
+                          <div className="space-y-4">
                             {/* Trim Images */}
                             <div className="space-y-2">
                               <div className="flex items-center space-x-2">
@@ -645,8 +681,8 @@ const ImageToGif = () => {
                               <p className="text-xs text-muted-foreground">
                                 Trim tall images from top & bottom to fit GIF width
                               </p>
-                              </div>
-                              
+                            </div>
+                            
                             {/* Fill color for smaller images - only show when Trim Images is NOT selected */}
                             {!settings.trimImages && (
                               <div className="space-y-2">
@@ -673,7 +709,7 @@ const ImageToGif = () => {
                                             className="w-full h-10"
                                           />
                                         </div>
-                              <div>
+                                        <div>
                                           <Label className="text-sm">Hex Code</Label>
                                           <Input
                                             type="text"
@@ -721,8 +757,8 @@ const ImageToGif = () => {
                                   <SelectItem value="bottom-right">Bottom Right</SelectItem>
                                 </SelectContent>
                               </Select>
-                              </div>
-                              
+                            </div>
+                            
                             {/* Effects */}
                             <div className="space-y-3">
                               <Label className="text-sm font-medium">Effects</Label>
@@ -736,8 +772,8 @@ const ImageToGif = () => {
                                   Crossfade Frames
                                 </Label>
                               </div>
-                              </div>
-                              
+                            </div>
+                            
                             {/* GIF Frame Overlap */}
                             <div className="space-y-2">
                               <Label className="text-sm font-medium">Gif Frame Overlap</Label>
@@ -775,32 +811,9 @@ const ImageToGif = () => {
                                 Applies lossy LZW compression. Default (75) is a good balance between compression & quality. Higher values compress more. Please set a value between 1 - 200.
                               </p>
                             </div>
-
-                            {/* Reset Button */}
-                            <Button 
-                              variant="outline" 
-                              onClick={resetAllOptions}
-                              className="w-full"
-                            >
-                              Reset all options
-                            </Button>
-
-                            {/* Create GIF Button - Inside Settings Panel */}
-                            <Button 
-                              onClick={convertToGif} 
-                              size="lg" 
-                              className="w-full bg-primary hover:bg-primary/90 text-white text-lg py-4 mt-4"
-                              disabled={conversionState?.status === 'converting'}
-                            >
-                              {conversionState?.status === 'converting' ? (
-                                <>Creating GIF...</>
-                              ) : (
-                                <>Create GIF →</>
-                              )}
-                            </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
+                          </div>
+                        </CardContent>
+                      </Card>
                     </div>
                   </div>
                 )}

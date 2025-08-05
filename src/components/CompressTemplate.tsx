@@ -4,6 +4,7 @@ import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { UploadedFileItem } from "@/components/UploadedFileItem";
 
 import { AdvancedSettings } from "@/components/AdvancedSettings";
+import { VideoCompressionSettings } from "@/components/VideoCompressionSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -13,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { detectFileFormat, FileFormat, SUPPORTED_FORMATS } from "@/utils/formatDetection";
-import { backendConversionService } from "@/services/backendConversionService";
+import { backendConversionService, VideoCompressionOptions } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
@@ -35,22 +36,35 @@ interface CompressTemplateProps {
 interface UploadedFile {
   id: string;
   file: File;
-  detectedFormat: FileFormat;
-  selectedOutputFormat?: FileFormat;
-  settings?: ConversionOptions;
+  name: string;
+  size: string;
+  outputFormat?: string;
+  fileType?: 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown';
   conversionStatus?: 'idle' | 'converting' | 'completed' | 'error';
-  conversionResult?: any;
   progress?: number;
   downloadUrl?: string;
+  conversionResult?: any;
+  individualSettings?: any; // Individual compression settings per file
 }
 
 export const CompressTemplate = ({ config }: CompressTemplateProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isBatchConverting, setIsBatchConverting] = useState(false);
-  const [settings, setSettings] = useState({
-    compressionLevel: 'medium',
+  const [settings, setSettings] = useState<any>({
+    // General compression settings
+    compressionLevel: 23,
     quality: 80,
     preserveMetadata: true,
+    // Video compression settings
+    videoCodec: 'h264',
+    videoBitrate: 2000,
+    resolution: 'original',
+    frameRate: 'original',
+    removeAudio: false,
+    audioCodec: 'aac',
+    audioBitrate: 128,
+    twoPassEncoding: false,
+    optimizeForWeb: true
   });
   const { toast } = useToast();
 
@@ -72,8 +86,10 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
       return {
         id: fileId,
         file,
-        detectedFormat,
-        selectedOutputFormat: detectedFormat, // Same format for compression
+        name: file.name,
+        size: formatFileSize(file.size),
+        outputFormat: detectedFormat.extension,
+        fileType: getFileType(file.name),
         conversionStatus: 'idle'
       };
     }).filter(Boolean) as UploadedFile[];
@@ -88,6 +104,34 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     }
   };
 
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const getFileType = (fileName: string): 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown' => {
+    const lowerFileName = fileName.toLowerCase();
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    if (!extension) return 'unknown';
+
+    const videoExtensions = ['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', 'mkv', 'm4v', '3gp'];
+    const audioExtensions = ['mp3', 'wav', 'aac', 'flac', 'ogg', 'wma', 'm4a', 'aiff'];
+    const imageExtensions = ['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'];
+    const documentExtensions = ['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'];
+    const archiveExtensions = ['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'];
+
+    if (videoExtensions.includes(extension)) return 'video';
+    if (audioExtensions.includes(extension)) return 'audio';
+    if (imageExtensions.includes(extension)) return 'image';
+    if (documentExtensions.includes(extension)) return 'document';
+    if (archiveExtensions.includes(extension)) return 'archive';
+    
+    return 'unknown';
+  };
+
   const updateFile = useCallback((fileId: string, updates: Partial<UploadedFile>) => {
     setUploadedFiles(prev =>
       prev.map(file => 
@@ -100,10 +144,12 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
   };
 
-  const handleBatchCompress = async () => {
-    const filesToCompress = uploadedFiles.filter(f => f.conversionStatus === 'idle');
-    
-    if (filesToCompress.length === 0) {
+  const handleBatchCompress = async (
+    filesToProcess: UploadedFile[], 
+    outputFormat: string, 
+    updateFileStatus?: (fileId: string, updates: Partial<UploadedFile>) => void
+  ) => {
+    if (filesToProcess.length === 0) {
       toast({
         title: "No files ready for compression",
         description: "Please upload files to compress.",
@@ -115,29 +161,59 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     setIsBatchConverting(true);
     
     try {
-      // Use compression-specific backend service
-      await backendConversionService.batchConvert(
-        filesToCompress.map(file => file.file),
-        filesToCompress[0].detectedFormat.extension,
-        settings,
-        config.category,
-        (fileIndex: number, progress: number) => {
-          const file = filesToCompress[fileIndex];
-          if (file) {
+      // Process files one by one for compression
+      for (let i = 0; i < filesToProcess.length; i++) {
+        const file = filesToProcess[i];
+        
+        try {
+          // Update status to converting
+          if (updateFileStatus) {
+            updateFileStatus(file.id, {
+              conversionStatus: 'converting',
+              progress: 50
+            });
+          } else {
             updateFile(file.id, {
               conversionStatus: 'converting',
-              progress
+              progress: 50
             });
           }
           
           toast({
-            title: `Processing ${fileIndex + 1} of ${filesToCompress.length}`,
-            description: `Compressing ${filesToCompress[fileIndex]?.file.name}...`,
+            title: `Processing ${i + 1} of ${filesToProcess.length}`,
+            description: `Compressing ${file.file.name}...`,
           });
-        },
-        (fileIndex: number, result: any) => {
-          const file = filesToCompress[fileIndex];
-          if (file) {
+
+          let result;
+          
+          // Use video compression for video files
+          if (config.category === 'video') {
+            // Get individual file settings from sessionStorage
+            const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+            const fileSettings = allFileSettings[file.id];
+            const videoSettings = fileSettings || settings;
+            
+            console.log(`Compressing ${file.file.name} with settings:`, videoSettings);
+            result = await backendConversionService.compressVideo(file.file, videoSettings);
+          } else {
+            // Use regular conversion for other file types
+            result = await backendConversionService.convertFile(
+              file.file,
+              file.outputFormat || 'mp4',
+              settings,
+              config.category
+            );
+          }
+          
+          // Update file with results
+          if (updateFileStatus) {
+            updateFileStatus(file.id, {
+              conversionResult: result,
+              conversionStatus: 'completed',
+              progress: 100,
+              downloadUrl: result.export_url
+            });
+          } else {
             updateFile(file.id, {
               conversionResult: result,
               conversionStatus: 'completed',
@@ -147,13 +223,19 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
           }
           
           toast({
-            title: `File ${fileIndex + 1} compressed`,
-            description: `${file?.file.name} has been compressed successfully.`,
+            title: `File ${i + 1} compressed`,
+            description: `${file.file.name} has been compressed successfully.`,
           });
-        },
-        (fileIndex: number, error: string) => {
-          const file = filesToCompress[fileIndex];
-          if (file) {
+          
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Compression failed';
+          
+          if (updateFileStatus) {
+            updateFileStatus(file.id, {
+              conversionStatus: 'error',
+              progress: 0
+            });
+          } else {
             updateFile(file.id, {
               conversionStatus: 'error',
               progress: 0
@@ -161,21 +243,22 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
           }
           
           toast({
-            title: `File ${fileIndex + 1} failed`,
-            description: `${file?.file.name}: ${error}`,
+            title: `File ${i + 1} failed`,
+            description: `${file.file.name}: ${errorMessage}`,
             variant: "destructive"
           });
         }
-      );
+      }
 
+      const successCount = uploadedFiles.filter(f => f.conversionStatus === 'completed').length;
       toast({
         title: "Batch compression completed",
-        description: "All files have been processed successfully.",
+        description: `${successCount} file(s) compressed successfully.`,
       });
 
     } catch (error) {
       toast({
-        title: "Batch compression failed",
+        title: "Batch compression failed", 
         description: "Some files failed to compress. Please try again.",
         variant: "destructive"
       });
@@ -240,23 +323,26 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
         
         <section className="py-16 bg-gradient-subtle">
           <div className="container px-4">
-            <div className="text-center mb-12">
-              <Badge variant="secondary" className="mb-4">
-                {config.icon}
-                {config.inputFormat.toUpperCase()} Compressor
-              </Badge>
-              <h1 className="text-4xl md:text-5xl font-bold mb-6">{config.title}</h1>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                {config.description}
-              </p>
-            </div>
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-12">
+                <Badge variant="secondary" className="mb-4">
+                  {config.icon}
+                  {config.inputFormat.toUpperCase()} Compressor
+                </Badge>
+                <h1 className="text-4xl md:text-5xl font-bold mb-6">{config.title}</h1>
+                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                  {config.description}
+                </p>
+              </div>
 
-            <ConsistentFileUpload 
-              onFilesSelected={handleFilesSelected}
-              acceptedFileTypes={config.acceptedFileTypes}
-              maxFileSize={config.maxFileSize}
-              category={config.category}
-            />
+              <ConsistentFileUpload 
+                onFilesSelected={handleFilesSelected}
+                acceptedFileTypes={config.acceptedFileTypes}
+                maxFileSize={config.maxFileSize}
+                category={config.category}
+                onConvert={handleBatchCompress}
+              />
+            </div>
           </div>
         </section>
 
@@ -264,7 +350,11 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
         {!uploadedFiles.length && (
           <section className="py-8">
             <div className="container px-4">
-              <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+              {config.category === "video" ? (
+                <VideoCompressionSettings settings={settings} onSettingsChange={setSettings} />
+              ) : (
+                <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
+              )}
             </div>
           </section>
         )}

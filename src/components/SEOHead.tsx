@@ -40,7 +40,6 @@ export const SEOHead = ({
       {/* Security Headers */}
       <meta httpEquiv="Strict-Transport-Security" content="max-age=63072000; includeSubDomains; preload" />
       <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
-      <meta httpEquiv="X-Frame-Options" content="DENY" />
       <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
     </Helmet>
   );
