@@ -12,7 +12,7 @@ import { ConsistentFileUpload } from "@/components/ConsistentFileUpload";
 import { 
   Download, Upload, RotateCw, RotateCcw, ZoomIn, ZoomOut, 
   Trash2, Move, Settings, Play, Shield, Zap, GripVertical,
-  Plus, RefreshCw, Eye, MoreHorizontal, Palette
+  Plus, RefreshCw, Eye, MoreHorizontal, Palette, Copy, X
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { HowToSection } from "@/components/HowToSection";
 
@@ -64,6 +65,7 @@ const ImageToGif = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<ImageFile[]>([]);
   const [conversionState, setConversionState] = useState<ConvertedFile | null>(null);
+  const [selectedImageForPreview, setSelectedImageForPreview] = useState<ImageFile | null>(null);
   
   const [settings, setSettings] = useState<GifSettings>({
     delay: 20,
@@ -77,7 +79,7 @@ const ImageToGif = () => {
     compressionLevel: 75,
     // Image options (when merge is disabled)
     resizeMethod: "none",
-    autoOrient: false,
+    autoOrient: true,
     stripMetadata: false
   });
 
@@ -144,12 +146,23 @@ const ImageToGif = () => {
     ));
   };
 
-  const zoomImage = (id: string, direction: 'in' | 'out') => {
+  const adjustImageZoom = (id: string, direction: 'in' | 'out') => {
     setImages(prev => prev.map(img => 
       img.id === id 
         ? { ...img, zoom: Math.max(10, Math.min(200, img.zoom + (direction === 'in' ? 10 : -10))) }
         : img
     ));
+  };
+
+  const openImagePreview = (id: string) => {
+    const image = images.find(img => img.id === id);
+    if (image) {
+      setSelectedImageForPreview(image);
+    }
+  };
+
+  const closeImagePreview = () => {
+    setSelectedImageForPreview(null);
   };
 
   const deleteImage = (id: string) => {
@@ -187,7 +200,7 @@ const ImageToGif = () => {
       compressionLevel: 75,
       // Image options (when merge is disabled)
       resizeMethod: "none",
-      autoOrient: false,
+      autoOrient: true,
       stripMetadata: false
     });
   };
@@ -442,56 +455,43 @@ const ImageToGif = () => {
 
                                           {/* Controls Overlay */}
                                           <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                            <div className="flex space-x-1">
+                                            <div className="grid grid-cols-2 gap-1">
                                               <Button 
                                                 size="sm" 
                                                 variant="secondary"
-                                                className="w-8 h-8 p-0"
+                                                className="w-7 h-7 p-0"
                                                 onClick={() => rotateImage(image.id, 'left')}
+                                                title="Rotate"
                                               >
                                                 <RotateCcw className="w-3 h-3" />
                                               </Button>
                                               <Button 
                                                 size="sm" 
                                                 variant="secondary"
-                                                className="w-8 h-8 p-0"
-                                                onClick={() => zoomImage(image.id, 'out')}
+                                                className="w-7 h-7 p-0"
+                                                onClick={() => openImagePreview(image.id)}
+                                                title="Zoom In"
                                               >
-                                                <ZoomOut className="w-3 h-3" />
+                                                <ZoomIn className="w-3 h-3" />
                                               </Button>
                                               <Button 
                                                 size="sm" 
                                                 variant="secondary"
-                                                className="w-8 h-8 p-0"
+                                                className="w-7 h-7 p-0"
                                                 onClick={() => deleteImage(image.id)}
+                                                title="Delete"
                                               >
                                                 <Trash2 className="w-3 h-3" />
                                               </Button>
-                                              <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                  <Button 
-                                                    size="sm" 
-                                                    variant="secondary"
-                                                    className="w-8 h-8 p-0"
-                                                  >
-                                                    <MoreHorizontal className="w-3 h-3" />
-                                                  </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                  <DropdownMenuItem onClick={() => rotateImage(image.id, 'right')}>
-                                                    <RotateCw className="w-4 h-4 mr-2" />
-                                                    Rotate Right
-                                                  </DropdownMenuItem>
-                                                  <DropdownMenuItem onClick={() => zoomImage(image.id, 'in')}>
-                                                    <ZoomIn className="w-4 h-4 mr-2" />
-                                                    Zoom In
-                                                  </DropdownMenuItem>
-                                                  <DropdownMenuItem onClick={() => duplicateImage(image.id)}>
-                                                    <RefreshCw className="w-4 h-4 mr-2" />
-                                                    Duplicate
-                                                  </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                              </DropdownMenu>
+                                              <Button 
+                                                size="sm" 
+                                                variant="secondary"
+                                                className="w-7 h-7 p-0"
+                                                onClick={() => duplicateImage(image.id)}
+                                                title="Duplicate"
+                                              >
+                                                <Copy className="w-3 h-3" />
+                                              </Button>
                                             </div>
                                           </div>
 
@@ -847,6 +847,45 @@ const ImageToGif = () => {
             </div>
           </div>
         </main>
+
+        {/* Image Preview Modal */}
+        <Dialog open={!!selectedImageForPreview} onOpenChange={(open) => !open && closeImagePreview()}>
+          <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 border-0 bg-transparent shadow-none">
+            <div className="relative flex items-center justify-center w-full h-full">
+              {selectedImageForPreview && (
+                <>
+                  {/* Close button */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-4 right-4 z-50 text-white hover:bg-white/20 h-10 w-10"
+                    onClick={closeImagePreview}
+                  >
+                    <X className="h-6 w-6" />
+                  </Button>
+                  
+                  {/* Image */}
+                  <img
+                    src={selectedImageForPreview.preview}
+                    alt={selectedImageForPreview.file.name}
+                    className="max-w-full max-h-full object-contain rounded-lg"
+                    style={{
+                      transform: `rotate(${selectedImageForPreview.rotation}deg)`
+                    }}
+                  />
+                  
+                  {/* Image info overlay */}
+                  <div className="absolute bottom-4 left-4 bg-black/70 text-white px-3 py-2 rounded-lg">
+                    <div className="text-sm font-medium">{selectedImageForPreview.file.name}</div>
+                    <div className="text-xs opacity-80">
+                      {(selectedImageForPreview.file.size / 1024 / 1024).toFixed(1)} MB
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <Footer />
       </div>
