@@ -211,14 +211,16 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
               conversionResult: result,
               conversionStatus: 'completed',
               progress: 100,
-              downloadUrl: result.export_url
+              downloadUrl: result.export_url,
+              outputFormat: result.output_format || file.outputFormat // Update with actual output format from response
             });
           } else {
             updateFile(file.id, {
               conversionResult: result,
               conversionStatus: 'completed',
               progress: 100,
-              downloadUrl: result.export_url
+              downloadUrl: result.export_url,
+              outputFormat: result.output_format || file.outputFormat // Update with actual output format from response
             });
           }
           
@@ -284,7 +286,12 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
         setTimeout(() => {
           const link = document.createElement('a');
           link.href = file.downloadUrl!;
-          link.download = `compressed_${file.file.name}`;
+          
+          // Get the correct extension from conversion result or fallback to original
+          const outputExtension = file.conversionResult?.output_format || file.outputFormat || 'mp4';
+          const originalName = file.file.name.split('.')[0];
+          link.download = `compressed_${originalName}.${outputExtension}`;
+          
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);

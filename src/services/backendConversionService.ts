@@ -460,6 +460,8 @@ class BackendConversionService {
       let result;
       try {
         result = JSON.parse(responseText);
+        console.log('Parsed video compression result:', result);
+        console.log('Output format from backend:', result.output_format);
       } catch (parseError) {
         console.error('JSON Parse Error:', parseError);
         throw new Error(`Invalid JSON response: ${responseText}`);
