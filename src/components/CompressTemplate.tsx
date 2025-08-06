@@ -5,6 +5,7 @@ import { UploadedFileItem } from "@/components/UploadedFileItem";
 
 import { AdvancedSettings } from "@/components/AdvancedSettings";
 import { VideoCompressionSettings } from "@/components/VideoCompressionSettings";
+import { AudioCompressionSettings } from "@/components/AudioCompressionSettings";
 import { HowToSection } from "@/components/HowToSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -14,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { detectFileFormat, FileFormat, SUPPORTED_FORMATS } from "@/utils/formatDetection";
-import { backendConversionService, VideoCompressionOptions } from "@/services/backendConversionService";
+import { backendConversionService, VideoCompressionOptions, AudioCompressionOptions } from "@/services/backendConversionService";
 import { ConversionOptions } from "@/components/ConversionSettings";
 import { useToast } from "@/hooks/use-toast";
 import { WidthSyncProvider } from "@/contexts/WidthSyncContext";
@@ -64,7 +65,12 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     audioCodec: 'aac',
     audioBitrate: 128,
     twoPassEncoding: false,
-    optimizeForWeb: true
+    optimizeForWeb: true,
+    // Audio compression settings
+    compressionMethod: 'target_file_size_percentage',
+    targetSizePercentage: 40,
+    targetSizeMB: 5,
+    audioQuality: 'medium'
   });
   const { toast } = useToast();
 
@@ -195,6 +201,15 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
             
             console.log(`Compressing ${file.file.name} with settings:`, videoSettings);
             result = await backendConversionService.compressVideo(file.file, videoSettings);
+          } else if (config.category === 'audio') {
+            // Use audio compression for audio files
+            // Get individual file settings from sessionStorage
+            const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+            const fileSettings = allFileSettings[file.id];
+            const audioSettings = fileSettings || settings;
+            
+            console.log(`Compressing ${file.file.name} with settings:`, audioSettings);
+            result = await backendConversionService.compressAudio(file.file, audioSettings);
           } else {
             // Use regular conversion for other file types
             result = await backendConversionService.convertFile(
@@ -359,6 +374,8 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
             <div className="container px-4">
               {config.category === "video" ? (
                 <VideoCompressionSettings settings={settings} onSettingsChange={setSettings} />
+              ) : config.category === "audio" ? (
+                <AudioCompressionSettings settings={settings} onSettingsChange={setSettings} />
               ) : (
                 <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
               )}

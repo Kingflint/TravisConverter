@@ -4,11 +4,11 @@ import { Music } from "lucide-react";
 const Mp3Compressor = () => {
   const config = {
     title: "MP3 Compressor",
-    description: "Compress MP3 audio files to reduce file size without losing quality.",
-    inputFormat: "mp3",
+    description: "Compress MP3 files to reduce file size while maintaining quality.",
+    inputFormat: "audio",
     category: "audio",
     acceptedFileTypes: ".mp3",
-    maxFileSize: 100 * 1024 * 1024, // 100MB
+    maxFileSize: 1 * 1024 * 1024 * 1024, // 1GB
     icon: <Music className="w-4 h-4 mr-1" />
   };
 

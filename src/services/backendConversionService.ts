@@ -49,6 +49,13 @@ export interface VideoCompressionOptions {
   optimizeForWeb?: boolean;
 }
 
+export interface AudioCompressionOptions {
+  compressionMethod?: 'target_file_size_percentage' | 'target_file_size_mb' | 'target_audio_quality';
+  targetSizePercentage?: number;
+  targetSizeMB?: number;
+  audioQuality?: 'high' | 'medium' | 'low';
+}
+
 export interface ConversionResult {
   success: boolean;
   export_url?: string;
@@ -492,6 +499,106 @@ class BackendConversionService {
       }
     } catch (error) {
       console.error('Video compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressAudio(
+    file: File,
+    options: AudioCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for audio compression - matching the sample structure
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: "mp3",
+            output_format: "mp3",
+            options: {
+              compression_method: options.compressionMethod === 'target_file_size_percentage' ? 'percentage' : 
+                               options.compressionMethod === 'target_file_size_mb' ? 'mb' : 
+                               options.compressionMethod === 'target_audio_quality' ? 'quality' : 'percentage',
+              target_size_percentage: options.targetSizePercentage || 40,
+              target_size_mb: options.targetSizeMB || 5,
+              audio_quality: options.audioQuality || 'medium'
+            }
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('Audio compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/audio_compression/compress-audio`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw audio compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+        console.log('Parsed audio compression result:', result);
+        console.log('Output format from backend:', result.output_format);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'Audio compression failed');
+      }
+    } catch (error) {
+      console.error('Audio compression error:', error);
       throw error;
     }
   }

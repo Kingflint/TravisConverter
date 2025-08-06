@@ -32,10 +32,7 @@ export const VideoCompressionSettings = ({ settings, onSettingsChange }: VideoCo
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-4">
         <div ref={ref} className="border rounded-lg p-6 bg-card">
-          <div className="mb-6">
-            <h3 className="text-lg font-semibold mb-4">Advanced Compression Settings</h3>
-          </div>
-          
+       
           <div className="space-y-6">
             {/* Video Quality Settings */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

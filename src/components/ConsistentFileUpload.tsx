@@ -10,6 +10,8 @@ import { VideoConversionSettings } from "@/components/VideoConversionSettings";
 import { VideoCompressionSettings } from "@/components/VideoCompressionSettings";
 import { VideoCompressionModalSettings } from "@/components/VideoCompressionModalSettings";
 import { AudioConversionSettings } from "@/components/AudioConversionSettings";
+import { AudioCompressionModalSettings } from "@/components/AudioCompressionModalSettings";
+import { AudioCompressionSettings, AudioCompressionOptions } from "@/components/AudioCompressionSettings";
 import { useWidthSync } from "@/contexts/WidthSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -59,6 +61,7 @@ export const ConsistentFileUpload = ({
   const [selectedFileForSettings, setSelectedFileForSettings] = useState<UploadedFile | null>(null);
   const [isConverting, setIsConverting] = useState(false);
   const [modalSettings, setModalSettings] = useState<any>({
+    // Video compression settings
     videoCodec: 'h264',
     videoBitrate: 2000,
     compressionLevel: 23,
@@ -68,7 +71,12 @@ export const ConsistentFileUpload = ({
     audioCodec: 'aac',
     audioBitrate: 128,
     twoPassEncoding: false,
-    optimizeForWeb: true
+    optimizeForWeb: true,
+    // Audio compression settings
+    compressionMethod: 'target_file_size_percentage',
+    targetSizePercentage: 40,
+    targetSizeMB: 5,
+    audioQuality: 'medium'
   });
   const [batchOutputFormat, setBatchOutputFormat] = useState<string>(
     isFixedFormat ? (defaultOutputFormat || "select") : "select"
@@ -344,6 +352,16 @@ export const ConsistentFileUpload = ({
   const renderSettingsContent = () => {
     if (!selectedFileForSettings) return null;
 
+    // For MP3 compressor page, only show audio compression settings
+    if (category === "audio") {
+      return (
+        <AudioCompressionModalSettings 
+          settings={modalSettings}
+          onSettingsChange={handleModalSettingsChange}
+        />
+      );
+    }
+
     // Check if we're in a compression context (category is "video" for compression)
     const isCompressionContext = category === "video";
 
@@ -390,11 +408,7 @@ export const ConsistentFileUpload = ({
           </div>
         );
       default:
-        return (
-          <div className="p-4 text-center text-muted-foreground">
-            No advanced settings available for this file type.
-          </div>
-        );
+        return null; // No settings for other file types
     }
   };
 
@@ -892,7 +906,14 @@ export const ConsistentFileUpload = ({
         <Dialog open={settingsModalOpen} onOpenChange={setSettingsModalOpen}>
           <DialogContent className="sm:max-w-4xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Advanced Options</DialogTitle>
+              <DialogTitle>
+                {selectedFileForSettings?.fileType === 'audio' && category === 'audio' 
+                  ? 'Audio Compression Settings' 
+                  : selectedFileForSettings?.fileType === 'video' && category === 'video'
+                  ? 'Video Compression Settings'
+                  : 'Advanced Options'
+                }
+              </DialogTitle>
             </DialogHeader>
             {renderSettingsContent()}
           </DialogContent>
