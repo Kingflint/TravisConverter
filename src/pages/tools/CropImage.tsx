@@ -93,10 +93,6 @@ const CropImage = () => {
     { value: '4:1', label: 'LinkedIn Cover (4:1)' }
   ];
 
-
-
-
-
   const handleFilesSelected = async (selectedFiles: File[]) => {
     if (selectedFiles.length === 0) return;
 
