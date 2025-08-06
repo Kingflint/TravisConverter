@@ -7,6 +7,7 @@ import { AdvancedSettings } from "@/components/AdvancedSettings";
 import { VideoCompressionSettings } from "@/components/VideoCompressionSettings";
 import { AudioCompressionSettings } from "@/components/AudioCompressionSettings";
 import { WavCompressionSettings } from "@/components/WavCompressionSettings";
+import { JpegCompressionSettings } from "@/components/JpegCompressionSettings";
 import { HowToCompressSection } from "@/components/HowToCompressSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -73,7 +74,19 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     targetSizeMB: 5,
     audioQuality: 'medium',
     // WAV compression settings
-    wavCompressionLevel: 'medium'
+    wavCompressionLevel: 'medium',
+    // JPEG compression settings
+    jpegCompressionMethod: 'by_quality',
+    jpegImageQuality: 66,
+    jpegTargetFileSize: 100,
+    jpegTargetFileSizePercentage: 20,
+    jpegCompressionType: 'progressive',
+    jpegResizeOutput: 'keep_original_size',
+    jpegTargetWidth: 0,
+    jpegTargetHeight: 0,
+    jpegResizePercentage: 100,
+    jpegUseGrayscale: false,
+    jpegReduceChromaSampling: true
   });
   const { toast } = useToast();
 
@@ -218,9 +231,14 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                             result = await backendConversionService.compressAudio(file.file, audioSettings);
                           }
                         } else if (config.category === 'image') {
-                          // Use image compression for image files
-                          console.log(`Compressing image file ${file.file.name}`);
-                          result = await backendConversionService.compressImage(file.file);
+                          // Use appropriate image compression based on file type
+                          if (file.file.name.toLowerCase().endsWith('.jpeg')) {
+                            console.log(`Compressing JPEG file ${file.file.name} with settings:`, settings);
+                            result = await backendConversionService.compressJpeg(file.file, settings);
+                          } else {
+                            console.log(`Compressing image file ${file.file.name}`);
+                            result = await backendConversionService.compressImage(file.file);
+                          }
                         } else {
             // Use regular conversion for other file types
             result = await backendConversionService.convertFile(
@@ -392,8 +410,12 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                   <AudioCompressionSettings settings={settings} onSettingsChange={setSettings} />
                 )
               ) : config.category === "image" ? (
-                // No advanced settings for image compression - simple compression only
-                null
+                config.acceptedFileTypes.includes(".jpeg") ? (
+                  <JpegCompressionSettings settings={settings} onSettingsChange={setSettings} />
+                ) : (
+                  // No advanced settings for other image compression - simple compression only
+                  null
+                )
               ) : (
                 <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
               )}

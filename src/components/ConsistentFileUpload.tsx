@@ -13,6 +13,7 @@ import { AudioConversionSettings } from "@/components/AudioConversionSettings";
 import { AudioCompressionModalSettings } from "@/components/AudioCompressionModalSettings";
 import { AudioCompressionSettings, AudioCompressionOptions } from "@/components/AudioCompressionSettings";
 import { WavCompressionModalSettings, WavCompressionOptions } from "@/components/WavCompressionModalSettings";
+import { JpegCompressionModalSettings, JpegCompressionOptions } from "@/components/JpegCompressionModalSettings";
 import { useWidthSync } from "@/contexts/WidthSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -79,7 +80,19 @@ export const ConsistentFileUpload = ({
     targetSizeMB: 5,
     audioQuality: 'medium',
     // WAV compression settings
-    wavCompressionLevel: 'medium'
+    wavCompressionLevel: 'medium',
+    // JPEG compression settings
+    jpegCompressionMethod: 'by_quality',
+    jpegImageQuality: 66,
+    jpegTargetFileSize: 100,
+    jpegTargetFileSizePercentage: 20,
+    jpegCompressionType: 'progressive',
+    jpegResizeOutput: 'keep_original_size',
+    jpegTargetWidth: 0,
+    jpegTargetHeight: 0,
+    jpegResizePercentage: 100,
+    jpegUseGrayscale: false,
+    jpegReduceChromaSampling: true
   });
   const [batchOutputFormat, setBatchOutputFormat] = useState<string>(
     isFixedFormat ? (defaultOutputFormat || "select") : "select"
@@ -358,9 +371,16 @@ export const ConsistentFileUpload = ({
     // For audio compressor pages, show appropriate compression settings
     if (category === "audio") {
       // Check if it's a WAV file
-      if (selectedFileForSettings.file.name.toLowerCase().endsWith('.wav')) {
+      if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.wav')) {
         return (
           <WavCompressionModalSettings 
+            settings={modalSettings}
+            onSettingsChange={handleModalSettingsChange}
+          />
+        );
+      } else if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg')) {
+        return (
+          <JpegCompressionModalSettings 
             settings={modalSettings}
             onSettingsChange={handleModalSettingsChange}
           />
@@ -390,7 +410,7 @@ export const ConsistentFileUpload = ({
         } else {
           return (
             <VideoConversionSettings 
-              inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
+                              inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
               outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
             />
           );
@@ -398,7 +418,7 @@ export const ConsistentFileUpload = ({
       case 'audio':
         return (
           <AudioConversionSettings 
-            inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
+                            inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
             outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
           />
         );
@@ -775,8 +795,8 @@ export const ConsistentFileUpload = ({
                   </Button>
                 )}
                 
-                {/* Settings icon - hide for image compression since there are no settings */}
-                {category !== "image" && (
+                {/* Settings icon - show for all categories except simple image compression */}
+                {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg')) && (
                   <Button 
                     variant="ghost" 
                     size="sm" 
