@@ -775,16 +775,18 @@ export const ConsistentFileUpload = ({
                   </Button>
                 )}
                 
-                {/* Settings icon for all file types */}
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-                  onClick={() => openSettingsModal(file)}
-                  disabled={file.conversionStatus === 'converting'}
-                >
-                  <Settings className="w-4 h-4" />
-                </Button>
+                {/* Settings icon - hide for image compression since there are no settings */}
+                {category !== "image" && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                    onClick={() => openSettingsModal(file)}
+                    disabled={file.conversionStatus === 'converting'}
+                  >
+                    <Settings className="w-4 h-4" />
+                  </Button>
+                )}
                 
                 <Button 
                   variant="ghost" 

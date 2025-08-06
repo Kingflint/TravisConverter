@@ -217,6 +217,10 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                             console.log(`Compressing audio file ${file.file.name} with settings:`, audioSettings);
                             result = await backendConversionService.compressAudio(file.file, audioSettings);
                           }
+                        } else if (config.category === 'image') {
+                          // Use image compression for image files
+                          console.log(`Compressing image file ${file.file.name}`);
+                          result = await backendConversionService.compressImage(file.file);
                         } else {
             // Use regular conversion for other file types
             result = await backendConversionService.convertFile(
@@ -387,6 +391,9 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                 ) : (
                   <AudioCompressionSettings settings={settings} onSettingsChange={setSettings} />
                 )
+              ) : config.category === "image" ? (
+                // No advanced settings for image compression - simple compression only
+                null
               ) : (
                 <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
               )}
