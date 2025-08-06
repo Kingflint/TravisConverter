@@ -146,6 +146,20 @@ export const ConsistentFileUpload = ({
       return true;
     }
     
+    // Special validation for JPEG compressor - only allow .jpeg files
+    if (category === 'image' && acceptedFileTypes === '.jpeg') {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (!extension || extension !== 'jpeg') {
+        toast({
+          title: "Invalid file type",
+          description: `"${file.name}" is not a .jpeg file. Only .jpeg files are allowed for JPEG compression.`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      return true;
+    }
+    
     if (!category) return true; // No validation if no category specified
     
     const fileType = detectFileType(file.name);
@@ -239,7 +253,11 @@ export const ConsistentFileUpload = ({
     onDrop,
     maxSize: maxFileSize,
     multiple: allowMultiple,
-    accept: acceptedFileTypes !== "*" ? { [acceptedFileTypes]: [] } : undefined,
+    accept: category === 'image' && acceptedFileTypes === '.jpeg' 
+      ? { 'image/jpeg': ['.jpeg'] } 
+      : acceptedFileTypes !== "*" 
+        ? { [acceptedFileTypes]: [] } 
+        : undefined,
     onDragEnter: () => setIsDragActive(true),
     onDragLeave: () => setIsDragActive(false),
     onDropAccepted: () => setIsDragActive(false),
@@ -251,7 +269,11 @@ export const ConsistentFileUpload = ({
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = allowMultiple;
-    if (category) {
+    
+    // Special handling for JPEG compressor - only allow .jpeg files
+    if (category === 'image' && acceptedFileTypes === '.jpeg') {
+      input.accept = '.jpeg';
+    } else if (category) {
       const validations = getFileTypeValidations();
       const allowedExtensions = validations[category as keyof typeof validations];
       if (allowedExtensions) {
@@ -260,6 +282,7 @@ export const ConsistentFileUpload = ({
     } else {
       input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
     }
+    
     input.onchange = (event) => {
       const files = Array.from((event.target as HTMLInputElement).files || []);
       if (files.length > 0) {
@@ -378,13 +401,6 @@ export const ConsistentFileUpload = ({
             onSettingsChange={handleModalSettingsChange}
           />
         );
-      } else if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg')) {
-        return (
-          <JpegCompressionModalSettings 
-            settings={modalSettings}
-            onSettingsChange={handleModalSettingsChange}
-          />
-        );
       } else {
         return (
           <AudioCompressionModalSettings 
@@ -422,8 +438,17 @@ export const ConsistentFileUpload = ({
             outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
           />
         );
-      case 'image':
-        return (
+                      case 'image':
+          // Check if it's a JPEG file
+          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg')) {
+            return (
+              <JpegCompressionModalSettings 
+                settings={modalSettings}
+                onSettingsChange={handleModalSettingsChange}
+              />
+            );
+          }
+          return (
           <div className="p-4 space-y-4">
             <h3 className="text-lg font-medium">Image Settings</h3>
             <p className="text-sm text-muted-foreground">
