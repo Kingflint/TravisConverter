@@ -141,6 +141,7 @@ export const navigationData: NavCategory[] = [
         items: [
           { title: "PDF Merge", href: "/tools/pdf-merge" },
           { title: "PDF Split", href: "/tools/pdf-split" },
+          { title: "PDF Page Remover", href: "/tools/pdf-page-remover" },
           { title: "Flatten PDF", href: "/tools/flatten-pdf" },
           { title: "Unlock PDF", href: "/tools/unlock-pdf" },
           { title: "Rotate PDF", href: "/tools/rotate-pdf" },
