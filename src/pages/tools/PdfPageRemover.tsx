@@ -334,7 +334,7 @@ const PdfPageRemover = () => {
                     <Breadcrumb items={[{ label: "Tools" }, { label: "PDF Page Remover" }]} />
                 </div>
 
-                <section className="bg-gradient-subtle">
+                <section className="pb-8 bg-gradient-subtle">
                     <div className="container px-4">
                         {!uploadedPdf ?
                             <div className="max-w-4xl mx-auto">
