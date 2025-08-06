@@ -12,6 +12,7 @@ import { VideoCompressionModalSettings } from "@/components/VideoCompressionModa
 import { AudioConversionSettings } from "@/components/AudioConversionSettings";
 import { AudioCompressionModalSettings } from "@/components/AudioCompressionModalSettings";
 import { AudioCompressionSettings, AudioCompressionOptions } from "@/components/AudioCompressionSettings";
+import { WavCompressionModalSettings, WavCompressionOptions } from "@/components/WavCompressionModalSettings";
 import { useWidthSync } from "@/contexts/WidthSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -76,7 +77,9 @@ export const ConsistentFileUpload = ({
     compressionMethod: 'target_file_size_percentage',
     targetSizePercentage: 40,
     targetSizeMB: 5,
-    audioQuality: 'medium'
+    audioQuality: 'medium',
+    // WAV compression settings
+    wavCompressionLevel: 'medium'
   });
   const [batchOutputFormat, setBatchOutputFormat] = useState<string>(
     isFixedFormat ? (defaultOutputFormat || "select") : "select"
@@ -352,14 +355,24 @@ export const ConsistentFileUpload = ({
   const renderSettingsContent = () => {
     if (!selectedFileForSettings) return null;
 
-    // For MP3 compressor page, only show audio compression settings
+    // For audio compressor pages, show appropriate compression settings
     if (category === "audio") {
-      return (
-        <AudioCompressionModalSettings 
-          settings={modalSettings}
-          onSettingsChange={handleModalSettingsChange}
-        />
-      );
+      // Check if it's a WAV file
+      if (selectedFileForSettings.file.name.toLowerCase().endsWith('.wav')) {
+        return (
+          <WavCompressionModalSettings 
+            settings={modalSettings}
+            onSettingsChange={handleModalSettingsChange}
+          />
+        );
+      } else {
+        return (
+          <AudioCompressionModalSettings 
+            settings={modalSettings}
+            onSettingsChange={handleModalSettingsChange}
+          />
+        );
+      }
     }
 
     // Check if we're in a compression context (category is "video" for compression)

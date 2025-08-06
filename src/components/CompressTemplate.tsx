@@ -6,7 +6,8 @@ import { UploadedFileItem } from "@/components/UploadedFileItem";
 import { AdvancedSettings } from "@/components/AdvancedSettings";
 import { VideoCompressionSettings } from "@/components/VideoCompressionSettings";
 import { AudioCompressionSettings } from "@/components/AudioCompressionSettings";
-import { HowToSection } from "@/components/HowToSection";
+import { WavCompressionSettings } from "@/components/WavCompressionSettings";
+import { HowToCompressSection } from "@/components/HowToCompressSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
 import { SEOHead } from "@/components/SEOHead";
@@ -70,7 +71,9 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     compressionMethod: 'target_file_size_percentage',
     targetSizePercentage: 40,
     targetSizeMB: 5,
-    audioQuality: 'medium'
+    audioQuality: 'medium',
+    // WAV compression settings
+    wavCompressionLevel: 'medium'
   });
   const { toast } = useToast();
 
@@ -201,16 +204,20 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
             
             console.log(`Compressing ${file.file.name} with settings:`, videoSettings);
             result = await backendConversionService.compressVideo(file.file, videoSettings);
-          } else if (config.category === 'audio') {
-            // Use audio compression for audio files
-            // Get individual file settings from sessionStorage
-            const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
-            const fileSettings = allFileSettings[file.id];
-            const audioSettings = fileSettings || settings;
-            
-            console.log(`Compressing ${file.file.name} with settings:`, audioSettings);
-            result = await backendConversionService.compressAudio(file.file, audioSettings);
-          } else {
+                                  } else if (config.category === 'audio') {
+                          // Use appropriate audio compression based on file type
+                          const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+                          const fileSettings = allFileSettings[file.id];
+                          const audioSettings = fileSettings || settings;
+                          
+                          if (file.file.name.toLowerCase().endsWith('.wav')) {
+                            console.log(`Compressing WAV file ${file.file.name} with settings:`, audioSettings);
+                            result = await backendConversionService.compressWav(file.file, audioSettings);
+                          } else {
+                            console.log(`Compressing audio file ${file.file.name} with settings:`, audioSettings);
+                            result = await backendConversionService.compressAudio(file.file, audioSettings);
+                          }
+                        } else {
             // Use regular conversion for other file types
             result = await backendConversionService.convertFile(
               file.file,
@@ -374,8 +381,12 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
             <div className="container px-4">
               {config.category === "video" ? (
                 <VideoCompressionSettings settings={settings} onSettingsChange={setSettings} />
-              ) : config.category === "audio" ? (
-                <AudioCompressionSettings settings={settings} onSettingsChange={setSettings} />
+              ) : config.category === "audio" && config.inputFormat === "audio" ? (
+                config.acceptedFileTypes.includes("wav") ? (
+                  <WavCompressionSettings settings={settings} onSettingsChange={setSettings} />
+                ) : (
+                  <AudioCompressionSettings settings={settings} onSettingsChange={setSettings} />
+                )
               ) : (
                 <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
               )}
@@ -383,7 +394,7 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
           </section>
         )}
 
-        <HowToSection type={config.category as "video" | "audio" | "image" | "document"} />
+        <HowToCompressSection type={config.category as "video" | "audio" | "image" | "document"} />
         
         <section className="py-16">
           <div className="container px-4">
