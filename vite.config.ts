@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
-    minify: 'terser',
+    minify: 'esbuild', // Changed from 'terser' to 'esbuild' to avoid dependency issues
     rollupOptions: {
       output: {
         manualChunks: {
