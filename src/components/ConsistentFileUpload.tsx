@@ -116,12 +116,12 @@ export const ConsistentFileUpload = ({
 
   const detectFileType = (fileName: string): 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown' => {
     const lowerFileName = fileName.toLowerCase();
-    
+
     // Check for compound extensions first (tar.gz, tar.bz2, etc.)
     if (lowerFileName.endsWith('.tar.gz')) return 'archive';
     if (lowerFileName.endsWith('.tar.bz2')) return 'archive';
     if (lowerFileName.endsWith('.tar.xz')) return 'archive';
-    
+
     const extension = fileName.split('.').pop()?.toLowerCase();
     if (!extension) return 'unknown';
 
@@ -148,7 +148,7 @@ export const ConsistentFileUpload = ({
       }
       return true;
     }
-    
+
     // Special validation for JPEG compressor - only allow .jpeg/.jpg files
     if (category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))) {
       const extension = file.name.split('.').pop()?.toLowerCase();
@@ -162,7 +162,7 @@ export const ConsistentFileUpload = ({
       }
       return true; // Skip general validation for specific JPEG compressor
     }
-    
+
     // Special validation for PNG compressor - only allow .png files
     if (category === 'image' && acceptedFileTypes === '.png') {
       const extension = file.name.split('.').pop()?.toLowerCase();
@@ -176,19 +176,19 @@ export const ConsistentFileUpload = ({
       }
       return true; // Skip general validation for specific PNG compressor
     }
-    
+
     if (!category) return true; // No validation if no category specified
-    
+
     const fileType = detectFileType(file.name);
     const validations = getFileTypeValidations();
     const allowedExtensions = validations[category as keyof typeof validations];
-    
+
     if (!allowedExtensions) return true; // Unknown category, skip validation
-    
+
     // Check for compound extensions first
     const lowerFileName = file.name.toLowerCase();
     let extension = file.name.split('.').pop()?.toLowerCase();
-    
+
     // Handle compound archive extensions
     if (category === 'archive') {
       if (lowerFileName.endsWith('.tar.gz')) {
@@ -199,7 +199,7 @@ export const ConsistentFileUpload = ({
         extension = 'tar.xz';
       }
     }
-    
+
     if (!extension || !allowedExtensions.includes(extension)) {
       toast({
         title: "Invalid file type",
@@ -254,7 +254,7 @@ export const ConsistentFileUpload = ({
       updatedFiles = newUploadedFiles;
       setUploadedFiles(updatedFiles);
     }
-    
+
     // Send the full list of files to parent component
     const allFiles = updatedFiles.map(f => f.file);
     onFilesSelected(allFiles);
@@ -271,25 +271,25 @@ export const ConsistentFileUpload = ({
     maxSize: maxFileSize,
     multiple: allowMultiple,
     accept: category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))
-      ? { 'image/jpeg': ['.jpeg', '.jpg'] } 
+      ? { 'image/jpeg': ['.jpeg', '.jpg'] }
       : category === 'image' && acceptedFileTypes === '.png'
         ? { 'image/png': ['.png'] }
-        : acceptedFileTypes !== "*" 
+        : acceptedFileTypes !== "*"
           ? acceptedFileTypes.split(',').reduce((acc, type) => {
-              if (type.startsWith('.')) {
-                // Convert file extension to MIME type
-                if (type === '.jpeg' || type === '.jpg') {
-                  acc['image/jpeg'] = ['.jpeg', '.jpg'];
-                } else if (type === '.png') {
-                  acc['image/png'] = ['.png'];
-                } else if (type === '.pdf') {
-                  acc['application/pdf'] = ['.pdf'];
-                }
-              } else if (type.startsWith('image/')) {
-                acc[type] = [];
+            if (type.startsWith('.')) {
+              // Convert file extension to MIME type
+              if (type === '.jpeg' || type === '.jpg') {
+                acc['image/jpeg'] = ['.jpeg', '.jpg'];
+              } else if (type === '.png') {
+                acc['image/png'] = ['.png'];
+              } else if (type === '.pdf') {
+                acc['application/pdf'] = ['.pdf'];
               }
-              return acc;
-            }, {} as Record<string, string[]>)
+            } else if (type.startsWith('image/')) {
+              acc[type] = [];
+            }
+            return acc;
+          }, {} as Record<string, string[]>)
           : undefined,
     onDragEnter: () => setIsDragActive(true),
     onDragLeave: () => setIsDragActive(false),
@@ -302,11 +302,11 @@ export const ConsistentFileUpload = ({
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = allowMultiple;
-    
+
     // Special handling for JPEG compressor - only allow .jpeg/.jpg files
     if (category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))) {
       input.accept = '.jpeg,.jpg';
-    // Special handling for PNG compressor - only allow .png files
+      // Special handling for PNG compressor - only allow .png files
     } else if (category === 'image' && acceptedFileTypes === '.png') {
       input.accept = '.png';
     } else if (category) {
@@ -318,7 +318,7 @@ export const ConsistentFileUpload = ({
     } else {
       input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
     }
-    
+
     input.onchange = (event) => {
       const files = Array.from((event.target as HTMLInputElement).files || []);
       if (files.length > 0) {
@@ -360,8 +360,8 @@ export const ConsistentFileUpload = ({
       }
     }
 
-    setUploadedFiles(prev => 
-      prev.map(file => 
+    setUploadedFiles(prev =>
+      prev.map(file =>
         file.id === id ? { ...file, outputFormat: format } : file
       )
     );
@@ -372,10 +372,10 @@ export const ConsistentFileUpload = ({
     setBatchOutputFormat(format);
     if (format !== "select") {
       // Check if any files already have this format
-      const sameFormatFiles = uploadedFiles.filter(file => 
+      const sameFormatFiles = uploadedFiles.filter(file =>
         getFileExtension(file.name) === format.toLowerCase()
       );
-      
+
       if (sameFormatFiles.length > 0) {
         toast({
           title: "Same format detected",
@@ -384,12 +384,12 @@ export const ConsistentFileUpload = ({
         });
       }
 
-      setUploadedFiles(prev => 
+      setUploadedFiles(prev =>
         prev.map(file => {
           const currentExtension = getFileExtension(file.name);
           // Only update format if it's different from current extension
-          return currentExtension === format.toLowerCase() 
-            ? file 
+          return currentExtension === format.toLowerCase()
+            ? file
             : { ...file, outputFormat: format };
         })
       );
@@ -406,20 +406,20 @@ export const ConsistentFileUpload = ({
 
   const handleModalSettingsChange = (newSettings: any) => {
     setModalSettings(newSettings);
-    
+
     // Store individual settings for the selected file
     if (selectedFileForSettings) {
-      setUploadedFiles(prev => prev.map(file => 
-        file.id === selectedFileForSettings.id 
+      setUploadedFiles(prev => prev.map(file =>
+        file.id === selectedFileForSettings.id
           ? { ...file, individualSettings: newSettings }
           : file
       ));
-      
+
       // Also store in sessionStorage for access during compression
       const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
       allFileSettings[selectedFileForSettings.id] = newSettings;
       sessionStorage.setItem('fileCompressionSettings', JSON.stringify(allFileSettings));
-      
+
       console.log(`Settings updated for file ${selectedFileForSettings.name}:`, newSettings);
     }
   };
@@ -432,14 +432,14 @@ export const ConsistentFileUpload = ({
       // Check if it's a WAV file
       if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.wav')) {
         return (
-          <WavCompressionModalSettings 
+          <WavCompressionModalSettings
             settings={modalSettings}
             onSettingsChange={handleModalSettingsChange}
           />
         );
       } else {
         return (
-          <AudioCompressionModalSettings 
+          <AudioCompressionModalSettings
             settings={modalSettings}
             onSettingsChange={handleModalSettingsChange}
           />
@@ -454,55 +454,55 @@ export const ConsistentFileUpload = ({
       case 'video':
         if (isCompressionContext) {
           return (
-            <VideoCompressionModalSettings 
+            <VideoCompressionModalSettings
               settings={modalSettings}
               onSettingsChange={handleModalSettingsChange}
             />
           );
         } else {
           return (
-            <VideoConversionSettings 
-                              inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
+            <VideoConversionSettings
+              inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
               outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
             />
           );
         }
       case 'audio':
         return (
-          <AudioConversionSettings 
-                            inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
+          <AudioConversionSettings
+            inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
             outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
           />
         );
-                      case 'image':
-          // Check if it's a JPEG file
-          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg') || selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpg')) {
-            return (
-              <JpegCompressionModalSettings 
-                settings={modalSettings}
-                onSettingsChange={handleModalSettingsChange}
-              />
-            );
-          }
-          // Check if it's a PNG file
-          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.png')) {
-            return (
-              <PngCompressionModalSettings 
-                settings={modalSettings}
-                onSettingsChange={handleModalSettingsChange}
-              />
-            );
-          }
-          // Check if it's a GIF file
-          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.gif')) {
-            return (
-              <GifCompressionModalSettings 
-                settings={modalSettings}
-                onSettingsChange={handleModalSettingsChange}
-              />
-            );
-          }
+      case 'image':
+        // Check if it's a JPEG file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg') || selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpg')) {
           return (
+            <JpegCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
+        // Check if it's a PNG file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.png')) {
+          return (
+            <PngCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
+        // Check if it's a GIF file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.gif')) {
+          return (
+            <GifCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
+        return (
           <div className="p-4 space-y-4">
             <h3 className="text-lg font-medium">Image Settings</h3>
             <p className="text-sm text-muted-foreground">
@@ -535,7 +535,7 @@ export const ConsistentFileUpload = ({
 
   const handleDownload = async (file: UploadedFile) => {
     if (!file.downloadUrl) return;
-    
+
     try {
       // Use the same download logic as UploadedFileItem with CORS headers
       const response = await fetch(file.downloadUrl, {
@@ -546,32 +546,32 @@ export const ConsistentFileUpload = ({
         mode: 'cors',
         credentials: 'omit'
       });
-      
+
       if (!response.ok) {
         throw new Error(`Download failed: ${response.status}`);
       }
-      
+
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
-      
+
       const link = document.createElement('a');
       link.href = url;
       link.download = `${file.name.split('.')[0]}.${file.outputFormat}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       // Clean up the blob URL
       window.URL.revokeObjectURL(url);
-      
-      toast({ 
-        title: "Download successful", 
+
+      toast({
+        title: "Download successful",
         description: "File downloaded successfully."
       });
     } catch (error) {
       console.error('Download error:', error);
-      toast({ 
-        title: "Download failed", 
+      toast({
+        title: "Download failed",
         description: "Failed to download the converted file.",
         variant: "destructive"
       });
@@ -581,20 +581,20 @@ export const ConsistentFileUpload = ({
   const handleBatchConvert = async () => {
     // For compression pages (no output formats), use all files
     // For conversion pages, filter files that need conversion
-    const filesToProcess = (!outputFormats || outputFormats.length === 0) 
-      ? uploadedFiles 
+    const filesToProcess = (!outputFormats || outputFormats.length === 0)
+      ? uploadedFiles
       : uploadedFiles.filter(file => {
-          const currentExtension = getFileExtension(file.name);
-          return file.outputFormat && 
-                 file.outputFormat !== "select" && 
-                 currentExtension !== file.outputFormat.toLowerCase();
-        });
+        const currentExtension = getFileExtension(file.name);
+        return file.outputFormat &&
+          file.outputFormat !== "select" &&
+          currentExtension !== file.outputFormat.toLowerCase();
+      });
 
     if (filesToProcess.length === 0) {
       const message = (!outputFormats || outputFormats.length === 0)
         ? "No files to compress."
         : "All files are already in their target format or no valid formats selected.";
-      
+
       toast({
         title: (!outputFormats || outputFormats.length === 0) ? "No files to compress" : "No files to convert",
         description: message,
@@ -613,10 +613,10 @@ export const ConsistentFileUpload = ({
     }
 
     setIsConverting(true);
-    
+
     // Update all files to converting status
-    setUploadedFiles(prev => prev.map(file => 
-      filesToProcess.find(f => f.id === file.id) 
+    setUploadedFiles(prev => prev.map(file =>
+      filesToProcess.find(f => f.id === file.id)
         ? { ...file, conversionStatus: 'converting' as const, progress: 0 }
         : file
     ));
@@ -626,12 +626,12 @@ export const ConsistentFileUpload = ({
       await onConvert(filesToProcess, batchOutputFormat, updateFileStatus);
     } catch (error) {
       // Update failed files
-      setUploadedFiles(prev => prev.map(file => 
-        filesToProcess.find(f => f.id === file.id) 
+      setUploadedFiles(prev => prev.map(file =>
+        filesToProcess.find(f => f.id === file.id)
           ? { ...file, conversionStatus: 'error' as const, progress: 0 }
           : file
       ));
-      
+
       toast({
         title: (!outputFormats || outputFormats.length === 0) ? "Compression failed" : "Conversion failed",
         description: (!outputFormats || outputFormats.length === 0) ? "Failed to compress files. Please try again." : "Failed to convert files. Please try again.",
@@ -644,7 +644,7 @@ export const ConsistentFileUpload = ({
 
   // Add function to update file conversion status
   const updateFileStatus = (fileId: string, updates: Partial<UploadedFile>) => {
-    setUploadedFiles(prev => prev.map(file => 
+    setUploadedFiles(prev => prev.map(file =>
       file.id === fileId ? { ...file, ...updates } : file
     ));
   };
@@ -670,9 +670,9 @@ export const ConsistentFileUpload = ({
               <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 Upload Source
               </DropdownMenuLabel>
-              
-              <DropdownMenuItem 
-                className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors" 
+
+              <DropdownMenuItem
+                className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleAddMoreFiles();
@@ -688,11 +688,11 @@ export const ConsistentFileUpload = ({
               </DropdownMenuItem>
 
               <DropdownMenuSeparator className="my-1" />
-              
+
               <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 Cloud Storage
               </DropdownMenuLabel>
-              
+
               <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
                   <Cloud className="w-4 h-4 text-blue-500" />
@@ -702,7 +702,7 @@ export const ConsistentFileUpload = ({
                   <span className="text-xs text-muted-foreground">Import from Dropbox</span>
                 </div>
               </DropdownMenuItem>
-              
+
               <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
                   <HardDrive className="w-4 h-4 text-green-500" />
@@ -712,7 +712,7 @@ export const ConsistentFileUpload = ({
                   <span className="text-xs text-muted-foreground">Import from Drive</span>
                 </div>
               </DropdownMenuItem>
-              
+
               <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
                   <Cloud className="w-4 h-4 text-purple-500" />
@@ -724,7 +724,7 @@ export const ConsistentFileUpload = ({
               </DropdownMenuItem>
 
               <DropdownMenuSeparator className="my-1" />
-              
+
               <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
                   <Link className="w-4 h-4 text-orange-500" />
@@ -736,7 +736,7 @@ export const ConsistentFileUpload = ({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          
+
           <Button
             variant="outline"
             onClick={handleClearAll}
@@ -765,7 +765,7 @@ export const ConsistentFileUpload = ({
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">{file.size}</p>
-                
+
                 {/* Progress Bar */}
                 {file.conversionStatus === 'converting' && (
                   <div className="mt-2">
@@ -773,94 +773,94 @@ export const ConsistentFileUpload = ({
                   </div>
                 )}
               </div>
-              
+
               <div className="flex items-center gap-2 ml-4">
                 {outputFormats.length > 0 && (
                   <>
                     <span className="text-xs text-muted-foreground whitespace-nowrap">Output:</span>
-                    <Select 
-                      value={file.outputFormat} 
+                    <Select
+                      value={file.outputFormat}
                       onValueChange={(value) => updateOutputFormat(file.id, value)}
                       disabled={isFixedFormat || file.conversionStatus === 'converting'} // Disable during conversion
                     >
                       <SelectTrigger className="w-20 h-8 text-xs">
                         <SelectValue />
                       </SelectTrigger>
-                       <SelectContent className="bg-background border border-border shadow-lg z-50">
-                         {/* Video Formats */}
-                         {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
-                           <>
-                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b">
-                               Video
-                             </div>
-                             {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
-                               <SelectItem key={format} value={format}>
-                                 {format.toUpperCase()}
-                               </SelectItem>
-                             ))}
-                           </>
-                         )}
-                         
-                         {/* Audio Formats */}
-                         {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
-                           <>
-                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                               Audio
-                             </div>
-                             {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
-                               <SelectItem key={format} value={format}>
-                                 {format.toUpperCase()}
-                               </SelectItem>
-                             ))}
-                           </>
-                         )}
-                         
-                         {/* Image Formats */}
-                         {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).length > 0 && (
-                           <>
-                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                               Image
-                             </div>
-                             {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
-                               <SelectItem key={format} value={format}>
-                                 {format.toUpperCase()}
-                               </SelectItem>
-                             ))}
-                           </>
-                         )}
-                         
-                         {/* Document Formats */}
-                         {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).length > 0 && (
-                           <>
-                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                               Document
-                             </div>
-                             {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
-                               <SelectItem key={format} value={format}>
-                                 {format.toUpperCase()}
-                               </SelectItem>
-                             ))}
-                           </>
-                         )}
+                      <SelectContent className="bg-background border border-border shadow-lg z-50">
+                        {/* Video Formats */}
+                        {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
+                          <>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b">
+                              Video
+                            </div>
+                            {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
+                              <SelectItem key={format} value={format}>
+                                {format.toUpperCase()}
+                              </SelectItem>
+                            ))}
+                          </>
+                        )}
 
-                         {/* Archive Formats */}
-                         {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
-                           <>
-                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                               Archive
-                             </div>
-                             {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
-                               <SelectItem key={format} value={format}>
-                                 {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
-                               </SelectItem>
-                             ))}
-                           </>
-                         )}
-                       </SelectContent>
+                        {/* Audio Formats */}
+                        {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
+                          <>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                              Audio
+                            </div>
+                            {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
+                              <SelectItem key={format} value={format}>
+                                {format.toUpperCase()}
+                              </SelectItem>
+                            ))}
+                          </>
+                        )}
+
+                        {/* Image Formats */}
+                        {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).length > 0 && (
+                          <>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                              Image
+                            </div>
+                            {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
+                              <SelectItem key={format} value={format}>
+                                {format.toUpperCase()}
+                              </SelectItem>
+                            ))}
+                          </>
+                        )}
+
+                        {/* Document Formats */}
+                        {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).length > 0 && (
+                          <>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                              Document
+                            </div>
+                            {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
+                              <SelectItem key={format} value={format}>
+                                {format.toUpperCase()}
+                              </SelectItem>
+                            ))}
+                          </>
+                        )}
+
+                        {/* Archive Formats */}
+                        {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
+                          <>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                              Archive
+                            </div>
+                            {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
+                              <SelectItem key={format} value={format}>
+                                {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
+                              </SelectItem>
+                            ))}
+                          </>
+                        )}
+                      </SelectContent>
                     </Select>
                   </>
                 )}
-                
+
                 {/* Download Button - Only show when conversion is completed */}
                 {file.conversionStatus === 'completed' && file.downloadUrl && (
                   <Button
@@ -872,7 +872,7 @@ export const ConsistentFileUpload = ({
                     Download
                   </Button>
                 )}
-                
+
                 {/* Error Indicator */}
                 {file.conversionStatus === 'error' && (
                   <Button
@@ -885,7 +885,7 @@ export const ConsistentFileUpload = ({
                     Failed
                   </Button>
                 )}
-                
+
                 {/* Settings icon - show for all categories and for JPEG/PNG compression */}
                 {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg') || file.file.name.toLowerCase().endsWith('.png') || file.file.name.toLowerCase().endsWith('.gif')) && (
                   <Button 
@@ -898,10 +898,10 @@ export const ConsistentFileUpload = ({
                     <Settings className="w-4 h-4" />
                   </Button>
                 )}
-                
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => removeFile(file.id)}
                   className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                   disabled={file.conversionStatus === 'converting'}
@@ -922,106 +922,106 @@ export const ConsistentFileUpload = ({
                 <span className="text-sm font-medium">Compress All ({uploadedFiles.length}) files</span>
               </div>
             ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
-              {isFixedFormat ? (
-                <Badge variant="secondary" className="h-8 px-3 text-xs font-medium">
-                  {((defaultOutputFormat || batchOutputFormat) === 'targz' ? 'TAR.GZ' : (defaultOutputFormat || batchOutputFormat).toUpperCase())}
-                </Badge>
-              ) : (
-                <Select value={batchOutputFormat} onValueChange={handleBatchOutputFormatChange}>
-                  <SelectTrigger className="w-24 h-8 text-xs">
-                    <SelectValue placeholder="Select" />
-                  </SelectTrigger>
-                 <SelectContent className="bg-background border border-border shadow-lg z-50">
-                   <SelectItem value="select">Select</SelectItem>
-                   
-                   {/* Video Formats */}
-                   {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
-                     <>
-                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                         Video
-                       </div>
-                       {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
-                         <SelectItem key={format} value={format}>
-                           {format.toUpperCase()}
-                         </SelectItem>
-                       ))}
-                     </>
-                   )}
-                   
-                   {/* Audio Formats */}
-                   {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
-                     <>
-                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                         Audio
-                       </div>
-                       {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
-                         <SelectItem key={format} value={format}>
-                           {format.toUpperCase()}
-                         </SelectItem>
-                       ))}
-                     </>
-                   )}
-                   
-                   {/* Image Formats */}
-                   {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).length > 0 && (
-                     <>
-                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                         Image
-                       </div>
-                       {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
-                         <SelectItem key={format} value={format}>
-                           {format.toUpperCase()}
-                         </SelectItem>
-                       ))}
-                     </>
-                   )}
-                   
-                   {/* Document Formats */}
-                   {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).length > 0 && (
-                     <>
-                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                         Document
-                       </div>
-                       {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
-                         <SelectItem key={format} value={format}>
-                           {format.toUpperCase()}
-                         </SelectItem>
-                       ))}
-                     </>
-                   )}
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
+                {isFixedFormat ? (
+                  <Badge variant="secondary" className="h-8 px-3 text-xs font-medium">
+                    {((defaultOutputFormat || batchOutputFormat) === 'targz' ? 'TAR.GZ' : (defaultOutputFormat || batchOutputFormat).toUpperCase())}
+                  </Badge>
+                ) : (
+                  <Select value={batchOutputFormat} onValueChange={handleBatchOutputFormatChange}>
+                    <SelectTrigger className="w-24 h-8 text-xs">
+                      <SelectValue placeholder="Select" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background border border-border shadow-lg z-50">
+                      <SelectItem value="select">Select</SelectItem>
 
-                   {/* Archive Formats */}
-                   {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
-                     <>
-                       <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                         Archive
-                       </div>
-                       {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
-                         <SelectItem key={format} value={format}>
-                           {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
-                         </SelectItem>
-                       ))}
-                     </>
-                   )}
-                </SelectContent>
-              </Select>
-              )}
-            </div>
+                      {/* Video Formats */}
+                      {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Video
+                          </div>
+                          {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Audio Formats */}
+                      {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Audio
+                          </div>
+                          {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Image Formats */}
+                      {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Image
+                          </div>
+                          {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Document Formats */}
+                      {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Document
+                          </div>
+                          {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Archive Formats */}
+                      {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Archive
+                          </div>
+                          {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
             )}
-            <Button 
+            <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={handleBatchConvert}
               disabled={isConverting || uploadedFiles.length === 0 || (!outputFormats || outputFormats.length === 0 ? false : uploadedFiles.filter(file => {
                 const currentExtension = getFileExtension(file.name);
-                return file.outputFormat && 
-                       file.outputFormat !== "select" && 
-                       currentExtension !== file.outputFormat.toLowerCase();
+                return file.outputFormat &&
+                  file.outputFormat !== "select" &&
+                  currentExtension !== file.outputFormat.toLowerCase();
               }).length === 0)}
             >
-              {isConverting ? 
-                (!outputFormats || outputFormats.length === 0 ? "Compressing..." : "Converting...") : 
+              {isConverting ?
+                (!outputFormats || outputFormats.length === 0 ? "Compressing..." : "Converting...") :
                 (!outputFormats || outputFormats.length === 0 ? "Compress →" : "Convert →")
               }
             </Button>
@@ -1033,19 +1033,19 @@ export const ConsistentFileUpload = ({
           <DialogContent className="sm:max-w-4xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {selectedFileForSettings?.fileType === 'audio' && category === 'audio' 
-                  ? 'Audio Compression Settings' 
+                {selectedFileForSettings?.fileType === 'audio' && category === 'audio'
+                  ? 'Audio Compression Settings'
                   : selectedFileForSettings?.fileType === 'video' && category === 'video'
-                  ? 'Video Compression Settings'
-                  : 'Advanced Options'
+                    ? 'Video Compression Settings'
+                    : 'Advanced Options'
                 }
               </DialogTitle>
               <DialogDescription>
-                {selectedFileForSettings?.fileType === 'audio' && category === 'audio' 
-                  ? 'Configure audio compression settings for your file' 
+                {selectedFileForSettings?.fileType === 'audio' && category === 'audio'
+                  ? 'Configure audio compression settings for your file'
                   : selectedFileForSettings?.fileType === 'video' && category === 'video'
-                  ? 'Configure video compression settings for your file'
-                  : 'Configure advanced compression settings for your file'
+                    ? 'Configure video compression settings for your file'
+                    : 'Configure advanced compression settings for your file'
                 }
               </DialogDescription>
             </DialogHeader>
@@ -1061,13 +1061,12 @@ export const ConsistentFileUpload = ({
     <div className="w-full max-w-4xl mx-auto">
       <div className="w-full">
         {/* Main upload area */}
-        <div 
+        <div
           {...getRootProps()}
-          className={`border-2 border-dashed rounded-lg p-16 transition-all duration-300 cursor-pointer ${
-            isDragActive 
-              ? "border-primary bg-upload-active" 
-              : "border-upload-border bg-upload-zone hover:border-primary/50"
-          }`}
+          className={`border-2 border-dashed rounded-lg p-16 transition-all duration-300 cursor-pointer ${isDragActive
+            ? "border-primary bg-upload-active"
+            : "border-upload-border bg-upload-zone hover:border-primary/50"
+            }`}
         >
           <input {...getInputProps()} />
           <div className="text-center space-y-6">
@@ -1075,7 +1074,7 @@ export const ConsistentFileUpload = ({
             <div className="flex justify-center">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button 
+                  <Button
                     size="lg"
                     className="bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-3 text-base font-medium"
                   >
@@ -1088,9 +1087,9 @@ export const ConsistentFileUpload = ({
                   <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Upload Source
                   </DropdownMenuLabel>
-                  
-                  <DropdownMenuItem 
-                    className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
+
+                  <DropdownMenuItem
+                    className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground"
                     onClick={(e) => {
                       e.stopPropagation();
                       const input = document.createElement('input');
@@ -1124,11 +1123,11 @@ export const ConsistentFileUpload = ({
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator className="my-1" />
-                  
+
                   <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Cloud Storage
                   </DropdownMenuLabel>
-                  
+
                   <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
                     <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
                       <Cloud className="w-4 h-4 text-blue-500" />
@@ -1138,7 +1137,7 @@ export const ConsistentFileUpload = ({
                       <span className="text-xs text-muted-foreground">Import from Dropbox</span>
                     </div>
                   </DropdownMenuItem>
-                  
+
                   <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
                     <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
                       <HardDrive className="w-4 h-4 text-green-500" />
@@ -1148,7 +1147,7 @@ export const ConsistentFileUpload = ({
                       <span className="text-xs text-muted-foreground">Import from Drive</span>
                     </div>
                   </DropdownMenuItem>
-                  
+
                   <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
                     <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
                       <Cloud className="w-4 h-4 text-purple-500" />
@@ -1160,7 +1159,7 @@ export const ConsistentFileUpload = ({
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator className="my-1" />
-                  
+
                   <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
                     <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
                       <Link className="w-4 h-4 text-orange-500" />
