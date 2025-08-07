@@ -23,22 +23,7 @@ import {
     AlertTriangle
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-
-interface PdfPage {
-    id: string;
-    pageNumber: number;
-    totalPages: number;
-    previewUrl: string;
-    isSelected: boolean;
-}
-
-interface PdfFile {
-    id: string;
-    fileName: string;
-    size: string;
-    pages: PdfPage[];
-    fileId: string;
-}
+import { PdfFile } from '@/utils/PdfFileManager';
 
 const PdfPageRemover = () => {
     const [uploadedPdf, setUploadedPdf] = useState<PdfFile | null>(null);

@@ -80,6 +80,7 @@ import FlattenPdf from "./pages/tools/FlattenPdf";
 import UnlockPdf from "./pages/tools/UnlockPdf";
 import RotatePdf from "./pages/tools/RotatePdf";
 import ExtractImageFromPdf from "./pages/tools/ExtractImageFromPdf";
+import ExtractPagesFromPdf from "./pages/tools/ExtractPagesFromPdf";
 import PdfPageRemover from "./pages/tools/PdfPageRemover";
 
 const queryClient = new QueryClient();
@@ -166,6 +167,7 @@ const App = () => (
             <Route path="/tools/unlock-pdf" element={<UnlockPdf />} />
             <Route path="/tools/rotate-pdf" element={<RotatePdf />} />
             <Route path="/tools/extract-image-from-pdf" element={<ExtractImageFromPdf />} />
+            <Route path="/tools/extract-pages-from-pdf" element={<ExtractPagesFromPdf />} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
