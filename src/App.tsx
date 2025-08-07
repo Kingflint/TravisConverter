@@ -80,7 +80,12 @@ import FlattenPdf from "./pages/tools/FlattenPdf";
 import UnlockPdf from "./pages/tools/UnlockPdf";
 import RotatePdf from "./pages/tools/RotatePdf";
 import ExtractImageFromPdf from "./pages/tools/ExtractImageFromPdf";
+import ExtractPagesFromPdf from "./pages/tools/ExtractPagesFromPdf";
+import PdfPageRemover from "./pages/tools/PdfPageRemover";
 
+// Demo Pages
+import PdfCardDemo from "./components/PdfCardDemo";
+import PdfCardLayoutDemo from "./components/PdfCardLayoutDemo";
 
 const queryClient = new QueryClient();
 
@@ -99,75 +104,81 @@ const App = () => (
             <Route path="/image-converter" element={<ImageConverter />} />
             <Route path="/document-converter" element={<DocumentConverter />} />
             <Route path="/pricing" element={<Pricing />} />
-          
-          {/* Convert Routes */}
-          <Route path="/convert/mp3-converter" element={<Mp3Converter />} />
-          <Route path="/convert/mp4-to-mp3" element={<Mp4ToMp3 />} />
-          <Route path="/convert/video-to-mp3" element={<VideoToMp3 />} />
-          <Route path="/convert/mp4-converter" element={<Mp4Converter />} />
-          <Route path="/convert/mov-to-mp4" element={<MovToMp4 />} />
-          <Route path="/convert/mp3-to-ogg" element={<Mp3ToOgg />} />
-          
-          <Route path="/convert/webp-to-png" element={<WebpToPng />} />
-          <Route path="/convert/jfif-to-png" element={<JfifToPng />} />
-          <Route path="/convert/png-to-svg" element={<PngToSvg />} />
-          <Route path="/convert/heic-to-jpg" element={<HeicToJpg />} />
-          <Route path="/convert/heic-to-png" element={<HeicToPng />} />
-          <Route path="/convert/webp-to-jpg" element={<WebpToJpg />} />
-          <Route path="/convert/svg-converter" element={<SvgConverter />} />
-          <Route path="/convert/png-to-jpg" element={<PngToJpg />} />
-          
-          <Route path="/convert/pdf-converter" element={<PdfConverter />} />
-          <Route path="/convert/ebook-converter" element={<EbookConverter />} />
-          <Route path="/convert/pdf-to-word" element={<PdfToWord />} />
-          <Route path="/convert/pdf-to-jpg" element={<PdfToJpg />} />
-          <Route path="/convert/pdf-to-epub" element={<PdfToEpub />} />
-          <Route path="/convert/epub-to-pdf" element={<EpubToPdf />} />
-          <Route path="/convert/heic-to-pdf" element={<HeicToPdf />} />
-          <Route path="/convert/docx-to-pdf" element={<DocxToPdf />} />
-          <Route path="/convert/jpg-to-pdf" element={<JpgToPdf />} />
-          
-          <Route path="/convert/video-to-gif" element={<VideoToGif />} />
-          <Route path="/convert/mp4-to-gif" element={<Mp4ToGif />} />
-          <Route path="/convert/webm-to-gif" element={<WebmToGif />} />
-          <Route path="/convert/apng-to-gif" element={<ApngToGif />} />
-          <Route path="/convert/gif-to-mp4" element={<GifToMp4 />} />
-          <Route path="/convert/gif-to-apng" element={<GifToApng />} />
-          <Route path="/convert/image-to-gif" element={<ImageToGif />} />
-          
-          <Route path="/convert/unit-converter" element={<UnitConverter />} />
-          <Route path="/convert/time-converter" element={<TimeConverter />} />
-          <Route path="/convert/archive-converter" element={<ArchiveConverter />} />
-          
-          {/* Compress Routes */}
-          <Route path="/compress/video-compressor" element={<VideoCompressor />} />
-          <Route path="/compress/mp3-compressor" element={<Mp3Compressor />} />
-          <Route path="/compress/wav-compressor" element={<WavCompressor />} />
-          <Route path="/compress/image-compressor" element={<ImageCompressor />} />
-          <Route path="/compress/jpeg-compressor" element={<JpegCompressor />} />
-          <Route path="/compress/png-compressor" element={<PngCompressor />} />
-          <Route path="/compress/pdf-compressor" element={<PdfCompressor />} />
-          <Route path="/compress/gif-compressor" element={<GifCompressor />} />
-          
-          {/* Tools Routes */}
-          <Route path="/tools/crop-video" element={<CropVideo />} />
-          <Route path="/tools/trim-video" element={<TrimVideo />} />
-          <Route path="/tools/gif-maker" element={<GifMaker />} />
-          <Route path="/tools/resize-image" element={<ResizeImage />} />
-          <Route path="/tools/crop-image" element={<CropImage />} />
-          <Route path="/tools/color-picker" element={<ColorPicker />} />
-          <Route path="/tools/rotate-image" element={<RotateImage />} />
-          <Route path="/tools/flip-image" element={<FlipImage />} />
-          <Route path="/tools/image-enlarger" element={<ImageEnlarger />} />
-          <Route path="/tools/pdf-merge" element={<PdfMerge />} />
-          <Route path="/tools/pdf-split" element={<PdfSplit />} />
-          <Route path="/tools/flatten-pdf" element={<FlattenPdf />} />
-          <Route path="/tools/unlock-pdf" element={<UnlockPdf />} />
-          <Route path="/tools/rotate-pdf" element={<RotatePdf />} />
-          <Route path="/tools/extract-image-from-pdf" element={<ExtractImageFromPdf />} />
-          
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+
+            {/* Convert Routes */}
+            <Route path="/convert/mp3-converter" element={<Mp3Converter />} />
+            <Route path="/convert/mp4-to-mp3" element={<Mp4ToMp3 />} />
+            <Route path="/convert/video-to-mp3" element={<VideoToMp3 />} />
+            <Route path="/convert/mp4-converter" element={<Mp4Converter />} />
+            <Route path="/convert/mov-to-mp4" element={<MovToMp4 />} />
+            <Route path="/convert/mp3-to-ogg" element={<Mp3ToOgg />} />
+
+            <Route path="/convert/webp-to-png" element={<WebpToPng />} />
+            <Route path="/convert/jfif-to-png" element={<JfifToPng />} />
+            <Route path="/convert/png-to-svg" element={<PngToSvg />} />
+            <Route path="/convert/heic-to-jpg" element={<HeicToJpg />} />
+            <Route path="/convert/heic-to-png" element={<HeicToPng />} />
+            <Route path="/convert/webp-to-jpg" element={<WebpToJpg />} />
+            <Route path="/convert/svg-converter" element={<SvgConverter />} />
+            <Route path="/convert/png-to-jpg" element={<PngToJpg />} />
+
+            <Route path="/convert/pdf-converter" element={<PdfConverter />} />
+            <Route path="/convert/ebook-converter" element={<EbookConverter />} />
+            <Route path="/convert/pdf-to-word" element={<PdfToWord />} />
+            <Route path="/convert/pdf-to-jpg" element={<PdfToJpg />} />
+            <Route path="/convert/pdf-to-epub" element={<PdfToEpub />} />
+            <Route path="/convert/epub-to-pdf" element={<EpubToPdf />} />
+            <Route path="/convert/heic-to-pdf" element={<HeicToPdf />} />
+            <Route path="/convert/docx-to-pdf" element={<DocxToPdf />} />
+            <Route path="/convert/jpg-to-pdf" element={<JpgToPdf />} />
+
+            <Route path="/convert/video-to-gif" element={<VideoToGif />} />
+            <Route path="/convert/mp4-to-gif" element={<Mp4ToGif />} />
+            <Route path="/convert/webm-to-gif" element={<WebmToGif />} />
+            <Route path="/convert/apng-to-gif" element={<ApngToGif />} />
+            <Route path="/convert/gif-to-mp4" element={<GifToMp4 />} />
+            <Route path="/convert/gif-to-apng" element={<GifToApng />} />
+            <Route path="/convert/image-to-gif" element={<ImageToGif />} />
+
+            <Route path="/convert/unit-converter" element={<UnitConverter />} />
+            <Route path="/convert/time-converter" element={<TimeConverter />} />
+            <Route path="/convert/archive-converter" element={<ArchiveConverter />} />
+
+            {/* Compress Routes */}
+            <Route path="/compress/video-compressor" element={<VideoCompressor />} />
+            <Route path="/compress/mp3-compressor" element={<Mp3Compressor />} />
+            <Route path="/compress/wav-compressor" element={<WavCompressor />} />
+            <Route path="/compress/image-compressor" element={<ImageCompressor />} />
+            <Route path="/compress/jpeg-compressor" element={<JpegCompressor />} />
+            <Route path="/compress/png-compressor" element={<PngCompressor />} />
+            <Route path="/compress/pdf-compressor" element={<PdfCompressor />} />
+            <Route path="/compress/gif-compressor" element={<GifCompressor />} />
+
+            {/* Tools Routes */}
+            <Route path="/tools/crop-video" element={<CropVideo />} />
+            <Route path="/tools/trim-video" element={<TrimVideo />} />
+            <Route path="/tools/gif-maker" element={<GifMaker />} />
+            <Route path="/tools/resize-image" element={<ResizeImage />} />
+            <Route path="/tools/crop-image" element={<CropImage />} />
+            <Route path="/tools/color-picker" element={<ColorPicker />} />
+            <Route path="/tools/rotate-image" element={<RotateImage />} />
+            <Route path="/tools/flip-image" element={<FlipImage />} />
+            <Route path="/tools/image-enlarger" element={<ImageEnlarger />} />
+            <Route path="/tools/pdf-merge" element={<PdfMerge />} />
+            <Route path="/tools/pdf-split" element={<PdfSplit />} />
+            <Route path="/tools/pdf-page-remover" element={<PdfPageRemover />} />
+            <Route path="/tools/flatten-pdf" element={<FlattenPdf />} />
+            <Route path="/tools/unlock-pdf" element={<UnlockPdf />} />
+            <Route path="/tools/rotate-pdf" element={<RotatePdf />} />
+            <Route path="/tools/extract-image-from-pdf" element={<ExtractImageFromPdf />} />
+            <Route path="/tools/extract-pages-from-pdf" element={<ExtractPagesFromPdf />} />
+
+            {/* Demo Routes */}
+            <Route path="/demo/pdf-card" element={<PdfCardDemo />} />
+            <Route path="/demo/pdf-card-layout" element={<PdfCardLayoutDemo />} />
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
