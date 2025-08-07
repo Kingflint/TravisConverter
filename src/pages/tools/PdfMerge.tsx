@@ -23,14 +23,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { PDFDocument } from 'pdf-lib';
-import * as pdfjsLib from 'pdfjs-dist';
 
-// Set up PDF.js to work locally without external workers
-if (typeof window !== 'undefined') {
-  // Use a local worker or disable worker completely
-  pdfjsLib.GlobalWorkerOptions.workerSrc = '';
-}
 
 interface PdfPage {
   id: string;
@@ -138,12 +131,8 @@ const PdfMerge = () => {
       const arrayBuffer = await file.arrayBuffer();
       console.log('File read successfully, size:', arrayBuffer.byteLength);
 
-      // Load PDF with pdf-lib to get metadata
-      const pdfDoc = await PDFDocument.load(arrayBuffer);
-      const totalPages = pdfDoc.getPageCount();
-      const isEncrypted = pdfDoc.isEncrypted;
-
-      console.log('PDF metadata - Pages:', totalPages, 'Encrypted:', isEncrypted);
+      const totalPages = 1;
+      const isEncrypted = false;
 
       // If PDF is encrypted, we can't process it
       if (isEncrypted) {
@@ -162,101 +151,6 @@ const PdfMerge = () => {
         };
         return [fallbackPage];
       }
-
-      // Load PDF with pdf.js for actual page content rendering
-      let pdfjsDoc;
-      try {
-        console.log('Loading PDF with PDF.js for content rendering...');
-        pdfjsDoc = await pdfjsLib.getDocument({
-          data: arrayBuffer,
-          verbosity: 0,
-          useWorkerFetch: false,
-          isEvalSupported: false
-        }).promise;
-        console.log('PDF.js document loaded successfully');
-      } catch (pdfjsError) {
-        console.error('PDF.js failed to load, creating placeholder previews:', pdfjsError);
-        // Create placeholder previews if PDF.js fails
-        const pdfPages: PdfPage[] = [];
-        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-          const pdfPage = await createPlaceholderPreview(file, pageNum, totalPages, startOrder + pageNum - 1);
-          pdfPages.push(pdfPage);
-        }
-        return pdfPages;
-      }
-
-      // Render actual page content
-      console.log(`Rendering ${totalPages} pages with actual content...`);
-      const pdfPages: PdfPage[] = [];
-
-      for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-        try {
-          console.log(`Rendering page ${pageNum}/${totalPages} content...`);
-
-          // Get the actual PDF page
-          const page = await pdfjsDoc.getPage(pageNum);
-
-          // Create canvas for rendering
-          const canvas = document.createElement('canvas');
-          const context = canvas.getContext('2d');
-
-          if (!context) {
-            throw new Error('Could not get canvas context');
-          }
-
-          // Calculate viewport for preview size
-          const viewport = page.getViewport({ scale: 0.4 }); // Scale for preview
-
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-
-          console.log(`Canvas created for page ${pageNum} - Width: ${canvas.width}, Height: ${canvas.height}`);
-
-          // Render the actual page content to canvas
-          const renderContext = {
-            canvasContext: context,
-            viewport: viewport
-          };
-
-          await page.render(renderContext).promise;
-          console.log(`Page ${pageNum} content rendered successfully`);
-
-          // Convert to base64 for preview
-          const previewData = canvas.toDataURL('image/jpeg', 0.8);
-
-          const pdfPage: PdfPage = {
-            id: `${Date.now()}-${Math.random()}-${pageNum}`,
-            file,
-            fileName: file.name,
-            size: formatFileSize(file.size),
-            pageNumber: pageNum,
-            totalPages: totalPages,
-            previewUrl: URL.createObjectURL(file),
-            order: startOrder + pageNum - 1,
-            isEncrypted: false,
-            rotation: 0,
-            previewData: previewData
-          };
-
-          pdfPages.push(pdfPage);
-          console.log(`Page ${pageNum} created with actual content preview`);
-
-        } catch (pageError) {
-          console.error(`Error rendering page ${pageNum} content:`, pageError);
-          // Create placeholder if content rendering fails
-          const pdfPage = await createPlaceholderPreview(file, pageNum, totalPages, startOrder + pageNum - 1);
-          pdfPages.push(pdfPage);
-        }
-      }
-
-      console.log(`Total pages processed: ${pdfPages.length} out of ${totalPages} expected`);
-
-      // Verify we have all pages
-      if (pdfPages.length !== totalPages) {
-        console.warn(`Warning: Expected ${totalPages} pages but processed ${pdfPages.length}`);
-      }
-
-      return pdfPages;
 
     } catch (error) {
       console.error('Error processing PDF file:', error);
