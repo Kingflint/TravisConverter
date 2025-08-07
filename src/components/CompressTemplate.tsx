@@ -9,6 +9,8 @@ import { AudioCompressionSettings } from "@/components/AudioCompressionSettings"
 import { WavCompressionSettings } from "@/components/WavCompressionSettings";
 import { JpegCompressionSettings } from "@/components/JpegCompressionSettings";
 import { PngCompressionSettings } from "@/components/PngCompressionSettings";
+import { PdfCompressionSettings } from "@/components/PdfCompressionSettings";
+import { GifCompressionSettings } from "@/components/GifCompressionSettings";
 import { HowToCompressSection } from "@/components/HowToCompressSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -95,7 +97,17 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     compressPngResizeOutput: 'keep_original',
     targetWidth: 0,
     targetHeight: 0,
-    resizePercentage: 100
+    resizePercentage: 100,
+    // PDF compression settings
+    compression_level: 'medium',
+    convert_to_gray: false,
+    // GIF compression settings
+    gif_undo_optimization: false,
+    gif_compression_level: 75,
+    gif_compress_reduce_frames: 'no-change',
+    gif_optimize_transparency: false,
+    gif_color: 'reduce',
+    gif_compress_number_of_colors: 256
   });
   const { toast } = useToast();
 
@@ -258,9 +270,37 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                           } else if (file.file.name.toLowerCase().endsWith('.png')) {
                             console.log(`Compressing PNG file ${file.file.name} with settings:`, imageSettings);
                             result = await backendConversionService.compressPng(file.file, imageSettings);
+                          } else if (file.file.name.toLowerCase().endsWith('.gif')) {
+                            console.log(`Compressing GIF file ${file.file.name} with settings:`, imageSettings);
+                            result = await backendConversionService.compressGif(file.file, imageSettings);
                           } else {
                             console.log(`Compressing image file ${file.file.name}`);
                             result = await backendConversionService.compressImage(file.file);
+                          }
+                        } else if (config.category === 'document') {
+                          // Use appropriate document compression based on file type with individual settings
+                          const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+                          const fileSettings = allFileSettings[file.id];
+                          const documentSettings = fileSettings || settings;
+                          console.log('Document compression settings lookup:', {
+                            fileId: file.id,
+                            hasFileSettings: !!fileSettings,
+                            fileSettings,
+                            globalSettings: settings,
+                            finalDocumentSettings: documentSettings
+                          });
+                          
+                          if (file.file.name.toLowerCase().endsWith('.pdf')) {
+                            console.log(`Compressing PDF file ${file.file.name} with settings:`, documentSettings);
+                            result = await backendConversionService.compressPdf(file.file, documentSettings);
+                          } else {
+                            console.log(`Compressing document file ${file.file.name}`);
+                            result = await backendConversionService.convertFile(
+                              file.file,
+                              file.outputFormat || 'pdf',
+                              settings,
+                              config.category
+                            );
                           }
                         } else {
             // Use regular conversion for other file types
@@ -420,8 +460,56 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
           </div>
         </section>
 
-
-
+        {!uploadedFiles.length && (
+          <section className="py-8">
+            <div className="container px-4">
+              <div className="max-w-4xl mx-auto">
+                {config.category === 'document' && config.inputFormat === 'pdf' && (
+                  <PdfCompressionSettings 
+                    settings={settings} 
+                    onSettingsChange={setSettings} 
+                  />
+                )}
+                {config.category === 'image' && config.inputFormat === 'png' && (
+                  <PngCompressionSettings 
+                    settings={settings} 
+                    onSettingsChange={setSettings} 
+                  />
+                )}
+                {config.category === 'image' && (config.inputFormat === 'jpeg' || config.inputFormat === 'jpg') && (
+                  <JpegCompressionSettings 
+                    settings={settings} 
+                    onSettingsChange={setSettings} 
+                  />
+                )}
+                {config.category === 'image' && config.inputFormat === 'gif' && (
+                  <GifCompressionSettings 
+                    settings={settings} 
+                    onSettingsChange={setSettings} 
+                  />
+                )}
+                {config.category === 'video' && (
+                  <VideoCompressionSettings 
+                    settings={settings} 
+                    onSettingsChange={setSettings} 
+                  />
+                )}
+                {config.category === 'audio' && config.inputFormat === 'wav' && (
+                  <WavCompressionSettings 
+                    settings={settings} 
+                    onSettingsChange={setSettings} 
+                  />
+                )}
+                {config.category === 'audio' && config.inputFormat !== 'wav' && (
+                  <AudioCompressionSettings 
+                    settings={settings} 
+                    onSettingsChange={setSettings} 
+                  />
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         <HowToCompressSection type={config.category as "video" | "audio" | "image" | "document"} />
         

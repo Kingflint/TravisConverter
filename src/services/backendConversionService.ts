@@ -88,6 +88,20 @@ export interface PngCompressionOptions {
   resizePercentage?: number;
 }
 
+export interface PdfCompressionOptions {
+  compression_level?: 'no_compression' | 'high' | 'medium' | 'low';
+  convert_to_gray?: boolean;
+}
+
+export interface GifCompressionOptions {
+  gif_undo_optimization?: boolean;
+  gif_compression_level?: number;
+  gif_compress_reduce_frames?: string;
+  gif_optimize_transparency?: boolean;
+  gif_color?: string;
+  gif_compress_number_of_colors?: number;
+}
+
 export interface ConversionResult {
   success: boolean;
   export_url?: string;
@@ -1033,6 +1047,152 @@ class BackendConversionService {
       }
     } catch (error) {
       console.error('PNG compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressPdf(
+    file: File,
+    options: PdfCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for PDF compression
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: "pdf",
+            output_format: "pdf",
+            options: {
+              compression_level: options.compression_level || 'medium',
+              convert_to_gray: options.convert_to_gray || false
+            }
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('PDF compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/pdf_compression/compress-pdf`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+      }
+      
+      const result = await response.json();
+      console.log('PDF compression result:', result);
+      
+      if (result.success) {
+        return {
+          success: true,
+          export_url: result.export_url,
+          output_format: result.output_format || 'pdf',
+          input_format: result.input_format || 'pdf',
+          conversion_method: 'pdf_compression',
+          compression_stats: result.compression_stats,
+          settings_used: result.settings_used,
+          message: result.message
+        };
+      } else {
+        throw new Error(result.error || result.message || 'PDF compression failed');
+      }
+    } catch (error) {
+      console.error('PDF compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressGif(
+    file: File,
+    options: GifCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for GIF compression
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: "gif",
+            output_format: "gif",
+            options: {
+              gif_undo_optimization: options.gif_undo_optimization || false,
+              gif_compression_level: options.gif_compression_level || 75,
+              gif_compress_reduce_frames: options.gif_compress_reduce_frames || 'no-change',
+              gif_optimize_transparency: options.gif_optimize_transparency || false,
+              gif_color: options.gif_color || 'reduce',
+              gif_compress_number_of_colors: options.gif_compress_number_of_colors || 256
+            }
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('GIF compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/gif_compression/compress-gif`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+      }
+      
+      const result = await response.json();
+      console.log('GIF compression result:', result);
+      
+      if (result.success) {
+        return {
+          success: true,
+          export_url: result.export_url,
+          output_format: result.output_format || 'gif',
+          input_format: result.input_format || 'gif',
+          conversion_method: 'gif_compression',
+          compression_stats: result.compression_stats,
+          settings_used: result.settings_used,
+          message: result.message
+        };
+      } else {
+        throw new Error(result.error || result.message || 'GIF compression failed');
+      }
+    } catch (error) {
+      console.error('GIF compression error:', error);
       throw error;
     }
   }

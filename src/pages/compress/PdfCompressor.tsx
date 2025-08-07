@@ -4,7 +4,7 @@ import { FileText } from "lucide-react";
 const PdfCompressor = () => {
   const config = {
     title: "PDF Compressor",
-    description: "Compress PDF documents to reduce file size for easier sharing and storage.",
+    description: "Our PDF compressor reduces file size while maintaining document quality. It optimizes images within PDFs, removes unnecessary metadata, and applies various compression techniques to achieve significant size reduction. You can also convert PDF pages to grayscale for additional compression.",
     inputFormat: "pdf",
     category: "document",
     acceptedFileTypes: ".pdf",

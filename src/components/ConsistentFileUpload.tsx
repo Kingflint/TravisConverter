@@ -15,6 +15,8 @@ import { AudioCompressionSettings, AudioCompressionOptions } from "@/components/
 import { WavCompressionModalSettings, WavCompressionOptions } from "@/components/WavCompressionModalSettings";
 import { JpegCompressionModalSettings, JpegCompressionOptions } from "@/components/JpegCompressionModalSettings";
 import { PngCompressionModalSettings, PngCompressionOptions } from "@/components/PngCompressionModalSettings";
+import { PdfCompressionModalSettings, PdfCompressionOptions } from "@/components/PdfCompressionModalSettings";
+import { GifCompressionModalSettings, GifCompressionOptions } from "@/components/GifCompressionModalSettings";
 import { useWidthSync } from "@/contexts/WidthSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -491,6 +493,15 @@ export const ConsistentFileUpload = ({
               />
             );
           }
+          // Check if it's a GIF file
+          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.gif')) {
+            return (
+              <GifCompressionModalSettings 
+                settings={modalSettings}
+                onSettingsChange={handleModalSettingsChange}
+              />
+            );
+          }
           return (
           <div className="p-4 space-y-4">
             <h3 className="text-lg font-medium">Image Settings</h3>
@@ -500,6 +511,15 @@ export const ConsistentFileUpload = ({
           </div>
         );
       case 'document':
+        // Check if it's a PDF file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.pdf')) {
+          return (
+            <PdfCompressionModalSettings 
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
         return (
           <div className="p-4 space-y-4">
             <h3 className="text-lg font-medium">Document Settings</h3>
@@ -517,11 +537,14 @@ export const ConsistentFileUpload = ({
     if (!file.downloadUrl) return;
     
     try {
-      // Use the same download logic as UploadedFileItem
+      // Use the same download logic as UploadedFileItem with CORS headers
       const response = await fetch(file.downloadUrl, {
+        method: 'GET',
         headers: {
           'ngrok-skip-browser-warning': 'true'
-        }
+        },
+        mode: 'cors',
+        credentials: 'omit'
       });
       
       if (!response.ok) {
@@ -864,7 +887,7 @@ export const ConsistentFileUpload = ({
                 )}
                 
                 {/* Settings icon - show for all categories and for JPEG/PNG compression */}
-                {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg') || file.file.name.toLowerCase().endsWith('.png')) && (
+                {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg') || file.file.name.toLowerCase().endsWith('.png') || file.file.name.toLowerCase().endsWith('.gif')) && (
                   <Button 
                     variant="ghost" 
                     size="sm" 

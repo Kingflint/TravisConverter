@@ -139,11 +139,14 @@ export const UploadedFileItem = ({
     
     setIsDownloading(true);
     try {
-      // Fetch the file with proper headers for ngrok
+      // Fetch the file with proper headers for ngrok and CORS
       const response = await fetch(urlToUse, {
+        method: 'GET',
         headers: {
           'ngrok-skip-browser-warning': 'true'
-        }
+        },
+        mode: 'cors',
+        credentials: 'omit'
       });
       
       if (!response.ok) {

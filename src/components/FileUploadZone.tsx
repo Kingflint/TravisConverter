@@ -226,7 +226,19 @@ export const FileUploadZone = ({
   }, [handleFileSelection]);
 
   const { getRootProps, getInputProps } = useDropzone({
-    onDrop,
+    onDrop: (accepted, rejected) => {
+      // Enforce GIF-only if acceptedFileTypes is '.gif'
+      if (acceptedFileTypes === '.gif') {
+        const nonGif = accepted.filter(f => !f.name.toLowerCase().endsWith('.gif'));
+        if (nonGif.length) {
+          toast({ title: 'Only .gif files are allowed on this tool', variant: 'destructive' });
+          return;
+        }
+      }
+      onDrop(accepted, rejected);
+    },
+    accept: acceptedFileTypes === '.gif' ? { 'image/gif': ['.gif'] } : undefined,
+    multiple: true,
     maxSize: maxFileSize,
     onDragEnter: () => setIsDragActive(true),
     onDragLeave: () => setIsDragActive(false),
