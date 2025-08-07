@@ -83,6 +83,10 @@ import ExtractImageFromPdf from "./pages/tools/ExtractImageFromPdf";
 import ExtractPagesFromPdf from "./pages/tools/ExtractPagesFromPdf";
 import PdfPageRemover from "./pages/tools/PdfPageRemover";
 
+// Demo Pages
+import PdfCardDemo from "./components/PdfCardDemo";
+import PdfCardLayoutDemo from "./components/PdfCardLayoutDemo";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -168,6 +172,10 @@ const App = () => (
             <Route path="/tools/rotate-pdf" element={<RotatePdf />} />
             <Route path="/tools/extract-image-from-pdf" element={<ExtractImageFromPdf />} />
             <Route path="/tools/extract-pages-from-pdf" element={<ExtractPagesFromPdf />} />
+
+            {/* Demo Routes */}
+            <Route path="/demo/pdf-card" element={<PdfCardDemo />} />
+            <Route path="/demo/pdf-card-layout" element={<PdfCardLayoutDemo />} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

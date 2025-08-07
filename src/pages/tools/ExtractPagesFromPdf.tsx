@@ -512,6 +512,8 @@ const ExtractPagesFromPdf = () => {
                                                                 onSelectionChange={(isSelected) => handlePageSelection(page.pageNumber, isSelected)}
                                                                 onZoom={() => handleZoom(page.id)}
                                                                 onRotate={() => handleRotate(page.id)}
+                                                                showRotationIcon={false}
+                                                                showDeleteIcon={false}
                                                             />
                                                         ))}
                                                     </>

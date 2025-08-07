@@ -143,10 +143,22 @@ export const navigationData: NavCategory[] = [
           { title: "PDF Split", href: "/tools/pdf-split" },
           { title: "PDF Page Remover", href: "/tools/pdf-page-remover" },
           { title: "Extract Pages from PDF", href: "/tools/extract-pages-from-pdf" },
-          { title: "Flatten PDF", href: "/tools/flatten-pdf" },
-          { title: "Unlock PDF", href: "/tools/unlock-pdf" },
+          // { title: "Flatten PDF", href: "/tools/flatten-pdf" },
+          // { title: "Unlock PDF", href: "/tools/unlock-pdf" },
           { title: "Rotate PDF", href: "/tools/rotate-pdf" },
           { title: "Extract image from PDF", href: "/tools/extract-image-from-pdf" },
+        ]
+      }
+    ]
+  },
+  {
+    title: "Development",
+    sections: [
+      {
+        title: "Components",
+        items: [
+          { title: "PDF Card Demo", href: "/demo/pdf-card" },
+          { title: "PDF Card Layout Demo", href: "/demo/pdf-card-layout" },
         ]
       }
     ]
