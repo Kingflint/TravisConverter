@@ -3,7 +3,7 @@ import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Upload, ChevronDown, X, Settings, Cloud, HardDrive, Link, Download, RotateCw, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { VideoConversionSettings } from "@/components/VideoConversionSettings";
@@ -14,6 +14,7 @@ import { AudioCompressionModalSettings } from "@/components/AudioCompressionModa
 import { AudioCompressionSettings, AudioCompressionOptions } from "@/components/AudioCompressionSettings";
 import { WavCompressionModalSettings, WavCompressionOptions } from "@/components/WavCompressionModalSettings";
 import { JpegCompressionModalSettings, JpegCompressionOptions } from "@/components/JpegCompressionModalSettings";
+import { PngCompressionModalSettings, PngCompressionOptions } from "@/components/PngCompressionModalSettings";
 import { useWidthSync } from "@/contexts/WidthSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -146,18 +147,32 @@ export const ConsistentFileUpload = ({
       return true;
     }
     
-    // Special validation for JPEG compressor - only allow .jpeg files
-    if (category === 'image' && acceptedFileTypes === '.jpeg') {
+    // Special validation for JPEG compressor - only allow .jpeg/.jpg files
+    if (category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))) {
       const extension = file.name.split('.').pop()?.toLowerCase();
-      if (!extension || extension !== 'jpeg') {
+      if (!extension || (extension !== 'jpeg' && extension !== 'jpg')) {
         toast({
           title: "Invalid file type",
-          description: `"${file.name}" is not a .jpeg file. Only .jpeg files are allowed for JPEG compression.`,
+          description: `"${file.name}" is not a .jpeg/.jpg file. Only .jpeg/.jpg files are allowed for JPEG compression.`,
           variant: "destructive",
         });
         return false;
       }
-      return true;
+      return true; // Skip general validation for specific JPEG compressor
+    }
+    
+    // Special validation for PNG compressor - only allow .png files
+    if (category === 'image' && acceptedFileTypes === '.png') {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (!extension || extension !== 'png') {
+        toast({
+          title: "Invalid file type",
+          description: `"${file.name}" is not a .png file. Only .png files are allowed for PNG compression.`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      return true; // Skip general validation for specific PNG compressor
     }
     
     if (!category) return true; // No validation if no category specified
@@ -253,11 +268,27 @@ export const ConsistentFileUpload = ({
     onDrop,
     maxSize: maxFileSize,
     multiple: allowMultiple,
-    accept: category === 'image' && acceptedFileTypes === '.jpeg' 
-      ? { 'image/jpeg': ['.jpeg'] } 
-      : acceptedFileTypes !== "*" 
-        ? { [acceptedFileTypes]: [] } 
-        : undefined,
+    accept: category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))
+      ? { 'image/jpeg': ['.jpeg', '.jpg'] } 
+      : category === 'image' && acceptedFileTypes === '.png'
+        ? { 'image/png': ['.png'] }
+        : acceptedFileTypes !== "*" 
+          ? acceptedFileTypes.split(',').reduce((acc, type) => {
+              if (type.startsWith('.')) {
+                // Convert file extension to MIME type
+                if (type === '.jpeg' || type === '.jpg') {
+                  acc['image/jpeg'] = ['.jpeg', '.jpg'];
+                } else if (type === '.png') {
+                  acc['image/png'] = ['.png'];
+                } else if (type === '.pdf') {
+                  acc['application/pdf'] = ['.pdf'];
+                }
+              } else if (type.startsWith('image/')) {
+                acc[type] = [];
+              }
+              return acc;
+            }, {} as Record<string, string[]>)
+          : undefined,
     onDragEnter: () => setIsDragActive(true),
     onDragLeave: () => setIsDragActive(false),
     onDropAccepted: () => setIsDragActive(false),
@@ -270,9 +301,12 @@ export const ConsistentFileUpload = ({
     input.type = 'file';
     input.multiple = allowMultiple;
     
-    // Special handling for JPEG compressor - only allow .jpeg files
-    if (category === 'image' && acceptedFileTypes === '.jpeg') {
-      input.accept = '.jpeg';
+    // Special handling for JPEG compressor - only allow .jpeg/.jpg files
+    if (category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))) {
+      input.accept = '.jpeg,.jpg';
+    // Special handling for PNG compressor - only allow .png files
+    } else if (category === 'image' && acceptedFileTypes === '.png') {
+      input.accept = '.png';
     } else if (category) {
       const validations = getFileTypeValidations();
       const allowedExtensions = validations[category as keyof typeof validations];
@@ -440,9 +474,18 @@ export const ConsistentFileUpload = ({
         );
                       case 'image':
           // Check if it's a JPEG file
-          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg')) {
+          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg') || selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpg')) {
             return (
               <JpegCompressionModalSettings 
+                settings={modalSettings}
+                onSettingsChange={handleModalSettingsChange}
+              />
+            );
+          }
+          // Check if it's a PNG file
+          if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.png')) {
+            return (
+              <PngCompressionModalSettings 
                 settings={modalSettings}
                 onSettingsChange={handleModalSettingsChange}
               />
@@ -820,8 +863,8 @@ export const ConsistentFileUpload = ({
                   </Button>
                 )}
                 
-                {/* Settings icon - show for all categories except simple image compression */}
-                {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg')) && (
+                {/* Settings icon - show for all categories and for JPEG/PNG compression */}
+                {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg') || file.file.name.toLowerCase().endsWith('.png')) && (
                   <Button 
                     variant="ghost" 
                     size="sm" 
@@ -974,6 +1017,14 @@ export const ConsistentFileUpload = ({
                   : 'Advanced Options'
                 }
               </DialogTitle>
+              <DialogDescription>
+                {selectedFileForSettings?.fileType === 'audio' && category === 'audio' 
+                  ? 'Configure audio compression settings for your file' 
+                  : selectedFileForSettings?.fileType === 'video' && category === 'video'
+                  ? 'Configure video compression settings for your file'
+                  : 'Configure advanced compression settings for your file'
+                }
+              </DialogDescription>
             </DialogHeader>
             {renderSettingsContent()}
           </DialogContent>

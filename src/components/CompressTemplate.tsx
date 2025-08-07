@@ -8,6 +8,7 @@ import { VideoCompressionSettings } from "@/components/VideoCompressionSettings"
 import { AudioCompressionSettings } from "@/components/AudioCompressionSettings";
 import { WavCompressionSettings } from "@/components/WavCompressionSettings";
 import { JpegCompressionSettings } from "@/components/JpegCompressionSettings";
+import { PngCompressionSettings } from "@/components/PngCompressionSettings";
 import { HowToCompressSection } from "@/components/HowToCompressSection";
 import { FeatureSection } from "@/components/FeatureSection";
 import { Footer } from "@/components/Footer";
@@ -86,7 +87,15 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
     jpegTargetHeight: 0,
     jpegResizePercentage: 100,
     jpegUseGrayscale: false,
-    jpegReduceChromaSampling: true
+    jpegReduceChromaSampling: true,
+    // PNG compression settings
+    pngCompressionQuality: 60,
+    pngCompressionSpeed: 4,
+    pngColors: 256,
+    compressPngResizeOutput: 'keep_original',
+    targetWidth: 0,
+    targetHeight: 0,
+    resizePercentage: 100
   });
   const { toast } = useToast();
 
@@ -231,10 +240,24 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                             result = await backendConversionService.compressAudio(file.file, audioSettings);
                           }
                         } else if (config.category === 'image') {
-                          // Use appropriate image compression based on file type
-                          if (file.file.name.toLowerCase().endsWith('.jpeg')) {
-                            console.log(`Compressing JPEG file ${file.file.name} with settings:`, settings);
-                            result = await backendConversionService.compressJpeg(file.file, settings);
+                          // Use appropriate image compression based on file type with individual settings
+                          const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+                          const fileSettings = allFileSettings[file.id];
+                          const imageSettings = fileSettings || settings;
+                          console.log('File compression settings lookup:', {
+                            fileId: file.id,
+                            hasFileSettings: !!fileSettings,
+                            fileSettings,
+                            globalSettings: settings,
+                            finalImageSettings: imageSettings
+                          });
+                          
+                          if (file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg')) {
+                            console.log(`Compressing JPEG file ${file.file.name} with settings:`, imageSettings);
+                            result = await backendConversionService.compressJpeg(file.file, imageSettings);
+                          } else if (file.file.name.toLowerCase().endsWith('.png')) {
+                            console.log(`Compressing PNG file ${file.file.name} with settings:`, imageSettings);
+                            result = await backendConversionService.compressPng(file.file, imageSettings);
                           } else {
                             console.log(`Compressing image file ${file.file.name}`);
                             result = await backendConversionService.compressImage(file.file);
@@ -398,30 +421,7 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
         </section>
 
 
-        {!uploadedFiles.length && (
-          <section className="py-8">
-            <div className="container px-4">
-              {config.category === "video" ? (
-                <VideoCompressionSettings settings={settings} onSettingsChange={setSettings} />
-              ) : config.category === "audio" && config.inputFormat === "audio" ? (
-                config.acceptedFileTypes.includes("wav") ? (
-                  <WavCompressionSettings settings={settings} onSettingsChange={setSettings} />
-                ) : (
-                  <AudioCompressionSettings settings={settings} onSettingsChange={setSettings} />
-                )
-              ) : config.category === "image" ? (
-                config.acceptedFileTypes.includes(".jpeg") ? (
-                  <JpegCompressionSettings settings={settings} onSettingsChange={setSettings} />
-                ) : (
-                  // No advanced settings for other image compression - simple compression only
-                  null
-                )
-              ) : (
-                <AdvancedSettings settings={settings} onSettingsChange={setSettings} />
-              )}
-            </div>
-          </section>
-        )}
+
 
         <HowToCompressSection type={config.category as "video" | "audio" | "image" | "document"} />
         
