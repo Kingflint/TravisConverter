@@ -57,7 +57,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
   // Fixed format means the output format is predetermined and cannot be changed
   const isFixedFormat = config.outputFormat && (
     // Traditional fixed format (specific input to specific output)
-    (config.inputFormat !== "audio" && config.inputFormat !== "video" && config.inputFormat !== "image" && config.inputFormat !== "document" && config.inputFormat !== "pdf") ||
+    (config.inputFormat !== "audio" && config.inputFormat !== "video" && config.inputFormat !== "image" && config.inputFormat !== "document" && config.inputFormat !== "pdf" && config.inputFormat !== "archive") ||
     // Cross-category converters (e.g., video-to-mp3, where video input produces audio output)
     (config.title.toLowerCase().includes(" to ") && 
      ((config.category === "video" && config.outputFormat === "mp3") ||
@@ -80,6 +80,8 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
       return ['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'];
     } else if (config.category === 'document') {
       return ['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'];
+    } else if (config.category === 'archive') {
+      return ['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'];
     }
     
     return [config.outputFormat];

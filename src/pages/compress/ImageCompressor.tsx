@@ -1,17 +1,18 @@
-import { CompressTemplate } from "@/components/CompressTemplate";
-import { Image } from "lucide-react";
+import React from 'react';
+import { CompressTemplate } from '@/components/CompressTemplate';
+import { Image } from 'lucide-react';
+
+const config = {
+  title: "Image Compressor",
+  description: "Compress image files to reduce file size while maintaining quality.",
+  inputFormat: "image",
+  category: "image",
+  acceptedFileTypes: "image/jpeg,image/png,image/webp,image/bmp,image/tiff,image/gif",
+  maxFileSize: 100 * 1024 * 1024, // 100MB
+  icon: <Image className="w-4 h-4 mr-1" />
+};
 
 const ImageCompressor = () => {
-  const config = {
-    title: "Image Compressor",
-    description: "Compress images to reduce file size while maintaining visual quality.",
-    inputFormat: "image",
-    category: "image",
-    acceptedFileTypes: "image/*",
-    maxFileSize: 50 * 1024 * 1024, // 50MB
-    icon: <Image className="w-4 h-4 mr-1" />
-  };
-
   return <CompressTemplate config={config} />;
 };
 

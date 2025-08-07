@@ -3,7 +3,7 @@ import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -929,6 +929,9 @@ export const FileUploadZone = ({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Upload from URL</DialogTitle>
+            <DialogDescription>
+              Enter a URL to upload a file directly from the web.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -958,6 +961,9 @@ export const FileUploadZone = ({
         <DialogContent className="sm:max-w-md max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Conversion Settings</DialogTitle>
+            <DialogDescription>
+              Configure your conversion settings for this file.
+            </DialogDescription>
           </DialogHeader>
           {renderSettingsContent()}
           <div className="flex justify-end space-x-2 pt-4 border-t">

@@ -59,6 +59,12 @@ export const UploadedFileItem = ({
     }
     if (conversionResult) {
       setConversionResultState(conversionResult);
+      console.log('UploadedFileItem - conversionResult received:', conversionResult);
+      // Update output format from conversion result if available
+      if (conversionResult.output_format) {
+        console.log('UploadedFileItem - updating output format to:', conversionResult.output_format);
+        setSelectedOutputFormatState(conversionResult.output_format);
+      }
     }
     setIsConverting(conversionStatus === 'converting');
   }, [selectedOutputFormat, conversionResult, conversionStatus]);
@@ -147,9 +153,15 @@ export const UploadedFileItem = ({
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       
+      // Get the correct extension from the conversion result or fallback to selected format
+      const outputExtension = conversionResultState?.output_format || selectedOutputFormatState || 'mp4';
+      console.log('Download - conversionResultState:', conversionResultState);
+      console.log('Download - selectedOutputFormatState:', selectedOutputFormatState);
+      console.log('Download - final outputExtension:', outputExtension);
+      
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${file.name.split('.')[0]}.${selectedOutputFormatState}`;
+      link.download = `${file.name.split('.')[0]}.${outputExtension}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

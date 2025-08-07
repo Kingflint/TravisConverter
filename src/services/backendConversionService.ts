@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:5000';
+const BASE_URL = 'https://a352bbf987ec.ngrok-free.app';
 
 export interface ConversionOptions {
   quality?: number;
@@ -36,6 +36,58 @@ export interface ConversionOptions {
   optimize_background?: boolean;
 }
 
+export interface VideoCompressionOptions {
+  videoCodec?: string;
+  videoBitrate?: number;
+  compressionLevel?: number;
+  resolution?: string;
+  frameRate?: string;
+  removeAudio?: boolean;
+  audioCodec?: string;
+  audioBitrate?: number;
+  twoPassEncoding?: boolean;
+  optimizeForWeb?: boolean;
+}
+
+export interface AudioCompressionOptions {
+  compressionMethod?: 'target_file_size_percentage' | 'target_file_size_mb' | 'target_audio_quality';
+  targetSizePercentage?: number;
+  targetSizeMB?: number;
+  audioQuality?: 'high' | 'medium' | 'low';
+}
+
+export interface WavCompressionOptions {
+  compressionLevel?: 'low' | 'medium' | 'strong';
+}
+
+export interface ImageCompressionOptions {
+  // No options needed for simple image compression
+}
+
+export interface JpegCompressionOptions {
+  compressionMethod?: 'by_quality' | 'target_file_size' | 'target_file_size_percentage' | 'lossless';
+  imageQuality?: number;
+  targetFileSize?: number;
+  targetFileSizePercentage?: number;
+  compressionType?: 'progressive' | 'normal';
+  resizeOutput?: 'keep_original_size' | 'by_width' | 'by_height' | 'by_width_height' | 'by_percentage';
+  targetWidth?: number;
+  targetHeight?: number;
+  resizePercentage?: number;
+  useGrayscale?: boolean;
+  reduceChromaSampling?: boolean;
+}
+
+export interface PngCompressionOptions {
+  pngCompressionQuality?: number;
+  pngCompressionSpeed?: number;
+  pngColors?: number;
+  compressPngResizeOutput?: 'keep_original' | 'by_width' | 'by_height' | 'by_width_height' | 'by_percentage';
+  targetWidth?: number;
+  targetHeight?: number;
+  resizePercentage?: number;
+}
+
 export interface ConversionResult {
   success: boolean;
   export_url?: string;
@@ -46,6 +98,13 @@ export interface ConversionResult {
     width: number;
     height: number;
   };
+  compression_stats?: {
+    original_size: number;
+    compressed_size: number;
+    compression_ratio: string;
+    size_reduction: string;
+  };
+  settings_used?: any;
   error?: string;
   message?: string;
 }
@@ -96,6 +155,27 @@ class BackendConversionService {
       return '/api/document/document-convert';
     }
     
+    // Handle archive conversions
+    if (category === 'archive') {
+      const archiveEndpoints: Record<string, string> = {
+        'zip-rar': '/api/archive/zip-to-rar',
+        'rar-zip': '/api/archive/rar-to-zip',
+        '7z-zip': '/api/archive/7z-to-zip',
+        'targz-zip': '/api/archive/tar-gz-to-zip',
+        'tgz-zip': '/api/archive/tar-gz-to-zip'
+      };
+      
+      const archiveKey = `${input}-${output}`;
+      console.log('Archive conversion mapping:', { input, output, archiveKey, endpoint: archiveEndpoints[archiveKey] });
+      
+      if (archiveEndpoints[archiveKey]) {
+        return archiveEndpoints[archiveKey];
+      }
+      
+      // Default archive conversion for any other combinations
+      return '/api/archive/convert';
+    }
+
     // Handle GIF conversions first
     const gifEndpoints: Record<string, string> = {
       'video-gif': '/api/gif/video-to-gif',
@@ -369,6 +449,590 @@ class BackendConversionService {
       }
     } catch (error) {
       console.error('GIF conversion error:', error);
+      throw error;
+    }
+  }
+
+  async compressVideo(
+    file: File,
+    options: VideoCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for video compression
+      const inputBody = {
+        tasks: {
+          compress: {
+            options
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('Video compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/video_compression/compress-video`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw video compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+        console.log('Parsed video compression result:', result);
+        console.log('Output format from backend:', result.output_format);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'Video compression failed');
+      }
+    } catch (error) {
+      console.error('Video compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressAudio(
+    file: File,
+    options: AudioCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for audio compression - matching the sample structure
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: "mp3",
+            output_format: "mp3",
+            options: {
+              compression_method: options.compressionMethod === 'target_file_size_percentage' ? 'percentage' : 
+                               options.compressionMethod === 'target_file_size_mb' ? 'mb' : 
+                               options.compressionMethod === 'target_audio_quality' ? 'quality' : 'percentage',
+              target_size_percentage: options.targetSizePercentage || 40,
+              target_size_mb: options.targetSizeMB || 5,
+              audio_quality: options.audioQuality || 'medium'
+            }
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('Audio compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/audio_compression/compress-audio`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw audio compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+        console.log('Parsed audio compression result:', result);
+        console.log('Output format from backend:', result.output_format);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'Audio compression failed');
+      }
+    } catch (error) {
+      console.error('Audio compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressWav(
+    file: File,
+    options: WavCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for WAV compression
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: "wav",
+            output_format: "wav",
+            options: {
+              wav_compression_level: options.compressionLevel || 'medium'
+            }
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('WAV compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/wav_compression/compress-wav`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw WAV compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+        console.log('Parsed WAV compression result:', result);
+        console.log('Output format from backend:', result.output_format);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'WAV compression failed');
+      }
+    } catch (error) {
+      console.error('WAV compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressImage(
+    file: File,
+    options: ImageCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Get file extension to determine input format
+      const fileName = file.name.toLowerCase();
+      let inputFormat = 'jpeg';
+      if (fileName.endsWith('.png')) inputFormat = 'png';
+      else if (fileName.endsWith('.webp')) inputFormat = 'webp';
+      else if (fileName.endsWith('.bmp')) inputFormat = 'bmp';
+      else if (fileName.endsWith('.tiff') || fileName.endsWith('.tif')) inputFormat = 'tiff';
+      else if (fileName.endsWith('.gif')) inputFormat = 'gif';
+      
+      // Create the input_body JSON for image compression
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: inputFormat,
+            output_format: inputFormat
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('Image compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/image_compression/compress-image`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw image compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+        console.log('Parsed image compression result:', result);
+        console.log('Output format from backend:', result.output_format);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'Image compression failed');
+      }
+    } catch (error) {
+      console.error('Image compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressJpeg(
+    file: File,
+    options: JpegCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for JPEG compression
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: "jpeg",
+            output_format: "jpeg",
+            options: {
+              jpeg_compression_method: options.compressionMethod || 'by_quality',
+              jpeg_image_quality: options.imageQuality || 66,
+              jpeg_target_file_size: options.targetFileSize || 100,
+              jpeg_target_file_size_percentage: options.targetFileSizePercentage || 20,
+              jpeg_compression_type: options.compressionType || 'progressive',
+              jpeg_resize_output: options.resizeOutput || 'keep_original_size',
+              jpeg_target_width: options.targetWidth || 0,
+              jpeg_target_height: options.targetHeight || 0,
+              jpeg_resize_percentage: options.resizePercentage || 100,
+              jpeg_use_grayscale: options.useGrayscale || false,
+              jpeg_reduce_chroma_sampling: options.reduceChromaSampling !== false
+            }
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('JPEG compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/jpeg_compression/compress-jpeg`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw JPEG compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+        console.log('Parsed JPEG compression result:', result);
+        console.log('Output format from backend:', result.output_format);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'JPEG compression failed');
+      }
+    } catch (error) {
+      console.error('JPEG compression error:', error);
+      throw error;
+    }
+  }
+
+  async compressPng(
+    file: File,
+    options: PngCompressionOptions = {}
+  ): Promise<ConversionResult> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Create the input_body JSON for PNG compression
+      const inputBody = {
+        tasks: {
+          import: {
+            operation: "import/upload"
+          },
+          compress: {
+            operation: "compress",
+            input: "import",
+            input_format: "png",
+            output_format: "png",
+            options: {
+              png_compression_quality: options.pngCompressionQuality || 60,
+              png_compression_speed: options.pngCompressionSpeed || 4,
+              png_colors: options.pngColors || 256,
+              compress_png_resize_output: options.compressPngResizeOutput || 'keep_original',
+              target_width: options.targetWidth || 0,
+              target_height: options.targetHeight || 0,
+              resize_percentage: options.resizePercentage || 100
+            }
+          },
+          "export-url": {
+            operation: "export/url",
+            input: ["compress"]
+          }
+        }
+      };
+      
+      formData.append('input_body', JSON.stringify(inputBody));
+      
+      console.log('PNG compression details:', { options, inputBody });
+      
+      const response = await fetch(`${BASE_URL}/api/png_compression/compress-png`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('HTTP Error Response:', response.status, errorText);
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.error || errorData.message || `HTTP ${response.status}: ${errorText}`);
+        } catch (parseError) {
+          throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        }
+      }
+      
+      const responseText = await response.text();
+      console.log('Raw PNG compression response:', responseText);
+      
+      let result;
+      try {
+        result = JSON.parse(responseText);
+        console.log('Parsed PNG compression result:', result);
+        console.log('Output format from backend:', result.output_format);
+      } catch (parseError) {
+        console.error('JSON Parse Error:', parseError);
+        throw new Error(`Invalid JSON response: ${responseText}`);
+      }
+      
+      if (result.success) {
+        // Convert export_url to full URL and fix path
+        let downloadUrl = result.export_url || result.download_url;
+        
+        if (downloadUrl) {
+          // Replace /static/ with /download/ in the path
+          if (downloadUrl.includes('/static/')) {
+            downloadUrl = downloadUrl.replace('/static/', '/download/');
+          }
+          
+          // Add base URL if not already a full URL
+          if (!downloadUrl.startsWith('http')) {
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
+          }
+        }
+        
+        return {
+          ...result,
+          export_url: downloadUrl
+        };
+      } else {
+        throw new Error(result.error || result.message || 'PNG compression failed');
+      }
+    } catch (error) {
+      console.error('PNG compression error:', error);
       throw error;
     }
   }

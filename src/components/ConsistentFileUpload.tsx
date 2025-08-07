@@ -3,14 +3,23 @@ import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Upload, ChevronDown, X, Settings, Cloud, HardDrive, Link, Download, RotateCw, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { VideoConversionSettings } from "@/components/VideoConversionSettings";
+import { VideoCompressionSettings } from "@/components/VideoCompressionSettings";
+import { VideoCompressionModalSettings } from "@/components/VideoCompressionModalSettings";
 import { AudioConversionSettings } from "@/components/AudioConversionSettings";
+import { AudioCompressionModalSettings } from "@/components/AudioCompressionModalSettings";
+import { AudioCompressionSettings, AudioCompressionOptions } from "@/components/AudioCompressionSettings";
+import { WavCompressionModalSettings, WavCompressionOptions } from "@/components/WavCompressionModalSettings";
+import { JpegCompressionModalSettings, JpegCompressionOptions } from "@/components/JpegCompressionModalSettings";
+import { PngCompressionModalSettings, PngCompressionOptions } from "@/components/PngCompressionModalSettings";
+import { PdfCompressionModalSettings, PdfCompressionOptions } from "@/components/PdfCompressionModalSettings";
+import { GifCompressionModalSettings, GifCompressionOptions } from "@/components/GifCompressionModalSettings";
+import { useWidthSync } from "@/contexts/WidthSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import AdvancedSettings, { AdvancedSettingsData } from "@/components/ui/advanced-settings";
 
 interface UploadedFile {
   id: string;
@@ -23,6 +32,7 @@ interface UploadedFile {
   progress?: number;
   downloadUrl?: string;
   conversionResult?: any;
+  individualSettings?: any; // Store individual settings per file
 }
 
 interface ConsistentFileUploadProps {
@@ -36,11 +46,6 @@ interface ConsistentFileUploadProps {
   isFixedFormat?: boolean; // True for routes like "mp3-to-ogg"
   inputFormat?: string; // Specific input format for fixed routes
   onConvert?: (files: UploadedFile[], outputFormat: string, updateFileStatus?: (fileId: string, updates: Partial<UploadedFile>) => void) => Promise<void>;
-  advancedSettings?: AdvancedSettingsData;
-  onAdvancedSettingsChange?: (settings: AdvancedSettingsData) => void;
-  onOpenAdvancedSettings?: () => void;
-  buttonTitle?: string;
-  onButtonClicked?: () => void;
 }
 
 export const ConsistentFileUpload = ({
@@ -53,22 +58,50 @@ export const ConsistentFileUpload = ({
   category,
   isFixedFormat = false,
   inputFormat,
-  onConvert,
-  advancedSettings,
-  onAdvancedSettingsChange,
-  onOpenAdvancedSettings,
-  buttonTitle,
-  onButtonClicked
+  onConvert
 }: ConsistentFileUploadProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [selectedFileForSettings, setSelectedFileForSettings] = useState<UploadedFile | null>(null);
   const [isConverting, setIsConverting] = useState(false);
+  const [modalSettings, setModalSettings] = useState<any>({
+    // Video compression settings
+    videoCodec: 'h264',
+    videoBitrate: 2000,
+    compressionLevel: 23,
+    resolution: 'original',
+    frameRate: 'original',
+    removeAudio: false,
+    audioCodec: 'aac',
+    audioBitrate: 128,
+    twoPassEncoding: false,
+    optimizeForWeb: true,
+    // Audio compression settings
+    compressionMethod: 'target_file_size_percentage',
+    targetSizePercentage: 40,
+    targetSizeMB: 5,
+    audioQuality: 'medium',
+    // WAV compression settings
+    wavCompressionLevel: 'medium',
+    // JPEG compression settings
+    jpegCompressionMethod: 'by_quality',
+    jpegImageQuality: 66,
+    jpegTargetFileSize: 100,
+    jpegTargetFileSizePercentage: 20,
+    jpegCompressionType: 'progressive',
+    jpegResizeOutput: 'keep_original_size',
+    jpegTargetWidth: 0,
+    jpegTargetHeight: 0,
+    jpegResizePercentage: 100,
+    jpegUseGrayscale: false,
+    jpegReduceChromaSampling: true
+  });
   const [batchOutputFormat, setBatchOutputFormat] = useState<string>(
     isFixedFormat ? (defaultOutputFormat || "select") : "select"
   );
   const { toast } = useToast();
+  const { uploadZoneRef } = useWidthSync();
 
   // File type validation based on extensions
   const getFileTypeValidations = () => {
@@ -77,11 +110,18 @@ export const ConsistentFileUpload = ({
       audio: ['mp3', 'wav', 'aac', 'flac', 'ogg', 'wma', 'm4a', 'aiff'],
       image: ['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'],
       document: ['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx', 'pages'],
-      archive: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz']
+      archive: ['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip']
     };
   };
 
   const detectFileType = (fileName: string): 'video' | 'audio' | 'image' | 'document' | 'archive' | 'unknown' => {
+    const lowerFileName = fileName.toLowerCase();
+
+    // Check for compound extensions first (tar.gz, tar.bz2, etc.)
+    if (lowerFileName.endsWith('.tar.gz')) return 'archive';
+    if (lowerFileName.endsWith('.tar.bz2')) return 'archive';
+    if (lowerFileName.endsWith('.tar.xz')) return 'archive';
+
     const extension = fileName.split('.').pop()?.toLowerCase();
     if (!extension) return 'unknown';
 
@@ -109,6 +149,34 @@ export const ConsistentFileUpload = ({
       return true;
     }
 
+    // Special validation for JPEG compressor - only allow .jpeg/.jpg files
+    if (category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))) {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (!extension || (extension !== 'jpeg' && extension !== 'jpg')) {
+        toast({
+          title: "Invalid file type",
+          description: `"${file.name}" is not a .jpeg/.jpg file. Only .jpeg/.jpg files are allowed for JPEG compression.`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      return true; // Skip general validation for specific JPEG compressor
+    }
+
+    // Special validation for PNG compressor - only allow .png files
+    if (category === 'image' && acceptedFileTypes === '.png') {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      if (!extension || extension !== 'png') {
+        toast({
+          title: "Invalid file type",
+          description: `"${file.name}" is not a .png file. Only .png files are allowed for PNG compression.`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      return true; // Skip general validation for specific PNG compressor
+    }
+
     if (!category) return true; // No validation if no category specified
 
     const fileType = detectFileType(file.name);
@@ -117,7 +185,20 @@ export const ConsistentFileUpload = ({
 
     if (!allowedExtensions) return true; // Unknown category, skip validation
 
-    const extension = file.name.split('.').pop()?.toLowerCase();
+    // Check for compound extensions first
+    const lowerFileName = file.name.toLowerCase();
+    let extension = file.name.split('.').pop()?.toLowerCase();
+
+    // Handle compound archive extensions
+    if (category === 'archive') {
+      if (lowerFileName.endsWith('.tar.gz')) {
+        extension = 'targz'; // Map .tar.gz files to internal 'targz' format
+      } else if (lowerFileName.endsWith('.tar.bz2')) {
+        extension = 'tar.bz2';
+      } else if (lowerFileName.endsWith('.tar.xz')) {
+        extension = 'tar.xz';
+      }
+    }
 
     if (!extension || !allowedExtensions.includes(extension)) {
       toast({
@@ -189,7 +270,27 @@ export const ConsistentFileUpload = ({
     onDrop,
     maxSize: maxFileSize,
     multiple: allowMultiple,
-    accept: acceptedFileTypes !== "*" ? { [acceptedFileTypes]: [] } : undefined,
+    accept: category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))
+      ? { 'image/jpeg': ['.jpeg', '.jpg'] }
+      : category === 'image' && acceptedFileTypes === '.png'
+        ? { 'image/png': ['.png'] }
+        : acceptedFileTypes !== "*"
+          ? acceptedFileTypes.split(',').reduce((acc, type) => {
+            if (type.startsWith('.')) {
+              // Convert file extension to MIME type
+              if (type === '.jpeg' || type === '.jpg') {
+                acc['image/jpeg'] = ['.jpeg', '.jpg'];
+              } else if (type === '.png') {
+                acc['image/png'] = ['.png'];
+              } else if (type === '.pdf') {
+                acc['application/pdf'] = ['.pdf'];
+              }
+            } else if (type.startsWith('image/')) {
+              acc[type] = [];
+            }
+            return acc;
+          }, {} as Record<string, string[]>)
+          : undefined,
     onDragEnter: () => setIsDragActive(true),
     onDragLeave: () => setIsDragActive(false),
     onDropAccepted: () => setIsDragActive(false),
@@ -201,7 +302,14 @@ export const ConsistentFileUpload = ({
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = allowMultiple;
-    if (category) {
+
+    // Special handling for JPEG compressor - only allow .jpeg/.jpg files
+    if (category === 'image' && (acceptedFileTypes === '.jpeg,.jpg' || acceptedFileTypes.includes('.jpeg'))) {
+      input.accept = '.jpeg,.jpg';
+      // Special handling for PNG compressor - only allow .png files
+    } else if (category === 'image' && acceptedFileTypes === '.png') {
+      input.accept = '.png';
+    } else if (category) {
       const validations = getFileTypeValidations();
       const allowedExtensions = validations[category as keyof typeof validations];
       if (allowedExtensions) {
@@ -210,6 +318,7 @@ export const ConsistentFileUpload = ({
     } else {
       input.accept = acceptedFileTypes !== "*" ? acceptedFileTypes : undefined;
     }
+
     input.onchange = (event) => {
       const files = Array.from((event.target as HTMLInputElement).files || []);
       if (files.length > 0) {
@@ -244,7 +353,7 @@ export const ConsistentFileUpload = ({
       if (currentExtension === format.toLowerCase()) {
         toast({
           title: "Same format detected",
-          description: `File is already in ${format.toUpperCase()} format. Please select a different output format.`,
+          description: `File is already in ${format === 'targz' ? 'TAR.GZ' : format.toUpperCase()} format. Please select a different output format.`,
           variant: "destructive"
         });
         return;
@@ -270,7 +379,7 @@ export const ConsistentFileUpload = ({
       if (sameFormatFiles.length > 0) {
         toast({
           title: "Same format detected",
-          description: `${sameFormatFiles.length} file(s) already in ${format.toUpperCase()} format. They will be skipped.`,
+          description: `${sameFormatFiles.length} file(s) already in ${format === 'targz' ? 'TAR.GZ' : format.toUpperCase()} format. They will be skipped.`,
           variant: "destructive"
         });
       }
@@ -289,39 +398,110 @@ export const ConsistentFileUpload = ({
 
   const openSettingsModal = (file: UploadedFile) => {
     setSelectedFileForSettings(file);
+    // Load the file's individual settings or use defaults
+    const fileSettings = file.individualSettings || modalSettings;
+    setModalSettings(fileSettings);
     setSettingsModalOpen(true);
   };
 
-  const handleSettingsClick = () => {
-    if (onOpenAdvancedSettings) {
-      onOpenAdvancedSettings();
-    } else {
-      // Fallback to original behavior for other file types
-      if (selectedFileForSettings) {
-        setSettingsModalOpen(true);
-      }
+  const handleModalSettingsChange = (newSettings: any) => {
+    setModalSettings(newSettings);
+
+    // Store individual settings for the selected file
+    if (selectedFileForSettings) {
+      setUploadedFiles(prev => prev.map(file =>
+        file.id === selectedFileForSettings.id
+          ? { ...file, individualSettings: newSettings }
+          : file
+      ));
+
+      // Also store in sessionStorage for access during compression
+      const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+      allFileSettings[selectedFileForSettings.id] = newSettings;
+      sessionStorage.setItem('fileCompressionSettings', JSON.stringify(allFileSettings));
+
+      console.log(`Settings updated for file ${selectedFileForSettings.name}:`, newSettings);
     }
   };
 
   const renderSettingsContent = () => {
     if (!selectedFileForSettings) return null;
 
-    switch (selectedFileForSettings.fileType) {
-      case 'video':
+    // For audio compressor pages, show appropriate compression settings
+    if (category === "audio") {
+      // Check if it's a WAV file
+      if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.wav')) {
         return (
-          <VideoConversionSettings
-            inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
-            outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
+          <WavCompressionModalSettings
+            settings={modalSettings}
+            onSettingsChange={handleModalSettingsChange}
           />
         );
+      } else {
+        return (
+          <AudioCompressionModalSettings
+            settings={modalSettings}
+            onSettingsChange={handleModalSettingsChange}
+          />
+        );
+      }
+    }
+
+    // Check if we're in a compression context (category is "video" for compression)
+    const isCompressionContext = category === "video";
+
+    switch (selectedFileForSettings.fileType) {
+      case 'video':
+        if (isCompressionContext) {
+          return (
+            <VideoCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        } else {
+          return (
+            <VideoConversionSettings
+              inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
+              outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
+            />
+          );
+        }
       case 'audio':
         return (
           <AudioConversionSettings
-            inputFormat={selectedFileForSettings.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
+            inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
             outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
           />
         );
       case 'image':
+        // Check if it's a JPEG file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpeg') || selectedFileForSettings?.file.name.toLowerCase().endsWith('.jpg')) {
+          return (
+            <JpegCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
+        // Check if it's a PNG file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.png')) {
+          return (
+            <PngCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
+        // Check if it's a GIF file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.gif')) {
+          return (
+            <GifCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
         return (
           <div className="p-4 space-y-4">
             <h3 className="text-lg font-medium">Image Settings</h3>
@@ -331,20 +511,25 @@ export const ConsistentFileUpload = ({
           </div>
         );
       case 'document':
-        return (
-          <div className="p-4">
-            <AdvancedSettings
-              onApplyToAll={onAdvancedSettingsChange}
-              defaultSettings={advancedSettings}
+        // Check if it's a PDF file
+        if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.pdf')) {
+          return (
+            <PdfCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
             />
+          );
+        }
+        return (
+          <div className="p-4 space-y-4">
+            <h3 className="text-lg font-medium">Document Settings</h3>
+            <p className="text-sm text-muted-foreground">
+              Document conversion settings will be available here.
+            </p>
           </div>
         );
       default:
-        return (
-          <div className="p-4 text-center text-muted-foreground">
-            No advanced settings available for this file type.
-          </div>
-        );
+        return null; // No settings for other file types
     }
   };
 
@@ -352,11 +537,14 @@ export const ConsistentFileUpload = ({
     if (!file.downloadUrl) return;
 
     try {
-      // Use the same download logic as UploadedFileItem
+      // Use the same download logic as UploadedFileItem with CORS headers
       const response = await fetch(file.downloadUrl, {
+        method: 'GET',
         headers: {
           'ngrok-skip-browser-warning': 'true'
-        }
+        },
+        mode: 'cors',
+        credentials: 'omit'
       });
 
       if (!response.ok) {
@@ -391,18 +579,25 @@ export const ConsistentFileUpload = ({
   };
 
   const handleBatchConvert = async () => {
-    // Filter out files that need conversion (different format from current)
-    const filesToConvert = uploadedFiles.filter(file => {
-      const currentExtension = getFileExtension(file.name);
-      return file.outputFormat &&
-        file.outputFormat !== "select" &&
-        currentExtension !== file.outputFormat.toLowerCase();
-    });
+    // For compression pages (no output formats), use all files
+    // For conversion pages, filter files that need conversion
+    const filesToProcess = (!outputFormats || outputFormats.length === 0)
+      ? uploadedFiles
+      : uploadedFiles.filter(file => {
+        const currentExtension = getFileExtension(file.name);
+        return file.outputFormat &&
+          file.outputFormat !== "select" &&
+          currentExtension !== file.outputFormat.toLowerCase();
+      });
 
-    if (filesToConvert.length === 0) {
+    if (filesToProcess.length === 0) {
+      const message = (!outputFormats || outputFormats.length === 0)
+        ? "No files to compress."
+        : "All files are already in their target format or no valid formats selected.";
+
       toast({
-        title: "No files to convert",
-        description: "All files are already in their target format or no valid formats selected.",
+        title: (!outputFormats || outputFormats.length === 0) ? "No files to compress" : "No files to convert",
+        description: message,
         variant: "destructive"
       });
       return;
@@ -410,8 +605,8 @@ export const ConsistentFileUpload = ({
 
     if (!onConvert) {
       toast({
-        title: "Conversion not available",
-        description: "Conversion functionality is not configured.",
+        title: (!outputFormats || outputFormats.length === 0) ? "Compression not available" : "Conversion not available",
+        description: (!outputFormats || outputFormats.length === 0) ? "Compression functionality is not configured." : "Conversion functionality is not configured.",
         variant: "destructive"
       });
       return;
@@ -421,25 +616,25 @@ export const ConsistentFileUpload = ({
 
     // Update all files to converting status
     setUploadedFiles(prev => prev.map(file =>
-      filesToConvert.find(f => f.id === file.id)
+      filesToProcess.find(f => f.id === file.id)
         ? { ...file, conversionStatus: 'converting' as const, progress: 0 }
         : file
     ));
 
     try {
-      // Pass only files that need conversion with updateFileStatus function
-      await onConvert(filesToConvert, batchOutputFormat, updateFileStatus);
+      // Pass files to process with updateFileStatus function
+      await onConvert(filesToProcess, batchOutputFormat, updateFileStatus);
     } catch (error) {
       // Update failed files
       setUploadedFiles(prev => prev.map(file =>
-        filesToConvert.find(f => f.id === file.id)
+        filesToProcess.find(f => f.id === file.id)
           ? { ...file, conversionStatus: 'error' as const, progress: 0 }
           : file
       ));
 
       toast({
-        title: "Conversion failed",
-        description: "Failed to convert files. Please try again.",
+        title: (!outputFormats || outputFormats.length === 0) ? "Compression failed" : "Conversion failed",
+        description: (!outputFormats || outputFormats.length === 0) ? "Failed to compress files. Please try again." : "Failed to convert files. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -552,7 +747,7 @@ export const ConsistentFileUpload = ({
         </div>
 
         {/* Uploaded Files List */}
-        <div className="space-y-2">
+        <div ref={uploadZoneRef} className="space-y-2">
           {uploadedFiles.map((file) => (
             <div key={file.id} className="flex items-center justify-between p-3 border rounded-lg bg-card hover:bg-accent/50 transition-colors">
               <div className="flex-1 min-w-0">
@@ -647,6 +842,20 @@ export const ConsistentFileUpload = ({
                             ))}
                           </>
                         )}
+
+                        {/* Archive Formats */}
+                        {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
+                          <>
+                            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                              Archive
+                            </div>
+                            {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
+                              <SelectItem key={format} value={format}>
+                                {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
+                              </SelectItem>
+                            ))}
+                          </>
+                        )}
                       </SelectContent>
                     </Select>
                   </>
@@ -677,19 +886,18 @@ export const ConsistentFileUpload = ({
                   </Button>
                 )}
 
-                {/* Settings icon for all file types */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-                  onClick={() => {
-                    setSelectedFileForSettings(file);
-                    handleSettingsClick();
-                  }}
-                  disabled={file.conversionStatus === 'converting'}
-                >
-                  <Settings className="w-4 h-4" />
-                </Button>
+                {/* Settings icon - show for all categories and for JPEG/PNG compression */}
+                {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg') || file.file.name.toLowerCase().endsWith('.png')) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                    onClick={() => openSettingsModal(file)}
+                    disabled={file.conversionStatus === 'converting'}
+                  >
+                    <Settings className="w-4 h-4" />
+                  </Button>
+                )}
 
                 <Button
                   variant="ghost"
@@ -708,102 +916,115 @@ export const ConsistentFileUpload = ({
         {/* Convert All Section */}
         <div className="border-t pt-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
-              {isFixedFormat ? (
-                <Badge variant="secondary" className="h-8 px-3 text-xs font-medium">
-                  {(defaultOutputFormat || batchOutputFormat).toUpperCase()}
-                </Badge>
-              ) : (
-                <Select value={batchOutputFormat} onValueChange={handleBatchOutputFormatChange}>
-                  <SelectTrigger className="w-24 h-8 text-xs">
-                    <SelectValue placeholder="Select" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background border border-border shadow-lg z-50">
-                    <SelectItem value="select">Select</SelectItem>
+            {/* For compression pages, don't show format selection */}
+            {!outputFormats || outputFormats.length === 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Compress All ({uploadedFiles.length}) files</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Convert All({uploadedFiles.length}) to:</span>
+                {isFixedFormat ? (
+                  <Badge variant="secondary" className="h-8 px-3 text-xs font-medium">
+                    {((defaultOutputFormat || batchOutputFormat) === 'targz' ? 'TAR.GZ' : (defaultOutputFormat || batchOutputFormat).toUpperCase())}
+                  </Badge>
+                ) : (
+                  <Select value={batchOutputFormat} onValueChange={handleBatchOutputFormatChange}>
+                    <SelectTrigger className="w-24 h-8 text-xs">
+                      <SelectValue placeholder="Select" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background border border-border shadow-lg z-50">
+                      <SelectItem value="select">Select</SelectItem>
 
-                    {/* Video Formats */}
-                    {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
-                      <>
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                          Video
-                        </div>
-                        {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
-                          <SelectItem key={format} value={format}>
-                            {format.toUpperCase()}
-                          </SelectItem>
-                        ))}
-                      </>
-                    )}
+                      {/* Video Formats */}
+                      {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Video
+                          </div>
+                          {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
 
-                    {/* Audio Formats */}
-                    {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
-                      <>
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                          Audio
-                        </div>
-                        {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
-                          <SelectItem key={format} value={format}>
-                            {format.toUpperCase()}
-                          </SelectItem>
-                        ))}
-                      </>
-                    )}
+                      {/* Audio Formats */}
+                      {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Audio
+                          </div>
+                          {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
 
-                    {/* Image Formats */}
-                    {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).length > 0 && (
-                      <>
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                          Image
-                        </div>
-                        {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
-                          <SelectItem key={format} value={format}>
-                            {format.toUpperCase()}
-                          </SelectItem>
-                        ))}
-                      </>
-                    )}
+                      {/* Image Formats */}
+                      {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Image
+                          </div>
+                          {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
 
-                    {/* Document Formats */}
-                    {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).length > 0 && (
-                      <>
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
-                          Document
-                        </div>
-                        {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
-                          <SelectItem key={format} value={format}>
-                            {format.toUpperCase()}
-                          </SelectItem>
-                        ))}
-                      </>
-                    )}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {onButtonClicked && buttonTitle && (
-                <Button
-                  variant="outline"
-                  onClick={onButtonClicked}
-                  disabled={uploadedFiles.length === 0}
-                >
-                  {buttonTitle}
-                </Button>
-              )}
-              <Button
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-                onClick={handleBatchConvert}
-                disabled={isConverting || uploadedFiles.filter(file => {
-                  const currentExtension = getFileExtension(file.name);
-                  return file.outputFormat &&
-                    file.outputFormat !== "select" &&
-                    currentExtension !== file.outputFormat.toLowerCase();
-                }).length === 0}
-              >
-                {isConverting ? "Converting..." : "Convert →"}
-              </Button>
-            </div>
+                      {/* Document Formats */}
+                      {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Document
+                          </div>
+                          {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Archive Formats */}
+                      {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).length > 0 && (
+                        <>
+                          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
+                            Archive
+                          </div>
+                          {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
+                            <SelectItem key={format} value={format}>
+                              {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            )}
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={handleBatchConvert}
+              disabled={isConverting || uploadedFiles.length === 0 || (!outputFormats || outputFormats.length === 0 ? false : uploadedFiles.filter(file => {
+                const currentExtension = getFileExtension(file.name);
+                return file.outputFormat &&
+                  file.outputFormat !== "select" &&
+                  currentExtension !== file.outputFormat.toLowerCase();
+              }).length === 0)}
+            >
+              {isConverting ?
+                (!outputFormats || outputFormats.length === 0 ? "Compressing..." : "Converting...") :
+                (!outputFormats || outputFormats.length === 0 ? "Compress →" : "Convert →")
+              }
+            </Button>
           </div>
         </div>
 
@@ -811,7 +1032,22 @@ export const ConsistentFileUpload = ({
         <Dialog open={settingsModalOpen} onOpenChange={setSettingsModalOpen}>
           <DialogContent className="sm:max-w-4xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Advanced Options</DialogTitle>
+              <DialogTitle>
+                {selectedFileForSettings?.fileType === 'audio' && category === 'audio'
+                  ? 'Audio Compression Settings'
+                  : selectedFileForSettings?.fileType === 'video' && category === 'video'
+                    ? 'Video Compression Settings'
+                    : 'Advanced Options'
+                }
+              </DialogTitle>
+              <DialogDescription>
+                {selectedFileForSettings?.fileType === 'audio' && category === 'audio'
+                  ? 'Configure audio compression settings for your file'
+                  : selectedFileForSettings?.fileType === 'video' && category === 'video'
+                    ? 'Configure video compression settings for your file'
+                    : 'Configure advanced compression settings for your file'
+                }
+              </DialogDescription>
             </DialogHeader>
             {renderSettingsContent()}
           </DialogContent>
