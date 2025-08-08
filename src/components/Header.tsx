@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ChevronDown, Search, User } from "lucide-react";
+import { MegaMenu } from "./MegaMenu";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 
@@ -19,7 +20,7 @@ export const Header = () => {
           </Link>
 
           {/* Navigation */}
-          <div />
+          <MegaMenu />
 
           {/* Right side */}
           <div className="flex items-center space-x-3">

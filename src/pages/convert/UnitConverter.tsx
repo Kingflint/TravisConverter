@@ -275,8 +275,9 @@ const UnitConverter = () => {
                     type="number"
                     value={inputValue}
                     onChange={(e) => handleInputChange(e.target.value)}
-                    className="text-6xl font-bold text-center border-none bg-transparent text-foreground mb-4"
-                    style={{ fontSize: '4rem', height: 'auto', padding: '0.5rem' }}
+                    className="text-6xl font-bold text-center border-none bg-transparent text-foreground"
+                    style={{ fontSize: '60px', height: 'auto' }}
+
                   />
                   <Select value={inputUnit} onValueChange={handleInputUnitChange}>
                     <SelectTrigger className="w-full">
@@ -291,7 +292,7 @@ const UnitConverter = () => {
                 </div>
 
                 <div className="text-center">
-                  <div className="text-6xl font-bold text-center mb-4 p-2 min-h-[5rem] flex items-center justify-center">
+                  <div className="text-6xl font-bold text-center my-2 p-2 min-h-[5rem] flex items-center justify-center  ">
                     {outputValue}
                   </div>
                   <Select value={outputUnit} onValueChange={handleOutputUnitChange}>
