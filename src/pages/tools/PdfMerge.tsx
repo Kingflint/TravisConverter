@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { ConsistentFileUpload } from '@/components/ConsistentFileUpload';
@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PdfPage, PdfFile, MergeSettings } from '@/utils/PdfFileManager';
+import PdfMergeGrid from '@/components/PdfMergeGrid';
 import {
   Merge,
   Download,
@@ -24,29 +26,9 @@ import {
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
-
-interface PdfPage {
-  id: string;
-  file: File;
-  fileName: string;
-  size: string;
-  pageNumber: number;
-  totalPages: number;
-  previewUrl: string;
-  order: number;
-  isEncrypted?: boolean;
-  password?: string;
-  rotation: number;
-  previewData?: string; // Base64 image data for preview
-}
-
-interface MergeSettings {
-  pageSelection: 'all' | 'manual' | 'even' | 'odd' | 'none';
-  outputFileName: string;
-}
-
 const PdfMerge = () => {
-  const [uploadedPdfs, setUploadedPdfs] = useState<PdfPage[]>([]);
+  const [uploadedPdfs, setUploadedPdfs] = useState<PdfFile[]>([]);
+  const [resultPdf, setResultPdf] = useState<PdfFile | null>(null);
   const [mergeSettings, setMergeSettings] = useState<MergeSettings>({
     pageSelection: 'all',
     outputFileName: 'merged.pdf'
@@ -59,8 +41,6 @@ const PdfMerge = () => {
   const { toast } = useToast();
 
   const handleFilesSelected = async (selectedFiles: File[]) => {
-    console.log('Files selected:', selectedFiles.length, selectedFiles.map(f => f.name));
-
     if (selectedFiles.length === 0) return;
 
     // Validate file count
@@ -96,81 +76,63 @@ const PdfMerge = () => {
       }
     }
 
-    // Process each file
-    const newPdfs: PdfPage[] = [];
-    let currentOrder = uploadedPdfs.length;
+    // Create PdfFile objects for each selected file and start uploading
+    const newPdfFiles: PdfFile[] = [];
 
     for (const file of selectedFiles) {
-      try {
-        const pdfPages = await processPdfFile(file, currentOrder);
-        newPdfs.push(...pdfPages);
-        currentOrder += pdfPages.length;
-      } catch (error) {
-        console.error(`Error processing ${file.name}:`, error);
-        toast({
-          title: 'File processing error',
-          description: `Could not process ${file.name}. It may be corrupted or encrypted.`,
-          variant: "destructive",
-        });
-      }
-    }
-
-    console.log('Setting uploaded PDFs, total new pages:', newPdfs.length);
-    setUploadedPdfs(prev => {
-      const updated = [...prev, ...newPdfs];
-      console.log('Total pages after update:', updated.length);
-      return updated;
-    });
-  };
-
-  const processPdfFile = async (file: File, startOrder: number): Promise<PdfPage[]> => {
-    try {
-      console.log('Processing PDF file:', file.name);
-
-      // Read the PDF file
-      const arrayBuffer = await file.arrayBuffer();
-      console.log('File read successfully, size:', arrayBuffer.byteLength);
-
-      const totalPages = 1;
-      const isEncrypted = false;
-
-      // If PDF is encrypted, we can't process it
-      if (isEncrypted) {
-        console.log('PDF is encrypted, creating fallback entry');
-        const fallbackPage: PdfPage = {
-          id: `${Date.now()}-${Math.random()}-encrypted`,
-          file,
-          fileName: file.name,
-          size: formatFileSize(file.size),
-          pageNumber: 1,
-          totalPages: totalPages,
-          previewUrl: URL.createObjectURL(file),
-          order: startOrder,
-          isEncrypted: true,
-          rotation: 0
-        };
-        return [fallbackPage];
-      }
-
-    } catch (error) {
-      console.error('Error processing PDF file:', error);
-
-      // Fallback: create a single page entry without preview
-      console.log('Creating fallback page entry');
-      const fallbackPage: PdfPage = {
-        id: `${Date.now()}-${Math.random()}-fallback`,
-        file,
+      const fileId = `${Date.now()}-${Math.random()}`;
+      const pdfFile: PdfFile = {
+        id: fileId,
         fileName: file.name,
         size: formatFileSize(file.size),
-        pageNumber: 1,
-        totalPages: 1,
-        previewUrl: URL.createObjectURL(file),
-        order: startOrder,
-        isEncrypted: false,
-        rotation: 0
+        pages: [],
+        fileId: fileId,
+        isUploading: true,
+        isProcessing: false
       };
 
-      return [fallbackPage];
+      newPdfFiles.push(pdfFile);
+    }
+
+    // Add files to state immediately to show uploading status
+    setUploadedPdfs(prev => [...prev, ...newPdfFiles]);
+
+    // Upload each file to backend sequentially with real-time status updates
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const file = selectedFiles[i];
+      const pdfFile = newPdfFiles[i];
+
+      try {
+        // Update status to show upload starting
+        setUploadedPdfs(prev => prev.map(pdf => {
+          if (pdf.id === pdfFile.id) {
+            return {
+              ...pdf,
+              isUploading: true,
+              isProcessing: false
+            };
+          }
+          return pdf;
+        }));
+
+        await uploadFileToBackend(file, pdfFile);
+
+        toast({
+          title: 'File processed successfully',
+          description: `${file.name} uploaded and pages extracted`,
+          variant: "default",
+        });
+
+      } catch (error) {
+        toast({
+          title: 'Processing failed',
+          description: `Could not process ${file.name}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          variant: "destructive",
+        });
+
+        // Remove failed file from state
+        setUploadedPdfs(prev => prev.filter(pdf => pdf.id !== pdfFile.id));
+      }
     }
   };
 
@@ -182,179 +144,128 @@ const PdfMerge = () => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const createPlaceholderPreview = async (file: File, pageNum: number, totalPages: number, order: number): Promise<PdfPage> => {
-    // Create a simple placeholder preview using canvas
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
+  const uploadFileToBackend = async (file: File, pdfFile: PdfFile): Promise<void> => {
+    try {
+      // Step 1: Upload the PDF file
+      const formData = new FormData();
+      formData.append('file', file);
 
-    if (context) {
-      // Set canvas size for preview
-      canvas.width = 200;
-      canvas.height = 280;
+      const uploadResponse = await fetch('http://localhost:5000/api/pdf_tools/upload-pdf', {
+        method: 'POST',
+        body: formData
+      });
 
-      // Create a simple page preview
-      context.fillStyle = '#ffffff';
-      context.fillRect(0, 0, canvas.width, canvas.height);
+      if (!uploadResponse.ok) {
+        throw new Error(`Upload failed! status: ${uploadResponse.status}`);
+      }
 
-      // Add border
-      context.strokeStyle = '#e5e7eb';
-      context.lineWidth = 1;
-      context.strokeRect(0, 0, canvas.width, canvas.height);
+      const uploadResult = await uploadResponse.json();
 
-      // Add page number
-      context.fillStyle = '#6b7280';
-      context.font = '12px Arial';
-      context.textAlign = 'center';
-      context.fillText(`Page ${pageNum}`, canvas.width / 2, canvas.height / 2);
+      if (!uploadResult.success) {
+        throw new Error(uploadResult.message || 'Upload failed');
+      }
 
-      // Add file name
-      context.font = '10px Arial';
-      context.fillText(file.name.substring(0, 20), canvas.width / 2, canvas.height / 2 + 20);
+      // Update status to show upload completed
+      setUploadedPdfs(prev => prev.map(pdf => {
+        if (pdf.id === pdfFile.id) {
+          return {
+            ...pdf,
+            isUploading: false,
+            isProcessing: true, // Start processing for page extraction
+            fileId: uploadResult.file_id || pdf.fileId
+          };
+        }
+        return pdf;
+      }));
 
-      // Convert to base64
-      const previewData = canvas.toDataURL('image/png', 0.8);
+      // Step 2: Extract page information
+      const pagesResponse = await fetch(`http://localhost:5000/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
+        method: 'GET'
+      });
 
-      return {
-        id: `${Date.now()}-${Math.random()}-${pageNum}`,
-        file,
-        fileName: file.name,
-        size: formatFileSize(file.size),
-        pageNumber: pageNum,
-        totalPages: totalPages,
-        previewUrl: URL.createObjectURL(file),
-        order: order,
+      if (!pagesResponse.ok) {
+        throw new Error(`Page extraction failed! status: ${pagesResponse.status}`);
+      }
+
+      const pagesResult = await pagesResponse.json();
+
+      if (!pagesResult.success) {
+        throw new Error(pagesResult.message || 'Page extraction failed');
+      }
+
+      // Create PdfPage objects from the page extraction result
+      const pages: PdfPage[] = pagesResult.pages?.map((pageData: any, index: number) => ({
+        id: `${pdfFile.id}-page-${index + 1}`,
+        file: file,
+        fileId: uploadResult.file_id || pdfFile.fileId,
+        fileName: pdfFile.fileName,
+        size: pdfFile.size,
+        pageNumber: index + 1,
+        totalPages: pagesResult.total_pages || pagesResult.pages?.length || 1,
+        previewUrl: pageData.preview_url || pageData.thumbnail_url || '',
+        order: index + 1,
         isEncrypted: false,
         rotation: 0,
-        previewData: previewData
-      };
-    } else {
-      // Fallback without preview
-      return {
-        id: `${Date.now()}-${Math.random()}-${pageNum}`,
-        file,
-        fileName: file.name,
-        size: formatFileSize(file.size),
-        pageNumber: pageNum,
-        totalPages: totalPages,
-        previewUrl: URL.createObjectURL(file),
-        order: order,
-        isEncrypted: false,
-        rotation: 0
-      };
+        isSelected: false
+      })) || [];
+
+      // Update the PDF file with page information
+      setUploadedPdfs(prev => prev.map(pdf => {
+        if (pdf.id === pdfFile.id) {
+          return {
+            ...pdf,
+            isUploading: false,
+            isProcessing: false, // Processing completed
+            fileId: uploadResult.file_id || pdf.fileId,
+            pages: pages
+          };
+        }
+        return pdf;
+      }));
+    } catch (error) {
+      // Update the file state to show processing failed
+      setUploadedPdfs(prev => prev.map(pdf => {
+        if (pdf.id === pdfFile.id) {
+          return {
+            ...pdf,
+            isUploading: false,
+            isProcessing: false
+          };
+        }
+        return pdf;
+      }));
+
+      throw error;
     }
+  };
+
+  const handleRemoveFile = (fileId: string) => {
+    setUploadedPdfs(prev => prev.filter(pdf => pdf.id !== fileId));
+  };
+
+  const resetMerge = () => {
+    setUploadedPdfs([]);
+    setResultPdf(null);
+    setDownloadUrl(null);
   };
 
   const handleAddFiles = () => {
-    console.log('Add button clicked');
-    console.log('File input ref:', fileInputRef.current);
-    fileInputRef.current?.click();
-  };
-
-  const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    console.log('File input change event triggered');
-    const files = Array.from(event.target.files || []);
-    console.log('Files from input:', files.length, files.map(f => f.name));
-    handleFilesSelected(files);
-    // Reset input
-    if (event.target) {
-      event.target.value = '';
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
     }
   };
 
-  const handleRemovePage = (pageId: string) => {
-    setUploadedPdfs(prev => {
-      const filtered = prev.filter(page => page.id !== pageId);
-      // Reorder remaining pages
-      return filtered.map((page, index) => ({
-        ...page,
-        order: index
-      }));
-    });
-  };
-
-  const handleDuplicatePage = (pageId: string) => {
-    setUploadedPdfs(prev => {
-      const pageToDuplicate = prev.find(page => page.id === pageId);
-      if (!pageToDuplicate) return prev;
-
-      const newPage: PdfPage = {
-        ...pageToDuplicate,
-        id: `${Date.now()}-${Math.random()}`,
-        order: pageToDuplicate.order + 1
-      };
-
-      // Insert the duplicate after the original
-      const newPdfs = [...prev];
-      newPdfs.splice(pageToDuplicate.order + 1, 0, newPage);
-
-      // Reorder all pages after the insertion point
-      return newPdfs.map((page, index) => ({
-        ...page,
-        order: index
-      }));
-    });
-  };
-
-  const handleRotatePage = (pageId: string) => {
-    setUploadedPdfs(prev => prev.map(pdf => {
-      if (pdf.id === pageId) {
-        return {
-          ...pdf,
-          rotation: (pdf.rotation + 90) % 360
-        };
-      }
-      return pdf;
-    }));
-
-    toast({
-      title: 'Page rotated',
-      description: 'Page rotation will be applied during merge',
-      variant: "default",
-    });
-  };
-
-  const handleDragStart = (e: React.DragEvent, pageId: string) => {
-    setDraggedItem(pageId);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  };
-
-  const handleDrop = (e: React.DragEvent, targetPageId: string) => {
-    e.preventDefault();
-
-    if (!draggedItem || draggedItem === targetPageId) return;
-
-    setUploadedPdfs(prev => {
-      const draggedPage = prev.find(page => page.id === draggedItem);
-      const targetPage = prev.find(page => page.id === targetPageId);
-
-      if (!draggedPage || !targetPage) return prev;
-
-      const newPdfs = prev.filter(page => page.id !== draggedItem);
-      const targetIndex = newPdfs.findIndex(page => page.id === targetPageId);
-
-      newPdfs.splice(targetIndex, 0, draggedPage);
-
-      // Reorder all pages
-      return newPdfs.map((page, index) => ({
-        ...page,
-        order: index
-      }));
-    });
-
-    setDraggedItem(null);
-  };
-
-  const handleDragEnd = () => {
-    setDraggedItem(null);
+  const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length > 0) {
+      handleFilesSelected(files);
+    }
+    // Reset the input value to allow selecting the same files again
+    event.target.value = '';
   };
 
   const handleMerge = async () => {
-    if (uploadedPdfs.length === 0) {
+    if (!resultPdf || resultPdf.pages.length === 0) {
       toast({
         title: 'No PDFs to merge',
         description: 'Please upload at least one PDF file',
@@ -363,15 +274,30 @@ const PdfMerge = () => {
       return;
     }
 
+    // Check if any files are still uploading or processing
+    const stillUploading = uploadedPdfs.some(pdf => pdf.isUploading);
+    const stillProcessing = uploadedPdfs.some(pdf => pdf.isProcessing);
+
+    if (stillUploading || stillProcessing) {
+      toast({
+        title: 'Files still processing',
+        description: 'Please wait for all files to finish uploading and processing',
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsProcessing(true);
 
     try {
-      const formData = new FormData();
-
-      // Add all PDF files in order
-      uploadedPdfs.forEach((pdf, index) => {
-        formData.append(`file_${index}`, pdf.file);
-      });
+      // Prepare page data for merge
+      const selectedPages = resultPdf.pages
+        .filter(page => page.isSelected)
+        .map(page => ({
+          file_id: page.fileId,
+          page_number: page.pageNumber,
+          rotation: page.rotation || 0
+        }));
 
       const requestBody = {
         tasks: {
@@ -379,17 +305,18 @@ const PdfMerge = () => {
             options: {
               page_selection: mergeSettings.pageSelection,
               output_filename: mergeSettings.outputFileName,
-              file_order: uploadedPdfs.map(pdf => pdf.id)
+              pages: selectedPages
             }
           }
         }
       };
 
-      formData.append('input_body', JSON.stringify(requestBody));
-
       const response = await fetch('http://localhost:5000/api/pdf_tools/merge-pdfs', {
         method: 'POST',
-        body: formData
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
       });
 
       if (!response.ok) {
@@ -403,14 +330,13 @@ const PdfMerge = () => {
         setDownloadUrl(`http://localhost:5000${result.download_url}`);
         toast({
           title: 'PDFs merged successfully',
-          description: `Merged ${uploadedPdfs.length} pages from ${new Set(uploadedPdfs.map(pdf => pdf.fileName)).size} files`,
+          description: `Merged ${selectedPages.length} pages from ${uploadedPdfs.length} files`,
           variant: "default",
         });
       } else {
         throw new Error(result.message || 'Failed to merge PDFs');
       }
     } catch (error) {
-      console.error('Error merging PDFs:', error);
       toast({
         title: 'Merge failed',
         description: error instanceof Error ? error.message : 'Please try again or contact support.',
@@ -432,27 +358,180 @@ const PdfMerge = () => {
     }
   };
 
-  const resetMerge = () => {
-    // Clean up preview URLs
-    uploadedPdfs.forEach(pdf => {
-      URL.revokeObjectURL(pdf.previewUrl);
-    });
-
-    setUploadedPdfs([]);
-    setDownloadUrl(null);
-    setMergeSettings({
-      pageSelection: 'all',
-      outputFileName: 'merged.pdf'
+  // Grid component handlers - now working with resultPdf
+  const handlePageSelectionChange = (key: string, isSelected: boolean) => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map(page =>
+          page.key === key
+            ? { ...page, isSelected }
+            : page
+        )
+      };
     });
   };
 
-  const sortedPdfs = [...uploadedPdfs].sort((a, b) => a.order - b.order);
+  const handlePageRotate = (key: string, rotation: number) => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map((page) =>
+          page.key === key
+            ? { ...page, rotation }
+            : page
+        )
+      };
+    });
+  };
 
-  // Debug logging
-  React.useEffect(() => {
-    console.log('Uploaded PDFs updated:', uploadedPdfs.length);
-    console.log('Sorted PDFs:', sortedPdfs.length);
-  }, [uploadedPdfs, sortedPdfs]);
+  const handlePageDuplicate = (key: string, index: number) => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      const pageToDuplicate = prev.pages.find(page => page.key === key);
+      if (pageToDuplicate) {
+        const newPage: PdfPage = {
+          ...pageToDuplicate,
+          key: crypto.randomUUID()
+        };
+        return {
+          ...prev,
+          pages: prev.pages.slice(0, index + 1).concat(newPage).concat(prev.pages.slice(index + 1))
+        };
+      }
+      return prev;
+    });
+  };
+
+  const handlePageDelete = (key: string) => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.filter(page => page.key !== key)
+      };
+    });
+  };
+
+  const handlePageZoom = (key: string) => {
+    // TODO: Implement zoom functionality
+    console.log('Zoom page:', key);
+  };
+
+  const handleResetSettings = () => {
+    setMergeSettings(prev => ({
+      ...prev,
+      pageSelection: 'all'
+    }));
+
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map(page => ({
+          ...page,
+          isSelected: false,
+          rotation: 0
+        }))
+      };
+    });
+  };
+
+  const handleSelectionChange = (value: string) => {
+    setMergeSettings(prev => ({
+      ...prev,
+      pageSelection: value as 'all' | 'manual' | 'even' | 'odd' | 'none'
+    }));
+
+    switch (value) {
+      case 'all':
+        handleSelectAll();
+        break;
+      case 'even':
+        handleSelectEven();
+        break;
+      case 'odd':
+        handleSelectOdd();
+        break;
+      case 'manual':
+        handleSelectManual();
+        break;
+    }
+  }
+
+  const handleSelectAll = () => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map(page => ({ ...page, isSelected: true }))
+      };
+    });
+  }
+
+  const handleSelectEven = () => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map(page => ({ ...page, isSelected: page.pageNumber % 2 === 0 }))
+      };
+    });
+  }
+
+  const handleSelectOdd = () => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map(page => ({ ...page, isSelected: page.pageNumber % 2 === 1 }))
+      };
+    });
+  }
+
+  const handleSelectManual = () => {
+    setResultPdf(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        pages: prev.pages.map(page => ({ ...page, isSelected: false }))
+      };
+    });
+  }
+
+
+  useEffect(() => {
+    const allPages: PdfPage[] = [];
+
+    uploadedPdfs.forEach((pdfFile, fileIndex) => {
+      if (pdfFile.pages && pdfFile.pages.length > 0) {
+        pdfFile.pages.forEach((page, pageIndex) => {
+          allPages.push({
+            ...page,
+            key: crypto.randomUUID()
+          });
+        });
+      }
+    });
+
+    // Create or update resultPdf
+    if (allPages.length > 0) {
+      setResultPdf({
+        id: 'result-pdf',
+        fileName: 'Merged PDF',
+        size: '0 Bytes', // Will be calculated when merged
+        pages: allPages,
+        fileId: 'result-pdf',
+        isUploading: false,
+        isProcessing: false
+      });
+    } else {
+      setResultPdf(null);
+    }
+  }, [uploadedPdfs]);
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -470,7 +549,7 @@ const PdfMerge = () => {
           <Breadcrumb items={[{ label: "Tools" }, { label: "Merge PDF" }]} />
         </div>
 
-        <section className="py-16 bg-gradient-subtle">
+        <section className="pb-8 bg-gradient-subtle">
           <div className="container px-4">
             <div className="max-w-7xl mx-auto">
 
@@ -482,202 +561,201 @@ const PdfMerge = () => {
                 />
               ) : (
                 <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-                  {/* PDF Pages Grid */}
+                  {/* PDF Files Table */}
                   <div className="xl:col-span-3">
                     <div className="bg-white rounded-lg shadow-lg p-6">
-                      <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-xl font-semibold text-gray-900">PDF Pages ({uploadedPdfs.length} pages)</h2>
-                        <div className="flex items-center gap-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-xl font-semibold text-gray-900">PDF Merge Layout</h2>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          multiple
+                          accept=".pdf"
+                          onChange={handleFileInputChange}
+                          className="hidden"
+                        />
+
+                        {/* Add Files Button and Status */}
+                        <div className="flex items-center space-x-2">
+                          <Button
+                            variant="outline"
+                            onClick={handleAddFiles}
+                            size="sm"
+                            className="bg-gray-50 text-gray-600 hover:text-gray-500"
+                          >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add another pdf files
+                          </Button>
+
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={resetMerge}
-                            className="text-red-600 hover:text-red-700"
+                            className="text-gray-600 hover:text-gray-500"
                           >
+                            <X className="w-4 h-4 mr-2" />
                             Clear All
                           </Button>
                         </div>
                       </div>
 
-                      {/* PDF Pages Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {/* Add Button */}
-                        <div className="relative">
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            onClick={handleAddFiles}
-                            className="w-12 h-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200"
-                          >
-                            <Plus className="w-6 h-6" />
-                          </Button>
-                          <input
-                            ref={fileInputRef}
-                            type="file"
-                            multiple
-                            accept=".pdf"
-                            onChange={handleFileInputChange}
-                            className="hidden"
-                          />
-                        </div>
-
-                        {/* PDF Page Cards */}
-                        {sortedPdfs.map((pdf) => (
-                          <div
-                            key={pdf.id}
-                            draggable
-                            onDragStart={(e) => handleDragStart(e, pdf.id)}
-                            onDragOver={handleDragOver}
-                            onDrop={(e) => handleDrop(e, pdf.id)}
-                            onDragEnd={handleDragEnd}
-                            className={`relative group bg-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 border-2 ${draggedItem === pdf.id ? 'border-secondary opacity-50' : 'border-transparent'
-                              }`}
-                          >
-                            {/* Order Badge */}
-                            <div className="absolute top-2 left-2 z-10">
-                              <span className="bg-secondary text-secondary-foreground text-xs font-bold px-2 py-1 rounded-full">
-                                {pdf.order + 1}
-                              </span>
-                            </div>
-
-                            {/* Toolbox (Hover) */}
-                            <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                              <div className="flex gap-1">
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => handleRotatePage(pdf.id)}
-                                  className="w-8 h-8 p-0"
-                                >
-                                  <RotateCw className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => handleDuplicatePage(pdf.id)}
-                                  className="w-8 h-8 p-0"
-                                >
-                                  <Copy className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => handleRemovePage(pdf.id)}
-                                  className="w-8 h-8 p-0"
-                                >
-                                  <X className="w-4 h-4" />
-                                </Button>
-                              </div>
-                            </div>
-
-                            {/* Drag Handle */}
-                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                              <GripVertical className="w-4 h-4 text-gray-400 cursor-move" />
-                            </div>
-
-                            {/* PDF Preview */}
-                            <div className="p-4 pt-8">
-                              <div className="aspect-[3/4] bg-gray-100 rounded-lg flex items-center justify-center mb-3 overflow-hidden relative">
-                                {pdf.previewData ? (
-                                  <img
-                                    src={pdf.previewData}
-                                    alt={`Page ${pdf.pageNumber}`}
-                                    className="w-full h-full object-contain transition-transform duration-300"
-                                    style={{ transform: `rotate(${pdf.rotation}deg)` }}
-                                    onLoad={() => console.log(`Preview image loaded for page ${pdf.pageNumber}`)}
-                                    onError={(e) => console.error(`Failed to load preview for page ${pdf.pageNumber}:`, e)}
-                                  />
-                                ) : (
-                                  <div className="flex flex-col items-center justify-center text-center">
-                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-secondary mb-2"></div>
-                                    <span className="text-xs text-gray-500">Loading Preview...</span>
+                      {/* Files Table */}
+                      <div className="border border-gray-200 rounded-lg overflow-hidden">
+                        <table className="w-full">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 border-r border-gray-200">No</th>
+                              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 border-r border-gray-200">FileName</th>
+                              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 border-r border-gray-200">Uploading</th>
+                              <th className="px-4 py-2 text-left text-sm font-medium text-gray-700 border-r border-gray-200">Processing</th>
+                              {/* <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Action</th> */}
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {uploadedPdfs.map((pdfFile, index) => (
+                              <tr key={pdfFile.id} className="hover:bg-gray-50">
+                                <td className="px-2 py-2 text-center text-sm text-gray-900 border-r border-gray-200">
+                                  {index + 1}
+                                </td>
+                                <td className="px-2 py-2 text-sm text-gray-900 border-r border-gray-200">
+                                  <div className="flex items-center">
+                                    <FileText className="w-4 h-4 text-red-600 mr-2" />
+                                    <span className="font-medium">{pdfFile.fileName}</span>
                                   </div>
-                                )}
-                              </div>
-
-                              {/* Filename & Page Info */}
-                              <div className="text-center">
-                                <p className="text-xs font-medium text-gray-700 truncate" title={pdf.fileName}>
-                                  {pdf.fileName}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  Page {pdf.pageNumber} of {pdf.totalPages}
-                                </p>
-                                {pdf.isEncrypted && (
-                                  <div className="flex items-center justify-center mt-1">
-                                    <AlertCircle className="w-3 h-3 text-yellow-500 mr-1" />
-                                    <span className="text-xs text-yellow-600">Encrypted</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
+                                  {/* <div className="text-xs text-gray-500 mt-1">{pdfFile.size}</div> */}
+                                </td>
+                                <td className="px-2 py-2 text-sm border-r border-gray-200">
+                                  {pdfFile.isUploading ? (
+                                    <div className="flex items-center">
+                                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+                                      <span className="text-blue-600">Uploading...</span>
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center text-green-600">
+                                      <div className="w-4 h-4 rounded-full bg-green-600 flex items-center justify-center mr-2">
+                                        <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                      </div>
+                                      <span>Complete</span>
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-2 py-2 text-sm border-r border-gray-200">
+                                  {!pdfFile.isUploading && <>
+                                    {
+                                      pdfFile.isProcessing ? (
+                                        <div className="flex items-center">
+                                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+                                          <span className="text-blue-600">Processing...</span>
+                                        </div>
+                                      ) : (
+                                        <div className="flex items-center text-green-600">
+                                          <div className="w-4 h-4 rounded-full bg-green-600 flex items-center justify-center mr-2">
+                                            <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                            </svg>
+                                          </div>
+                                          <span>Complete</span>
+                                        </div>
+                                      )
+                                    }</>}
+                                </td>
+                                {/* <td className="px-2 text-sm">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleRemoveFile(pdfFile.id)}
+                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 h-6"
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </Button>
+                                </td> */}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
 
-                      {/* Instructions */}
-                      <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-                        <p className="text-sm text-gray-600">
-                          💡 <strong>Tip:</strong> Drag and drop cards to reorder pages. Use the toolbox on hover to rotate, duplicate, or remove pages.
-                        </p>
+                      {/* PDF Pages Grid */}
+                      <div className="mt-4">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">PDF Pages Preview</h3>
+                        {resultPdf ? (
+                          <PdfMergeGrid
+                            pdfFile={resultPdf}
+                            onPageSelectionChange={handlePageSelectionChange}
+                            onPageRotate={handlePageRotate}
+                            onPageDuplicate={handlePageDuplicate}
+                            onPageDelete={handlePageDelete}
+                            onPageZoom={handlePageZoom}
+                          />
+                        ) : (
+                          <div className="text-center py-12">
+                            <div className="text-gray-500">
+                              <p className="text-lg font-medium">No PDF pages to display</p>
+                              <p className="text-sm">Upload PDF files to see their pages here</p>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  {/* Merge Controls */}
+                  {/* PDF Merge Settings */}
                   <div className="xl:col-span-1">
                     <div className="bg-white rounded-lg shadow-lg p-6">
-                      <h2 className="text-xl font-semibold text-gray-900 mb-6">Merge Settings</h2>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">PDF Merge Settings</h3>
 
-                      {/* Page Selection */}
-                      <div className="mb-6">
-                        <Label className="text-sm font-medium text-gray-700 mb-3 block">Pages to Merge</Label>
-                        <Select
-                          value={mergeSettings.pageSelection}
-                          onValueChange={(value: 'all' | 'manual' | 'even' | 'odd' | 'none') =>
-                            setMergeSettings(prev => ({ ...prev, pageSelection: value }))
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select page range" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">All Pages</SelectItem>
-                            <SelectItem value="manual">Manual Selection</SelectItem>
-                            <SelectItem value="even">Even Pages</SelectItem>
-                            <SelectItem value="odd">Odd Pages</SelectItem>
-                            <SelectItem value="none">None</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      {/* Output Filename */}
-                      <div className="mb-6">
-                        <Label className="text-sm font-medium text-gray-700 mb-2 block">Output Filename</Label>
-                        <Input
-                          value={mergeSettings.outputFileName}
-                          onChange={(e) => setMergeSettings(prev => ({ ...prev, outputFileName: e.target.value }))}
-                          placeholder="merged.pdf"
-                          className="w-full"
-                        />
-                      </div>
-
-                      {/* File Summary */}
-                      <div className="mb-6 p-3 bg-gray-50 rounded-lg">
-                        <div className="text-sm font-medium text-gray-700 mb-1">Merge Summary</div>
-                        <div className="text-sm text-gray-900 space-y-1">
-                          <div>Pages: {uploadedPdfs.length}</div>
-                          <div>Files: {new Set(uploadedPdfs.map(pdf => pdf.fileName)).size}</div>
-                          <div>Order: {sortedPdfs.map((pdf, index) => index + 1).join(' → ')}</div>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="outputFileName" className="text-sm font-medium text-gray-700">
+                            Output Filename
+                          </Label>
+                          <Input
+                            id="outputFileName"
+                            type="text"
+                            value={mergeSettings.outputFileName}
+                            onChange={(e) => setMergeSettings(prev => ({ ...prev, outputFileName: e.target.value }))}
+                            placeholder="merged.pdf"
+                            className="mt-1"
+                          />
                         </div>
-                      </div>
 
-                      {/* Action Buttons */}
-                      <div className="space-y-3">
+                        <div>
+                          <Label htmlFor="pageSelection" className="text-sm font-medium text-gray-700">
+                            Page Selection
+                          </Label>
+                          <Select
+                            value={mergeSettings.pageSelection}
+                            onValueChange={handleSelectionChange}
+                          >
+                            <SelectTrigger className="mt-1">
+                              <SelectValue placeholder="Select page option" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All Pages</SelectItem>
+                              <SelectItem value="even">Even Pages</SelectItem>
+                              <SelectItem value="odd">Odd Pages</SelectItem>
+                              <SelectItem value="manual">Manual Selection</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <Button
+                          variant="outline"
+                          disabled={isProcessing || !resultPdf || resultPdf.pages.length === 0}
+                          onClick={handleResetSettings}
+                          className="w-full bg-gray-200 text-gray-600 hover:text-gray-800"
+                        >
+                          <RotateCw className="w-4 h-4 mr-2" />
+                          Reset All Settings
+                        </Button>
+
                         <Button
                           onClick={handleMerge}
-                          disabled={isProcessing || uploadedPdfs.length === 0}
-                          className="w-full bg-red-600 hover:bg-red-700 text-white"
+                          variant="outline"
+                          disabled={isProcessing || !resultPdf || resultPdf.pages.length === 0}
+                          className="w-full bg-red-200 hover:bg-red-500 hover:text-white border-red-300 text-red-600"
                         >
                           {isProcessing ? (
                             'Merging...'
@@ -693,7 +771,7 @@ const PdfMerge = () => {
                           <Button
                             variant="outline"
                             onClick={handleDownload}
-                            className="w-full"
+                            className="w-full bg-red-600 border-red-600 text-white hover:bg-red-700 hover:text-white"
                           >
                             <Download className="w-4 h-4 mr-2" />
                             Download Merged PDF

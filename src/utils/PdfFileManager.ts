@@ -1,9 +1,24 @@
 export interface PdfPage {
+    key: string;
     id: string;
+    file: File;
+    fileName: string;
+    fileId: string;
+    size: string;
     pageNumber: number;
     totalPages: number;
     previewUrl: string;
+    order: number;
+    isEncrypted?: boolean;
+    password?: string;
+    rotation: number;
+    previewData?: string; // Base64 image data for preview
     isSelected: boolean;
+}
+
+export interface MergeSettings {
+    pageSelection: 'all' | 'manual' | 'even' | 'odd' | 'none';
+    outputFileName: string;
 }
 
 export interface PdfFile {
@@ -15,6 +30,8 @@ export interface PdfFile {
     curPages?: number[];
     selectedPages?: number[];
     rotationPages?: number[];
+    isUploading?: boolean;
+    isProcessing?: boolean;
 }
 
 export interface PdfProcessingOptions {
@@ -258,6 +275,9 @@ export class PdfFileManager {
      * Create page objects from page data
      */
     public static createPages(
+        file: File,
+        fileName: string,
+        size: string,
         totalPages: number,
         previewUrls: string[],
         selectedPages: Set<number> = new Set()
@@ -267,9 +287,14 @@ export class PdfFileManager {
         for (let i = 1; i <= totalPages; i++) {
             pages.push({
                 id: `page_${i}`,
+                file,
+                fileName,
+                size,
                 pageNumber: i,
                 totalPages,
                 previewUrl: previewUrls[i - 1] || '',
+                order: i,
+                rotation: 0,
                 isSelected: selectedPages.has(i)
             });
         }
