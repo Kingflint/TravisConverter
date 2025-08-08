@@ -236,7 +236,7 @@ const VideoToGif = () => {
                       </div>
                       <div className="text-center">
                         <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">3</div>
-                        <p className="text-sm text-muted-foreground">Click on the blue "Convert" button to start the conversion.</p>
+                        <p className="text-sm text-muted-foreground">Click on the red "Convert" button to start the conversion.</p>
                       </div>
                     </div>
                   </CardContent>

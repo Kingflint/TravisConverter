@@ -63,7 +63,7 @@ export const HowToSection = ({ type }: HowToSectionProps) => {
               </div>
               <div className="text-lg font-semibold mb-2">3</div>
               <p className="text-muted-foreground">
-                Click on the blue <strong>"Convert"</strong> button to start the conversion
+                Click on the red <strong>"Convert"</strong> button to start the conversion
               </p>
             </CardContent>
           </Card>
