@@ -394,6 +394,7 @@ const ImageToGif = () => {
                             <div className="space-x-2">
                               <Button 
                                 variant="outline" 
+                                size="sm"
                                 onClick={() => fileInputRef.current?.click()}
                               >
                                 <Plus className="w-4 h-4 mr-2" />

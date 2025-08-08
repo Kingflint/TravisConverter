@@ -726,49 +726,6 @@ export const FileUploadZone = ({
 
                 <DropdownMenuSeparator className="my-1" />
                 
-                <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Cloud Storage
-                </DropdownMenuLabel>
-                
-                <DropdownMenuItem 
-                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
-                  onClick={() => handleCloudUpload('Dropbox')}
-                >
-                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
-                    <Cloud className="w-4 h-4 text-blue-500" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">Dropbox</span>
-                    <span className="text-xs text-muted-foreground">Import from Dropbox</span>
-                  </div>
-                </DropdownMenuItem>
-                
-                <DropdownMenuItem 
-                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
-                  onClick={() => handleCloudUpload('Google Drive')}
-                >
-                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
-                    <HardDrive className="w-4 h-4 text-green-500" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">Google Drive</span>
-                    <span className="text-xs text-muted-foreground">Import from Drive</span>
-                  </div>
-                </DropdownMenuItem>
-                
-                <DropdownMenuItem 
-                  className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground" 
-                  onClick={() => handleCloudUpload('OneDrive')}
-                >
-                  <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
-                    <HardDrive className="w-4 h-4 text-purple-500" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">OneDrive</span>
-                    <span className="text-xs text-muted-foreground">Import from OneDrive</span>
-                  </div>
-                </DropdownMenuItem>
-
                 <DropdownMenuSeparator className="my-1" />
                 
                 <DropdownMenuItem 

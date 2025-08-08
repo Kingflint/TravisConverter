@@ -9,9 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Copy, Calculator } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 
 const UnitConverter = () => {
   const { toast } = useToast();
+  const location = useLocation();
   const [inputValue, setInputValue] = useState("1");
   const [outputValue, setOutputValue] = useState("0.393701");
   const [inputUnit, setInputUnit] = useState("cm");
@@ -20,38 +23,141 @@ const UnitConverter = () => {
 
   const conversionData = {
     "Length Converter": {
-      units: ["cm", "m", "in", "ft", "yd", "km", "mm"],
+      units: ["mm","cm","m","km","in","ft","yd"],
       conversions: {
-        "cm": { "m": 0.01, "in": 0.393701, "ft": 0.0328084, "yd": 0.0109361, "km": 0.00001, "mm": 10 },
-        "m": { "cm": 100, "in": 39.3701, "ft": 3.28084, "yd": 1.09361, "km": 0.001, "mm": 1000 },
-        "in": { "cm": 2.54, "m": 0.0254, "ft": 0.0833333, "yd": 0.0277778, "km": 0.0000254, "mm": 25.4 },
-        "ft": { "cm": 30.48, "m": 0.3048, "in": 12, "yd": 0.333333, "km": 0.0003048, "mm": 304.8 },
-        "yd": { "cm": 91.44, "m": 0.9144, "in": 36, "ft": 3, "km": 0.0009144, "mm": 914.4 },
-        "km": { "cm": 100000, "m": 1000, "in": 39370.1, "ft": 3280.84, "yd": 1093.61, "mm": 1000000 },
-        "mm": { "cm": 0.1, "m": 0.001, "in": 0.0393701, "ft": 0.00328084, "yd": 0.00109361, "km": 0.000001 }
+        "mm": { "cm": 0.1, "m": 0.001, "km": 1e-6, "in": 0.0393701, "ft": 0.00328084, "yd": 0.00109361 },
+        "cm": { "mm": 10, "m": 0.01, "km": 1e-5, "in": 0.393701, "ft": 0.0328084, "yd": 0.0109361 },
+        "m": { "mm": 1000, "cm": 100, "km": 0.001, "in": 39.3701, "ft": 3.28084, "yd": 1.09361 },
+        "km": { "mm": 1e6, "cm": 1e5, "m": 1000, "in": 39370.1, "ft": 3280.84, "yd": 1093.61 },
+        "in": { "mm": 25.4, "cm": 2.54, "m": 0.0254, "km": 2.54e-5, "ft": 0.0833333, "yd": 0.0277778 },
+        "ft": { "mm": 304.8, "cm": 30.48, "m": 0.3048, "km": 0.0003048, "in": 12, "yd": 0.333333 },
+        "yd": { "mm": 914.4, "cm": 91.44, "m": 0.9144, "km": 0.0009144, "in": 36, "ft": 3 }
       }
     },
     "Weight Converter": {
-      units: ["kg", "g", "lb", "oz", "ton"],
+      units: ["g","kg","lb","oz","ton"],
       conversions: {
+        "g": { "kg": 0.001, "lb": 0.00220462, "oz": 0.035274, "ton": 1e-6 },
         "kg": { "g": 1000, "lb": 2.20462, "oz": 35.274, "ton": 0.001 },
-        "g": { "kg": 0.001, "lb": 0.00220462, "oz": 0.035274, "ton": 0.000001 },
-        "lb": { "kg": 0.453592, "g": 453.592, "oz": 16, "ton": 0.000453592 },
-        "oz": { "kg": 0.0283495, "g": 28.3495, "lb": 0.0625, "ton": 0.0000283495 },
-        "ton": { "kg": 1000, "g": 1000000, "lb": 2204.62, "oz": 35274 }
+        "lb": { "g": 453.592, "kg": 0.453592, "oz": 16, "ton": 0.000453592 },
+        "oz": { "g": 28.3495, "kg": 0.0283495, "lb": 0.0625, "ton": 2.83495e-5 },
+        "ton": { "g": 1e6, "kg": 1000, "lb": 2204.62, "oz": 35274 }
       }
     },
     "Temperature Converter": {
-      units: ["°C", "°F", "K"],
+      units: ["°C","°F","K"],
       conversions: {
-        "°C": { "°F": (c: number) => (c * 9/5) + 32, "K": (c: number) => c + 273.15 },
-        "°F": { "°C": (f: number) => (f - 32) * 5/9, "K": (f: number) => ((f - 32) * 5/9) + 273.15 },
-        "K": { "°C": (k: number) => k - 273.15, "°F": (k: number) => ((k - 273.15) * 9/5) + 32 }
+        "°C": { "°F": (c:number)=> (c*9/5)+32, "K": (c:number)=> c+273.15 },
+        "°F": { "°C": (f:number)=> (f-32)*5/9, "K": (f:number)=> ((f-32)*5/9)+273.15 },
+        "K":  { "°C": (k:number)=> k-273.15, "°F": (k:number)=> ((k-273.15)*9/5)+32 }
       }
+    },
+    "Energy Converter": {
+      units: ["J","kJ","cal","kcal","Wh","kWh"],
+      conversions: {
+        "J": { "kJ": 0.001, "cal": 0.239006, "kcal": 0.000239006, "Wh": 0.000277778, "kWh": 2.77778e-7 },
+        "kJ": { "J": 1000, "cal": 239.006, "kcal": 0.239006, "Wh": 0.277778, "kWh": 0.000277778 },
+        "cal": { "J": 4.184, "kJ": 0.004184, "kcal": 0.001, "Wh": 0.00116222, "kWh": 1.16222e-6 },
+        "kcal": { "J": 4184, "kJ": 4.184, "cal": 1000, "Wh": 1.16222, "kWh": 0.00116222 },
+        "Wh": { "J": 3600, "kJ": 3.6, "cal": 860.421, "kcal": 0.860421, "kWh": 0.001 },
+        "kWh": { "J": 3.6e6, "kJ": 3600, "cal": 860421, "kcal": 860.421, "Wh": 1000 }
+      }
+    },
+    "Area Converter": {
+      units: ["mm²","cm²","m²","km²","in²","ft²","yd²","acre"],
+      conversions: {
+        "mm²": { "cm²": 0.01, "m²": 1e-6, "km²": 1e-12, "in²": 0.0015500, "ft²": 1.07639e-5, "yd²": 1.19599e-6, "acre": 2.47105e-10 },
+        "cm²": { "mm²": 100, "m²": 1e-4, "km²": 1e-10, "in²": 0.155, "ft²": 0.00107639, "yd²": 0.000119599, "acre": 2.47105e-8 },
+        "m²":  { "mm²": 1e6, "cm²": 1e4, "km²": 1e-6, "in²": 1550.003, "ft²": 10.7639, "yd²": 1.19599, "acre": 0.000247105 },
+        "km²": { "m²": 1e6, "cm²": 1e10, "mm²": 1e12, "in²": 1.55e9, "ft²": 1.076e7, "yd²": 1.196e6, "acre": 247.105 },
+        "in²": { "mm²": 645.16, "cm²": 6.4516, "m²": 0.00064516, "km²": 6.4516e-10, "ft²": 0.00694444, "yd²": 0.000771605, "acre": 1.59423e-7 },
+        "ft²": { "mm²": 92903.0, "cm²": 929.03, "m²": 0.092903, "km²": 9.2903e-8, "in²": 144, "yd²": 0.111111, "acre": 2.29568e-5 },
+        "yd²": { "mm²": 836127.0, "cm²": 8361.27, "m²": 0.836127, "km²": 8.36127e-7, "in²": 1296, "ft²": 9, "acre": 0.000206612 },
+        "acre": { "m²": 4046.86, "km²": 0.00404686, "ft²": 43560, "yd²": 4840, "in²": 6.273e6, "cm²": 4.047e7, "mm²": 4.047e9 }
+      }
+    },
+    "Frequency Converter": {
+      units: ["Hz","kHz","MHz","GHz"],
+      conversions: {
+        "Hz": { "kHz": 0.001, "MHz": 1e-6, "GHz": 1e-9 },
+        "kHz": { "Hz": 1000, "MHz": 0.001, "GHz": 1e-6 },
+        "MHz": { "Hz": 1e6, "kHz": 1000, "GHz": 0.001 },
+        "GHz": { "Hz": 1e9, "kHz": 1e6, "MHz": 1000 }
+      }
+    },
+    "Power Converter": {
+      units: ["W","kW","MW","hp"],
+      conversions: {
+        "W": { "kW": 0.001, "MW": 1e-6, "hp": 0.00134102 },
+        "kW": { "W": 1000, "MW": 0.001, "hp": 1.34102 },
+        "MW": { "W": 1e6, "kW": 1000, "hp": 1341.02 },
+        "hp": { "W": 745.7, "kW": 0.7457, "MW": 0.0007457 }
+      }
+    },
+    "Electric Converter": {
+      units: ["A","mA"],
+      conversions: {
+        "A": { "mA": 1000 },
+        "mA": { "A": 0.001 }
+      }
+    },
+    "Charge Converter": {
+      units: ["C","mC","μC"],
+      conversions: {
+        "C": { "mC": 1000, "μC": 1e6 },
+        "mC": { "C": 0.001, "μC": 1000 },
+        "μC": { "C": 1e-6, "mC": 0.001 }
+      }
+    },
+    "Voltage Converter": {
+      units: ["V","mV","kV"],
+      conversions: {
+        "V": { "mV": 1000, "kV": 0.001 },
+        "mV": { "V": 0.001, "kV": 1e-6 },
+        "kV": { "V": 1000, "mV": 1e6 }
+      }
+    }
+  } as const;
+
+  const categories = Object.keys(conversionData);
+
+  const selectByShortcut = (path: string) => {
+    // e.g., /convert/unit/lbs-to-kg /convert/unit/kg-to-lbs /convert/unit/feet-to-meters
+    const m = path.match(/\/convert\/unit\/([a-z-]+)$/i);
+    if (!m) return;
+    const key = m[1];
+    const map: Record<string, {cat: keyof typeof conversionData; from: string; to: string}> = {
+      "lbs-to-kg": { cat: "Weight Converter", from: "lb", to: "kg" },
+      "kg-to-lbs": { cat: "Weight Converter", from: "kg", to: "lb" },
+      "feet-to-meters": { cat: "Length Converter", from: "ft", to: "m" },
+    };
+    const match = map[key];
+    if (match) {
+      setSelectedCategory(match.cat);
+      setInputUnit(match.from);
+      setOutputUnit(match.to);
+      const res = handleConvert(inputValue, match.from, match.to);
+      setOutputValue(res);
     }
   };
 
-  const categories = Object.keys(conversionData);
+  useEffect(() => {
+    // Support both /convert/unit-converter and the shortcut routes
+    selectByShortcut(location.pathname);
+    // Also support query params ?from=lb&to=kg&cat=Weight%20Converter
+    const params = new URLSearchParams(location.search);
+    const cat = params.get("cat");
+    const from = params.get("from");
+    const to = params.get("to");
+    if (cat && (conversionData as any)[cat]) {
+      setSelectedCategory(cat as any);
+      if (from) setInputUnit(from);
+      if (to) setOutputUnit(to);
+      const res = handleConvert(inputValue, from || inputUnit, to || outputUnit);
+      setOutputValue(res);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.search]);
 
   const handleConvert = (value: string, fromUnit: string, toUnit: string) => {
     if (!value || isNaN(Number(value))) return "0";
@@ -149,7 +255,7 @@ const UnitConverter = () => {
             <CardContent className="p-6">
               <Select value={selectedCategory} onValueChange={handleCategoryChange}>
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((category) => (

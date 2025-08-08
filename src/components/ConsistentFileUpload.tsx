@@ -43,9 +43,11 @@ interface ConsistentFileUploadProps {
   outputFormats?: string[];
   defaultOutputFormat?: string;
   category?: string;
+  mode?: 'convert' | 'compress';
   isFixedFormat?: boolean; // True for routes like "mp3-to-ogg"
   inputFormat?: string; // Specific input format for fixed routes
   onConvert?: (files: UploadedFile[], outputFormat: string, updateFileStatus?: (fileId: string, updates: Partial<UploadedFile>) => void) => Promise<void>;
+  showSettings?: boolean; // Toggle showing settings icons/modal
 }
 
 export const ConsistentFileUpload = ({
@@ -56,9 +58,11 @@ export const ConsistentFileUpload = ({
   outputFormats = [],
   defaultOutputFormat,
   category,
+  mode = 'convert',
   isFixedFormat = false,
   inputFormat,
-  onConvert
+  onConvert,
+  showSettings = true
 }: ConsistentFileUploadProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
@@ -235,16 +239,40 @@ export const ConsistentFileUpload = ({
     const validFiles = files.filter(file => validateFileSize(file) && validateFileType(file));
     if (validFiles.length === 0) return;
 
-    const newUploadedFiles: UploadedFile[] = validFiles.map(file => ({
-      id: crypto.randomUUID(),
-      file,
-      name: file.name,
-      size: formatFileSize(file.size),
-      outputFormat: defaultOutputFormat || outputFormats[0],
-      fileType: detectFileType(file.name),
-      conversionStatus: 'idle',
-      progress: 0
-    }));
+    const newUploadedFiles: UploadedFile[] = validFiles.map(file => {
+      const ext = getFileExtension(file.name);
+      // Choose a default output different from the source extension
+      let chosenOutput: string | undefined = undefined;
+      if (outputFormats && outputFormats.length > 0) {
+        if (defaultOutputFormat && defaultOutputFormat.toLowerCase() !== ext) {
+          chosenOutput = defaultOutputFormat;
+        } else {
+          const firstDifferent = outputFormats.find(fmt => fmt.toLowerCase() !== ext);
+          chosenOutput = firstDifferent || undefined; // fall back to undefined if none available
+        }
+      }
+
+      // Prefill settings: for compress mode use defaultCompressionSettings if present
+      let initialSettings: any = undefined;
+      if (mode === 'compress') {
+        const defaultCompress = sessionStorage.getItem('defaultCompressionSettings');
+        if (defaultCompress) {
+          try { initialSettings = JSON.parse(defaultCompress); } catch {}
+        }
+      }
+
+      return {
+        id: crypto.randomUUID(),
+        file,
+        name: file.name,
+        size: formatFileSize(file.size),
+        outputFormat: chosenOutput,
+        fileType: detectFileType(file.name),
+        individualSettings: initialSettings,
+        conversionStatus: 'idle',
+        progress: 0
+      } as UploadedFile;
+    });
 
     let updatedFiles: UploadedFile[];
     if (allowMultiple) {
@@ -256,8 +284,12 @@ export const ConsistentFileUpload = ({
     }
 
     // Send the full list of files to parent component
-    const allFiles = updatedFiles.map(f => f.file);
-    onFilesSelected(allFiles);
+    onFilesSelected(updatedFiles.map(f => f.file));
+
+    // Scroll to bottom for new files
+    setTimeout(() => {
+      uploadZoneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }, 100);
   };
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -397,6 +429,7 @@ export const ConsistentFileUpload = ({
   };
 
   const openSettingsModal = (file: UploadedFile) => {
+    if (!showSettings || category === 'archive') return;
     setSelectedFileForSettings(file);
     // Load the file's individual settings or use defaults
     const fileSettings = file.individualSettings || modalSettings;
@@ -415,12 +448,13 @@ export const ConsistentFileUpload = ({
           : file
       ));
 
-      // Also store in sessionStorage for access during compression
-      const allFileSettings = JSON.parse(sessionStorage.getItem('fileCompressionSettings') || '{}');
+      // Also store in sessionStorage (separate keys for convert vs compress)
+      const storageKey = mode === 'compress' ? 'fileCompressionSettings' : 'fileConversionSettings';
+      const allFileSettings = JSON.parse(sessionStorage.getItem(storageKey) || '{}');
       allFileSettings[selectedFileForSettings.id] = newSettings;
-      sessionStorage.setItem('fileCompressionSettings', JSON.stringify(allFileSettings));
+      sessionStorage.setItem(storageKey, JSON.stringify(allFileSettings));
 
-      console.log(`Settings updated for file ${selectedFileForSettings.name}:`, newSettings);
+      console.log(`Settings updated for file ${selectedFileForSettings.name} [${mode}]:`, newSettings);
     }
   };
 
@@ -428,7 +462,7 @@ export const ConsistentFileUpload = ({
     if (!selectedFileForSettings) return null;
 
     // For audio compressor pages, show appropriate compression settings
-    if (category === "audio") {
+    if (mode === 'compress' && category === "audio") {
       // Check if it's a WAV file
       if (selectedFileForSettings?.file.name.toLowerCase().endsWith('.wav')) {
         return (
@@ -448,7 +482,7 @@ export const ConsistentFileUpload = ({
     }
 
     // Check if we're in a compression context (category is "video" for compression)
-    const isCompressionContext = category === "video";
+    const isCompressionContext = mode === 'compress';
 
     switch (selectedFileForSettings.fileType) {
       case 'video':
@@ -464,14 +498,27 @@ export const ConsistentFileUpload = ({
             <VideoConversionSettings
               inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp4'}
               outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
+              showApply={true}
+              showHeader={false}
             />
           );
         }
       case 'audio':
+        if (isCompressionContext) {
+          // fall back to audio compression settings if in compression mode
+          return (
+            <AudioCompressionModalSettings
+              settings={modalSettings}
+              onSettingsChange={handleModalSettingsChange}
+            />
+          );
+        }
         return (
           <AudioConversionSettings
             inputFormat={selectedFileForSettings?.file.name.split('.').pop()?.toLowerCase() || 'mp3'}
             outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
+            showApply={true}
+            showHeader={false}
           />
         );
       case 'image':
@@ -654,12 +701,12 @@ export const ConsistentFileUpload = ({
     return (
       <div className="space-y-4">
         {/* Add More Files and Clear All Buttons */}
-        <div className="flex gap-2">
+        <div className="flex items-center justify-between gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="flex-1 border-dashed border-2 h-12 text-primary hover:bg-primary/5"
+                className="h-10 px-4 border-dashed border text-primary hover:bg-primary/5"
               >
                 <Upload className="w-4 h-4 mr-2" />
                 Add More Files
@@ -689,42 +736,6 @@ export const ConsistentFileUpload = ({
 
               <DropdownMenuSeparator className="my-1" />
 
-              <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Cloud Storage
-              </DropdownMenuLabel>
-
-              <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
-                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
-                  <Cloud className="w-4 h-4 text-blue-500" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">From Dropbox</span>
-                  <span className="text-xs text-muted-foreground">Import from Dropbox</span>
-                </div>
-              </DropdownMenuItem>
-
-              <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
-                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
-                  <HardDrive className="w-4 h-4 text-green-500" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">From Google Drive</span>
-                  <span className="text-xs text-muted-foreground">Import from Drive</span>
-                </div>
-              </DropdownMenuItem>
-
-              <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
-                <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
-                  <Cloud className="w-4 h-4 text-purple-500" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">From OneDrive</span>
-                  <span className="text-xs text-muted-foreground">Import from OneDrive</span>
-                </div>
-              </DropdownMenuItem>
-
-              <DropdownMenuSeparator className="my-1" />
-
               <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
                 <div className="flex items-center justify-center w-8 h-8 rounded-md bg-orange-500/10 mr-3">
                   <Link className="w-4 h-4 text-orange-500" />
@@ -738,9 +749,9 @@ export const ConsistentFileUpload = ({
           </DropdownMenu>
 
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={handleClearAll}
-            className="h-12 px-4 text-muted-foreground hover:text-destructive"
+            className="h-10 px-3 text-muted-foreground hover:text-destructive"
           >
             Clear All
           </Button>
@@ -793,7 +804,7 @@ export const ConsistentFileUpload = ({
                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b">
                               Video
                             </div>
-                            {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
+                            {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format) && getFileExtension(file.name) !== format).map((format) => (
                               <SelectItem key={format} value={format}>
                                 {format.toUpperCase()}
                               </SelectItem>
@@ -807,7 +818,7 @@ export const ConsistentFileUpload = ({
                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                               Audio
                             </div>
-                            {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
+                            {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format) && getFileExtension(file.name) !== format).map((format) => (
                               <SelectItem key={format} value={format}>
                                 {format.toUpperCase()}
                               </SelectItem>
@@ -821,7 +832,7 @@ export const ConsistentFileUpload = ({
                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                               Image
                             </div>
-                            {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
+                            {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format) && getFileExtension(file.name) !== format).map((format) => (
                               <SelectItem key={format} value={format}>
                                 {format.toUpperCase()}
                               </SelectItem>
@@ -835,7 +846,7 @@ export const ConsistentFileUpload = ({
                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                               Document
                             </div>
-                            {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
+                            {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format) && getFileExtension(file.name) !== format).map((format) => (
                               <SelectItem key={format} value={format}>
                                 {format.toUpperCase()}
                               </SelectItem>
@@ -849,7 +860,7 @@ export const ConsistentFileUpload = ({
                             <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                               Archive
                             </div>
-                            {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format)).map((format) => (
+                            {['7z', 'gz', 'rar', 'tar', 'targz', 'tgz', 'zip'].filter(format => outputFormats.includes(format) && getFileExtension(file.name) !== format).map((format) => (
                               <SelectItem key={format} value={format}>
                                 {format === 'targz' ? 'TAR.GZ' : format.toUpperCase()}
                               </SelectItem>
@@ -887,7 +898,7 @@ export const ConsistentFileUpload = ({
                 )}
 
                 {/* Settings icon - show for all categories and for JPEG/PNG compression */}
-                {(category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg') || file.file.name.toLowerCase().endsWith('.png') || file.file.name.toLowerCase().endsWith('.gif')) && (
+                {showSettings && category !== 'archive' && (category !== "image" || file.file.name.toLowerCase().endsWith('.jpeg') || file.file.name.toLowerCase().endsWith('.jpg') || file.file.name.toLowerCase().endsWith('.png') || file.file.name.toLowerCase().endsWith('.gif')) && (
                   <Button 
                     variant="ghost" 
                     size="sm" 
@@ -942,11 +953,11 @@ export const ConsistentFileUpload = ({
                           <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                             Video
                           </div>
-                          {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format)).map((format) => (
-                            <SelectItem key={format} value={format}>
-                              {format.toUpperCase()}
-                            </SelectItem>
-                          ))}
+                          {['3gp', 'avi', 'flv', 'mkv', 'mov', 'mp4', 'ogv', 'webm', 'wmv'].filter(format => outputFormats.includes(format) && !uploadedFiles.some(f => getFileExtension(f.name) === format)).map((format) => (
+                             <SelectItem key={format} value={format}>
+                               {format.toUpperCase()}
+                             </SelectItem>
+                           ))}
                         </>
                       )}
 
@@ -956,11 +967,11 @@ export const ConsistentFileUpload = ({
                           <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                             Audio
                           </div>
-                          {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format)).map((format) => (
-                            <SelectItem key={format} value={format}>
-                              {format.toUpperCase()}
-                            </SelectItem>
-                          ))}
+                          {['mp3', 'wav', 'aac', 'flac', 'ogg'].filter(format => outputFormats.includes(format) && !uploadedFiles.some(f => getFileExtension(f.name) === format)).map((format) => (
+                           <SelectItem key={format} value={format}>
+                             {format.toUpperCase()}
+                           </SelectItem>
+                         ))}
                         </>
                       )}
 
@@ -970,11 +981,11 @@ export const ConsistentFileUpload = ({
                           <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                             Image
                           </div>
-                          {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format)).map((format) => (
-                            <SelectItem key={format} value={format}>
-                              {format.toUpperCase()}
-                            </SelectItem>
-                          ))}
+                          {['apng', 'bmp', 'eps', 'gif', 'ico', 'jpeg', 'jpg', 'png', 'psd', 'svg', 'tga', 'tiff', 'webp'].filter(format => outputFormats.includes(format) && !uploadedFiles.some(f => getFileExtension(f.name) === format)).map((format) => (
+                           <SelectItem key={format} value={format}>
+                             {format.toUpperCase()}
+                           </SelectItem>
+                         ))}
                         </>
                       )}
 
@@ -984,11 +995,11 @@ export const ConsistentFileUpload = ({
                           <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b mt-1">
                             Document
                           </div>
-                          {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format)).map((format) => (
-                            <SelectItem key={format} value={format}>
-                              {format.toUpperCase()}
-                            </SelectItem>
-                          ))}
+                          {['doc', 'docx', 'html', 'odt', 'pdf', 'ppt', 'pptx', 'ps', 'rtf', 'txt', 'xls', 'xlsx'].filter(format => outputFormats.includes(format) && !uploadedFiles.some(f => getFileExtension(f.name) === format)).map((format) => (
+                           <SelectItem key={format} value={format}>
+                             {format.toUpperCase()}
+                           </SelectItem>
+                         ))}
                         </>
                       )}
 
@@ -1021,35 +1032,60 @@ export const ConsistentFileUpload = ({
               }).length === 0)}
             >
               {isConverting ?
-                (!outputFormats || outputFormats.length === 0 ? "Compressing..." : "Converting...") :
-                (!outputFormats || outputFormats.length === 0 ? "Compress →" : "Convert →")
+                (mode === 'compress' ? "Compressing..." : "Converting...") :
+                (mode === 'compress' ? "Compress →" : "Convert →")
               }
             </Button>
           </div>
         </div>
 
         {/* Settings Modal */}
-        <Dialog open={settingsModalOpen} onOpenChange={setSettingsModalOpen}>
+        <Dialog open={showSettings && category !== 'archive' && settingsModalOpen} onOpenChange={setSettingsModalOpen}>
           <DialogContent className="sm:max-w-4xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {selectedFileForSettings?.fileType === 'audio' && category === 'audio'
+                {mode === 'compress' && selectedFileForSettings?.fileType === 'audio'
                   ? 'Audio Compression Settings'
-                  : selectedFileForSettings?.fileType === 'video' && category === 'video'
+                  : mode === 'compress' && selectedFileForSettings?.fileType === 'video'
                     ? 'Video Compression Settings'
-                    : 'Advanced Options'
+                    : selectedFileForSettings?.fileType === 'audio'
+                      ? 'Audio Conversion Settings'
+                      : selectedFileForSettings?.fileType === 'video'
+                        ? 'Video Conversion Settings'
+                        : 'Advanced Options'
                 }
               </DialogTitle>
               <DialogDescription>
-                {selectedFileForSettings?.fileType === 'audio' && category === 'audio'
+                {mode === 'compress' && selectedFileForSettings?.fileType === 'audio'
                   ? 'Configure audio compression settings for your file'
-                  : selectedFileForSettings?.fileType === 'video' && category === 'video'
+                  : mode === 'compress' && selectedFileForSettings?.fileType === 'video'
                     ? 'Configure video compression settings for your file'
-                    : 'Configure advanced compression settings for your file'
+                    : 'Configure advanced conversion settings for your file'
                 }
               </DialogDescription>
             </DialogHeader>
             {renderSettingsContent()}
+            {mode === 'compress' && (
+              <div className="mt-6 flex items-center justify-end gap-2">
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    // Determine current settings to apply
+                    const settingsToApply = (selectedFileForSettings?.individualSettings) || modalSettings;
+                    // Persist to all files in state
+                    setUploadedFiles(prev => prev.map(f => ({ ...f, individualSettings: settingsToApply })));
+                    // Persist to sessionStorage with per-mode key
+                    const storageKey = mode === 'compress' ? 'fileCompressionSettings' : 'fileConversionSettings';
+                    const map: Record<string, any> = {};
+                    uploadedFiles.forEach(f => { map[f.id] = settingsToApply; });
+                    sessionStorage.setItem(storageKey, JSON.stringify(map));
+                    toast({ title: 'Applied to all files', description: 'Advanced settings saved for every file.' });
+                  }}
+                >
+                  Apply
+                </Button>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>
@@ -1123,40 +1159,6 @@ export const ConsistentFileUpload = ({
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator className="my-1" />
-
-                  <DropdownMenuLabel className="px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Cloud Storage
-                  </DropdownMenuLabel>
-
-                  <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-blue-500/10 mr-3">
-                      <Cloud className="w-4 h-4 text-blue-500" />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium">Dropbox</span>
-                      <span className="text-xs text-muted-foreground">Import from Dropbox</span>
-                    </div>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-green-500/10 mr-3">
-                      <HardDrive className="w-4 h-4 text-green-500" />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium">Google Drive</span>
-                      <span className="text-xs text-muted-foreground">Import from Drive</span>
-                    </div>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuItem className="flex items-center px-3 py-2.5 cursor-pointer rounded-md hover:bg-accent hover:text-accent-foreground transition-colors focus:bg-accent focus:text-accent-foreground">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-purple-500/10 mr-3">
-                      <Cloud className="w-4 h-4 text-purple-500" />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium">OneDrive</span>
-                      <span className="text-xs text-muted-foreground">Import from OneDrive</span>
-                    </div>
-                  </DropdownMenuItem>
 
                   <DropdownMenuSeparator className="my-1" />
 

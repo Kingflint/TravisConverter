@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload } from "lucide-react";
 import { useWidthSync } from "@/hooks/useWidthSync";
+import { TimeField } from "@/components/ui/time-field";
 
 interface VideoConversionPayload {
   tasks: {
@@ -51,12 +52,16 @@ interface VideoConversionSettingsProps {
   inputFormat?: string;
   outputFormat?: string;
   onApply?: (payload: VideoConversionPayload) => void;
+  showApply?: boolean;
+  showHeader?: boolean;
 }
 
 export const VideoConversionSettings = ({ 
   inputFormat = "mp4", 
   outputFormat = "mov",
-  onApply 
+  onApply,
+  showApply = true,
+  showHeader = true
 }: VideoConversionSettingsProps) => {
   const { ref } = useWidthSync('video-conversion-settings', true);
   // Video Options
@@ -232,9 +237,11 @@ export const VideoConversionSettings = ({
   return (
     <div className="w-full max-w-4xl mx-auto">
       <Card ref={ref} className="w-full">
-      <CardHeader>
+      {showHeader && (
+        <CardHeader>
         <CardTitle>Video Conversion Settings</CardTitle>
       </CardHeader>
+      )}
       <CardContent>
         <Tabs defaultValue="video" className="w-full">
           <TabsList className="grid w-full grid-cols-4">
@@ -534,12 +541,11 @@ export const VideoConversionSettings = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="trim-start-video">Trim Start (HH:MM:SS.MS)</Label>
-                  <Input
+                  <TimeField
                     id="trim-start-video"
                     value={trimStart}
-                    onChange={(e) => setTrimStart(e.target.value)}
+                    onChange={setTrimStart}
                     placeholder="00:00:00.00"
-                    pattern="\d{2}:\d{2}:\d{2}\.\d{2}"
                   />
                   {!validateTimeFormat(trimStart) && trimStart !== "00:00:00.00" && (
                     <p className="text-sm text-destructive">Invalid time format</p>
@@ -548,12 +554,11 @@ export const VideoConversionSettings = ({
 
                 <div className="space-y-2">
                   <Label htmlFor="trim-end-video">Trim End (HH:MM:SS.MS)</Label>
-                  <Input
+                  <TimeField
                     id="trim-end-video"
                     value={trimEnd}
-                    onChange={(e) => setTrimEnd(e.target.value)}
+                    onChange={setTrimEnd}
                     placeholder="00:00:00.00"
-                    pattern="\d{2}:\d{2}:\d{2}\.\d{2}"
                   />
                   {!validateTimeFormat(trimEnd) && trimEnd !== "00:00:00.00" && (
                     <p className="text-sm text-destructive">Invalid time format</p>
@@ -567,9 +572,11 @@ export const VideoConversionSettings = ({
         <Separator className="my-6" />
 
         {/* Apply Button */}
-        <Button onClick={handleApply} className="w-full">
-          Apply Video Settings
-        </Button>
+        {showApply && (
+          <Button onClick={handleApply} className="w-full">
+            Apply Video Settings
+          </Button>
+        )}
       </CardContent>
     </Card>
     </div>

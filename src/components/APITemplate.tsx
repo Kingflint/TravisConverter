@@ -139,7 +139,7 @@ export const APITemplate = ({ config }: APITemplateProps) => {
                     <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">1</div>
                     <div>
                       <h3 className="font-semibold mb-2">Import</h3>
-                      <p className="text-muted-foreground">Upload files or import from URLs and cloud storage.</p>
+                      <p className="text-muted-foreground">Upload files from your device or import from a URL.</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">

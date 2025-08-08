@@ -178,7 +178,7 @@ const ExtractImageFromPdf = () => {
         <div className="flex gap-2 mb-4">
           <Button
             variant="outline"
-            className="flex-1 border-dashed border-2 h-12 text-primary hover:bg-primary/5"
+            className="h-10 px-4 border-dashed border text-primary hover:bg-primary/5"
             onClick={() => {
               const input = document.createElement('input');
               input.type = 'file';
@@ -330,9 +330,6 @@ const ExtractImageFromPdf = () => {
                   onFilesSelected={handleFilesSelected}
                   acceptedFileTypes=".pdf"
                   allowMultiple={false}
-                  onOpenAdvancedSettings={handleOpenAdvancedSettings}
-                  buttonTitle="Extract Images"
-                  onButtonClicked={handleExtractButtonClick}
                 />
               ) : (
                 renderAttachedFile()
@@ -355,7 +352,7 @@ const ExtractImageFromPdf = () => {
                     <div>
                       <h3 className="font-semibold text-gray-900 mb-2">Upload Your PDF Files</h3>
                       <p className="text-gray-600">
-                        Drag and drop or choose multiple PDFs from your device, Google Drive, Dropbox, or via URL.
+                        Drag and drop or choose multiple PDFs from your device or via URL.
                       </p>
                     </div>
                   </div>

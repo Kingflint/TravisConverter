@@ -449,13 +449,14 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                 </p>
               </div>
 
-              <ConsistentFileUpload 
-                onFilesSelected={handleFilesSelected}
-                acceptedFileTypes={config.acceptedFileTypes}
-                maxFileSize={config.maxFileSize}
-                category={config.category}
-                onConvert={handleBatchCompress}
-              />
+                              <ConsistentFileUpload 
+                  onFilesSelected={handleFilesSelected}
+                  acceptedFileTypes={config.acceptedFileTypes}
+                  maxFileSize={config.maxFileSize}
+                  category={config.category}
+                  mode="compress"
+                  onConvert={handleBatchCompress}
+                />
             </div>
           </div>
         </section>
@@ -506,6 +507,17 @@ export const CompressTemplate = ({ config }: CompressTemplateProps) => {
                     onSettingsChange={setSettings} 
                   />
                 )}
+                <div className="mt-4 flex justify-end">
+                  <Button
+                    onClick={() => {
+                      sessionStorage.setItem('defaultCompressionSettings', JSON.stringify(settings));
+                      toast({ title: 'Default settings saved', description: 'These settings will be applied to all files you add.' });
+                    }}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90"
+                  >
+                    Apply to All Files
+                  </Button>
+                </div>
               </div>
             </div>
           </section>

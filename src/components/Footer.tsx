@@ -1,45 +1,44 @@
 export const Footer = () => {
   const videoConverters = [
-    { name: "MP4 Converter", href: "/mp4-converter" },
-    { name: "Video to GIF", href: "/convert/video-to-gif" },
-    { name: "MOV to MP4", href: "/mov-to-mp4" },
-    { name: "Video Converter", href: "/video-converter" }
+    { name: "MP4 Converter", href: "/convert/mp4-converter" },
+    { name: "Video to GIF", href: "/convert/convert/video-to-gif" },
+    { name: "MOV to MP4", href: "/convert/mov-to-mp4" },
+    { name: "Video Converter", href: "/convert/video-converter" }
   ];
 
   const audioConverters = [
-    { name: "MP3 Converter", href: "/mp3-converter" },
-    { name: "MP4 to MP3", href: "/mp4-to-mp3" },
+    { name: "MP3 Converter", href: "/convert/mp3-converter" },
+    { name: "MP4 to MP3", href: "/convert/mp4-to-mp3" },
     { name: "Video to MP3", href: "/convert/video-to-mp3" },
-    { name: "Audio Converter", href: "/audio-converter" }
+    { name: "Audio Converter", href: "/convert/audio-converter" }
   ];
 
   const imageConverters = [
-    { name: "JPG to PDF", href: "/jpg-to-pdf" },
-    { name: "PDF to JPG", href: "/pdf-to-jpg" },
-    { name: "HEIC to JPG", href: "/heic-to-jpg" },
-    { name: "Image to PDF", href: "/convert/image-to-pdf" },
-    { name: "Image Converter", href: "/image-converter" }
+    { name: "JPG to PDF", href: "/convert/jpg-to-pdf" },
+    { name: "PDF to JPG", href: "/convert/pdf-to-jpg" },
+    { name: "HEIC to JPG", href: "/convert/heic-to-jpg" },
+    { name: "Image to PDF", href: "/convert/convert/image-to-pdf" },
+    { name: "Image Converter", href: "/convert/image-converter" }
   ];
 
   const documentEbook = [
-    { name: "PDF to WORD", href: "/pdf-to-word" },
-    { name: "EPUB to PDF", href: "/epub-to-pdf" },
-    { name: "EPUB to MOBI", href: "/epub-to-mobi" },
-    { name: "Document Converter", href: "/document-converter" }
+    { name: "PDF to WORD", href: "/convert/pdf-to-word" },
+    { name: "EPUB to PDF", href: "/convert/epub-to-pdf" },
+    { name: "Document Converter", href: "/convert/document-converter" }
   ];
 
   const archiveTime = [
-    { name: "RAR to Zip", href: "/rar-to-zip" },
-    { name: "PST to EST", href: "/time/pst-to-est" },
-    { name: "CST to EST", href: "/time/cst-to-est" },
-    { name: "Archive Converter", href: "/archive-converter" }
+    { name: "RAR to Zip", href: "/convert/archive-converter" },
+    { name: "PST to EST", href: "/convert/time-converter" },
+    { name: "CST to EST", href: "/convert/time-converter" },
+    { name: "Archive Converter", href: "/convert/archive-converter" }
   ];
 
   const unitConverter = [
-    { name: "Lbs to Kg", href: "/unit/lbs-to-kg" },
-    { name: "Kg to Lbs", href: "/unit/kg-to-lbs" },
-    { name: "Feet to Meters", href: "/unit/feet-to-meters" },
-    { name: "Unit Converter", href: "/unit-converter" }
+    { name: "Lbs to Kg", href: "/convert/unit-converter" },
+    { name: "Kg to Lbs", href: "/convert/unit-converter" },
+    { name: "Feet to Meters", href: "/convert/unit-converter" },
+    { name: "Unit Converter", href: "/convert/unit-converter" }
   ];
 
   const webApps = [
@@ -56,15 +55,6 @@ export const Footer = () => {
     { name: "Image Converter iOS", href: "https://apps.apple.com/us/app/image-converter-pixconverter/id1570076731" }
   ];
 
-  const companyLinks = [
-    { name: "About Us", href: "/about" },
-    { name: "Donate", href: "/donate" },
-    { name: "Privacy", href: "/privacy" },
-    { name: "Terms", href: "/terms" },
-    { name: "Security and Compliance", href: "/security-and-compliance" },
-    { name: "Contact", href: "/contact" },
-    { name: "Status", href: "https://status.freeconvert.com/" }
-  ];
 
   return (
     <footer className="bg-muted/30 border-t">
@@ -183,16 +173,7 @@ export const Footer = () => {
           </div>
         </div>
 
-        {/* Company Links Row */}
-        <div className="border-t mt-8 pt-8">
-          <div className="flex flex-wrap justify-center gap-6 text-sm">
-            {companyLinks.map((link, index) => (
-              <a key={index} href={link.href} className="text-muted-foreground hover:text-foreground transition-colors">
-                {link.name}
-              </a>
-            ))}
-          </div>
-        </div>
+      
 
         {/* Brand and Copyright */}
         <div className="border-t mt-8 pt-8 text-center">

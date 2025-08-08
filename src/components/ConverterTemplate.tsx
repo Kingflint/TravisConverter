@@ -103,10 +103,14 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
     }
 
     try {
+      // Load per-file conversion settings if available
+      const perFileSettings = JSON.parse(sessionStorage.getItem('fileConversionSettings') || '{}');
+
       // Process each file individually with its specific output format
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const fileOutputFormat = file.outputFormat || outputFormat;
+        const options = perFileSettings[file.id] || {};
         
         if (updateFileStatus) {
           updateFileStatus(file.id, { 
@@ -119,7 +123,7 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
           const result = await backendConversionService.convertFile(
             file.file,
             fileOutputFormat,
-            {},
+            options,
             config.category
           );
           
@@ -334,11 +338,13 @@ export const ConverterTemplate = ({ config }: ConverterTemplateProps) => {
                 acceptedFileTypes={config.acceptedFileTypes}
                 maxFileSize={config.maxFileSize}
                 category={config.category}
+                mode="convert"
                 outputFormats={getOutputFormats()}
                 defaultOutputFormat={config.outputFormat}
                 isFixedFormat={isFixedFormat}
                 inputFormat={isFixedFormat ? config.inputFormat : undefined}
                 onConvert={handleConvert}
+                showSettings={config.category !== 'archive'}
               />
             </div>
           </div>

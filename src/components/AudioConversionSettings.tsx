@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useWidthSync } from "@/hooks/useWidthSync";
 import { Separator } from "@/components/ui/separator";
+import { TimeField } from "@/components/ui/time-field";
 
 interface AudioConversionPayload {
   tasks: {
@@ -37,14 +38,18 @@ interface AudioConversionPayload {
 interface AudioConversionSettingsProps {
   inputFormat?: string;
   outputFormat?: string;
-  onApply?: (payload: AudioConversionPayload) => void;
+  onApply?: (payload: any) => void;
+  showApply?: boolean;
+  showHeader?: boolean;
 }
 
-export const AudioConversionSettings = ({ 
-  inputFormat = "mp4", 
-  outputFormat = "mp3",
-  onApply 
-}: AudioConversionSettingsProps) => {
+export const AudioConversionSettings: React.FC<AudioConversionSettingsProps> = ({
+  inputFormat = "mp3",
+  outputFormat = "wav",
+  onApply,
+  showApply = true,
+  showHeader = true
+}) => {
   const { ref } = useWidthSync('audio-conversion-settings', true);
   const [audioCodec, setAudioCodec] = useState("auto");
   const [volume, setVolume] = useState([100]);
@@ -108,126 +113,130 @@ export const AudioConversionSettings = ({
   };
 
   return (
-    <Card ref={ref} className="w-full">
-      <CardHeader>
-        <CardTitle>Audio Conversion Settings</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Audio Codec */}
-        <div className="space-y-2">
-          <Label htmlFor="audio-codec">Audio Codec</Label>
-          <Select value={audioCodec} onValueChange={setAudioCodec}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select audio codec" />
-            </SelectTrigger>
-            <SelectContent>
-              {audioCodecs.map((codec) => (
-                <SelectItem key={codec.value} value={codec.value}>
-                  {codec.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <Separator />
-
-        {/* Volume Control */}
-        <div className="space-y-3">
-          <Label>Adjust Volume: {volume[0]}%</Label>
-          <Slider
-            value={volume}
-            onValueChange={setVolume}
-            max={200}
-            min={0}
-            step={1}
-            className="w-full"
-          />
-          <div className="flex justify-between text-sm text-muted-foreground">
-            <span>0%</span>
-            <span>100%</span>
-            <span>200%</span>
+    <div className="w-full max-w-4xl mx-auto">
+      <Card ref={ref} className="w-full">
+        {showHeader && (
+          <CardHeader>
+            <CardTitle>Audio Conversion Settings</CardTitle>
+          </CardHeader>
+        )}
+        <CardContent className="space-y-6">
+          {/* Audio Codec */}
+          <div className="space-y-2">
+            <Label htmlFor="audio-codec">Audio Codec</Label>
+            <Select value={audioCodec} onValueChange={setAudioCodec}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select audio codec" />
+              </SelectTrigger>
+              <SelectContent>
+                {audioCodecs.map((codec) => (
+                  <SelectItem key={codec.value} value={codec.value}>
+                    {codec.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        </div>
 
-        <Separator />
+          <Separator />
 
-        {/* Audio Effects */}
-        <div className="space-y-4">
-          <Label className="text-base font-medium">Audio Effects</Label>
-          
-          <div className="flex items-center space-x-2">
-            <Checkbox 
-              id="fade-in" 
-              checked={fadeIn} 
-              onCheckedChange={(checked) => setFadeIn(checked === true)}
+          {/* Volume Control */}
+          <div className="space-y-3">
+            <Label>Adjust Volume: {volume[0]}%</Label>
+            <Slider
+              value={volume}
+              onValueChange={setVolume}
+              max={200}
+              min={0}
+              step={1}
+              className="w-full"
             />
-            <Label htmlFor="fade-in">Fade In Audio</Label>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Checkbox 
-              id="fade-out" 
-              checked={fadeOut} 
-              onCheckedChange={(checked) => setFadeOut(checked === true)}
-            />
-            <Label htmlFor="fade-out">Fade Out Audio</Label>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Checkbox 
-              id="reverse" 
-              checked={reverse} 
-              onCheckedChange={(checked) => setReverse(checked === true)}
-            />
-            <Label htmlFor="reverse">Reverse Audio</Label>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Trim Settings */}
-        <div className="space-y-4">
-          <Label className="text-base font-medium">Trim Settings</Label>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="trim-start">Trim Start (HH:MM:SS.MS)</Label>
-              <Input
-                id="trim-start"
-                value={trimStart}
-                onChange={(e) => setTrimStart(e.target.value)}
-                placeholder="00:00:00.00"
-                pattern="\d{2}:\d{2}:\d{2}\.\d{2}"
-              />
-              {!validateTimeFormat(trimStart) && trimStart !== "00:00:00.00" && (
-                <p className="text-sm text-destructive">Invalid time format</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="trim-end">Trim End (HH:MM:SS.MS)</Label>
-              <Input
-                id="trim-end"
-                value={trimEnd}
-                onChange={(e) => setTrimEnd(e.target.value)}
-                placeholder="00:00:00.00"
-                pattern="\d{2}:\d{2}:\d{2}\.\d{2}"
-              />
-              {!validateTimeFormat(trimEnd) && trimEnd !== "00:00:00.00" && (
-                <p className="text-sm text-destructive">Invalid time format</p>
-              )}
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>0%</span>
+              <span>100%</span>
+              <span>200%</span>
             </div>
           </div>
-        </div>
 
-        <Separator />
+          <Separator />
 
-        {/* Apply Button */}
-        <Button onClick={handleApply} className="w-full">
-          Apply Audio Settings
-        </Button>
-      </CardContent>
-    </Card>
+          {/* Audio Effects */}
+          <div className="space-y-4">
+            <Label className="text-base font-medium">Audio Effects</Label>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="fade-in" 
+                checked={fadeIn} 
+                onCheckedChange={(checked) => setFadeIn(checked === true)}
+              />
+              <Label htmlFor="fade-in">Fade In Audio</Label>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="fade-out" 
+                checked={fadeOut} 
+                onCheckedChange={(checked) => setFadeOut(checked === true)}
+              />
+              <Label htmlFor="fade-out">Fade Out Audio</Label>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="reverse" 
+                checked={reverse} 
+                onCheckedChange={(checked) => setReverse(checked === true)}
+              />
+              <Label htmlFor="reverse">Reverse Audio</Label>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Trim Settings */}
+          <div className="space-y-4">
+            <Label className="text-base font-medium">Trim Settings</Label>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="trim-start">Trim Start (HH:MM:SS.MS)</Label>
+                <TimeField
+                  id="trim-start"
+                  value={trimStart}
+                  onChange={setTrimStart}
+                  placeholder="00:00:00.00"
+                />
+                {!validateTimeFormat(trimStart) && trimStart !== "00:00:00.00" && (
+                  <p className="text-sm text-destructive">Invalid time format</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="trim-end">Trim End (HH:MM:SS.MS)</Label>
+                <TimeField
+                  id="trim-end"
+                  value={trimEnd}
+                  onChange={setTrimEnd}
+                  placeholder="00:00:00.00"
+                />
+                {!validateTimeFormat(trimEnd) && trimEnd !== "00:00:00.00" && (
+                  <p className="text-sm text-destructive">Invalid time format</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Apply Button */}
+          {showApply && (
+            <Button onClick={handleApply} className="w-full">
+              Apply Audio Settings
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 };
