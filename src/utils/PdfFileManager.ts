@@ -22,8 +22,14 @@ export interface MergeSettings {
 }
 
 export interface SplitSettings {
-    pageSelection: 'all' | 'manual' | 'even' | 'odd' | 'none';
+    splitMode: 'manual' | 'page_range' | 'fixed_pages' | 'odd_even' | 'split_half' | 'extract_all';
     outputFileName: string;
+    // For page range mode
+    pageRanges?: Array<{ start: number; end: number }>;
+    // For fixed pages mode
+    pagesPerFile?: number;
+    // For manual mode
+    selectedPages?: number[];
 }
 
 export interface PdfFile {
@@ -285,16 +291,19 @@ export class PdfFileManager {
         size: string,
         totalPages: number,
         previewUrls: string[],
-        selectedPages: Set<number> = new Set()
+        selectedPages: Set<number> = new Set(),
+        fileId?: string
     ): PdfPage[] {
         const pages: PdfPage[] = [];
 
         for (let i = 1; i <= totalPages; i++) {
             pages.push({
+                key: `page_${i}_${Date.now()}`,
                 id: `page_${i}`,
                 file,
                 fileName,
                 size,
+                fileId: fileId || `file_${Date.now()}`,
                 pageNumber: i,
                 totalPages,
                 previewUrl: previewUrls[i - 1] || '',

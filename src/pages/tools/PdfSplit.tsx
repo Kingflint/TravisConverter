@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Header } from "@/components/Header";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { ConsistentFileUpload } from '@/components/ConsistentFileUpload';
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import PdfSplitGrid from '@/components/PdfSplitGrid';
+import SplitPreviewGrid from '@/components/SplitPreviewGrid';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -23,12 +24,16 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 const PdfSplit = () => {
   const [uploadedPdfs, setUploadedPdfs] = useState<PdfFile[]>([]);
   const [resultPdf, setResultPdf] = useState<PdfFile | null>(null);
+  const [splitPreview, setSplitPreview] = useState<Array<{ id: string, pages: PdfPage[], title: string }>>([]);
   const [splitSettings, setSplitSettings] = useState<SplitSettings>({
-    pageSelection: 'all',
-    outputFileName: 'split pdfs.zip'
+    splitMode: 'page_range',
+    outputFileName: 'split pdfs.zip',
+    pagesPerFile: 1,
+    pageRanges: []
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [showPageSelection, setShowPageSelection] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -116,14 +121,19 @@ const PdfSplit = () => {
         });
 
       } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+
         toast({
           title: 'Processing failed',
-          description: `Could not process ${file.name}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          description: `Could not process ${file.name}: ${errorMessage}`,
           variant: "destructive",
         });
 
         // Remove failed file from state
         setUploadedPdfs(prev => prev.filter(pdf => pdf.id !== pdfFile.id));
+
+        // Log error for debugging
+        console.error(`Failed to process file ${file.name}:`, error);
       }
     }
   };
@@ -142,10 +152,16 @@ const PdfSplit = () => {
       const formData = new FormData();
       formData.append('file', file);
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
       const uploadResponse = await fetch('http://localhost:5000/api/pdf_tools/upload-pdf', {
         method: 'POST',
-        body: formData
+        body: formData,
+        signal: controller.signal
       });
+
+      clearTimeout(timeoutId);
 
       if (!uploadResponse.ok) {
         throw new Error(`Upload failed! status: ${uploadResponse.status}`);
@@ -171,9 +187,15 @@ const PdfSplit = () => {
       }));
 
       // Step 2: Extract page information
+      const pagesController = new AbortController();
+      const pagesTimeoutId = setTimeout(() => pagesController.abort(), 30000); // 30 second timeout
+
       const pagesResponse = await fetch(`http://localhost:5000/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
-        method: 'GET'
+        method: 'GET',
+        signal: pagesController.signal
       });
+
+      clearTimeout(pagesTimeoutId);
 
       if (!pagesResponse.ok) {
         throw new Error(`Page extraction failed! status: ${pagesResponse.status}`);
@@ -187,6 +209,7 @@ const PdfSplit = () => {
 
       // Create PdfPage objects from the page extraction result
       const pages: PdfPage[] = pagesResult.pages?.map((pageData: any, index: number) => ({
+        key: `${pdfFile.id}-page-${index + 1}-${Date.now()}`,
         id: `${pdfFile.id}-page-${index + 1}`,
         file: file,
         fileId: uploadResult.file_id || pdfFile.fileId,
@@ -227,7 +250,14 @@ const PdfSplit = () => {
         return pdf;
       }));
 
-      throw error;
+      // Handle specific error types
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timed out. Please try again.');
+        }
+        throw error;
+      }
+      throw new Error('An unexpected error occurred during file processing.');
     }
   };
 
@@ -238,6 +268,8 @@ const PdfSplit = () => {
   const resetSplit = () => {
     setUploadedPdfs([]);
     setResultPdf(null);
+    setSplitPreview([]);
+    setShowPageSelection(false);
     setDownloadUrl(null);
   };
 
@@ -279,37 +311,124 @@ const PdfSplit = () => {
       return;
     }
 
+    // Validate split mode specific requirements
+    if (splitSettings.splitMode === 'manual') {
+      const selectedPages = resultPdf.pages.filter(page => page.isSelected);
+      if (selectedPages.length === 0) {
+        toast({
+          title: 'No pages selected',
+          description: 'Please select at least one page for manual split',
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    if (splitSettings.splitMode === 'page_range') {
+      if (!splitSettings.pageRanges || splitSettings.pageRanges.length === 0) {
+        toast({
+          title: 'No page ranges specified',
+          description: 'Please enter page ranges for page range split',
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const totalPagesInRanges = splitSettings.pageRanges.reduce((total, range) => {
+        return total + (range.end - range.start + 1);
+      }, 0);
+
+      if (totalPagesInRanges === 0) {
+        toast({
+          title: 'Invalid page ranges',
+          description: 'The specified page ranges will not select any pages',
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    if (splitSettings.splitMode === 'fixed_pages' && (!splitSettings.pagesPerFile || splitSettings.pagesPerFile < 1)) {
+      toast({
+        title: 'Invalid pages per file',
+        description: 'Please enter a valid number of pages per file',
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate output filename
+    if (!splitSettings.outputFileName || splitSettings.outputFileName.trim() === '') {
+      toast({
+        title: 'Invalid output filename',
+        description: 'Please enter a valid output filename',
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate filename doesn't contain invalid characters
+    const invalidChars = /[<>:"/\\|?*]/;
+    if (invalidChars.test(splitSettings.outputFileName)) {
+      toast({
+        title: 'Invalid filename',
+        description: 'Filename contains invalid characters. Please use only letters, numbers, spaces, and common punctuation.',
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate that splitPreview is available
+    if (splitPreview.length === 0) {
+      toast({
+        title: 'No split preview available',
+        description: 'Please configure your split settings to generate a preview',
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsProcessing(true);
 
     try {
-      // Prepare page data for split
-      const selectedPages = resultPdf.pages
-        .filter(page => page.isSelected)
-        .map(page => ({
+      // Use splitPreview to create the split configuration
+      const splitConfigurations = splitPreview.map((splitDoc, index) => ({
+        id: splitDoc.id,
+        title: splitDoc.title,
+        pages: splitDoc.pages.map(page => ({
           file_id: page.fileId,
           page_number: page.pageNumber,
           rotation: page.rotation || 0
-        }));
+        }))
+      }));
 
       const requestBody = {
         tasks: {
           split: {
             options: {
-              page_selection: splitSettings.pageSelection,
+              split_mode: splitSettings.splitMode,
               output_filename: splitSettings.outputFileName,
-              pages: selectedPages
+              split_configurations: splitConfigurations,
+              pages_per_file: splitSettings.pagesPerFile,
+              page_ranges: splitSettings.pageRanges
             }
           }
         }
       };
 
-      const response = await fetch('http://localhost:5000/api/pdf_tools/merge-pdfs', {
+      const splitController = new AbortController();
+      const splitTimeoutId = setTimeout(() => splitController.abort(), 60000); // 60 second timeout for split operation
+
+      const response = await fetch('http://localhost:5000/api/pdf_tools/split-pdfs', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(requestBody)
+        body: JSON.stringify(requestBody),
+        signal: splitController.signal
       });
+
+      clearTimeout(splitTimeoutId);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -320,18 +439,53 @@ const PdfSplit = () => {
 
       if (result.success) {
         setDownloadUrl(`http://localhost:5000${result.download_url}`);
+
+        let description = '';
+        switch (splitSettings.splitMode) {
+          case 'manual':
+            description = `Split ${splitPreview.reduce((sum, doc) => sum + doc.pages.length, 0)} selected pages from ${uploadedPdfs.length} files into ${splitPreview.length} document${splitPreview.length !== 1 ? 's' : ''}`;
+            break;
+          case 'page_range':
+            description = `Split PDFs by page ranges from ${uploadedPdfs.length} files into ${splitPreview.length} document${splitPreview.length !== 1 ? 's' : ''}`;
+            break;
+          case 'fixed_pages':
+            description = `Split PDFs into ${splitSettings.pagesPerFile}-page chunks from ${uploadedPdfs.length} files into ${splitPreview.length} document${splitPreview.length !== 1 ? 's' : ''}`;
+            break;
+          case 'odd_even':
+            description = `Split PDFs into odd and even pages from ${uploadedPdfs.length} files into ${splitPreview.length} document${splitPreview.length !== 1 ? 's' : ''}`;
+            break;
+          case 'split_half':
+            description = `Split PDFs in half from ${uploadedPdfs.length} files into ${splitPreview.length} document${splitPreview.length !== 1 ? 's' : ''}`;
+            break;
+          case 'extract_all':
+            description = `Extracted all pages from ${uploadedPdfs.length} files into ${splitPreview.length} document${splitPreview.length !== 1 ? 's' : ''}`;
+            break;
+          default:
+            description = `Split ${splitPreview.reduce((sum, doc) => sum + doc.pages.length, 0)} pages from ${uploadedPdfs.length} files into ${splitPreview.length} document${splitPreview.length !== 1 ? 's' : ''}`;
+        }
+
         toast({
           title: 'PDFs split successfully',
-          description: `Split ${selectedPages.length} pages from ${uploadedPdfs.length} files`,
+          description: description,
           variant: "default",
         });
       } else {
         throw new Error(result.message || 'Failed to split PDFs');
       }
     } catch (error) {
+      let errorMessage = 'Please try again or contact support.';
+
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          errorMessage = 'Split operation timed out. Please try again with fewer files or smaller files.';
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
       toast({
         title: 'Split failed',
-        description: error instanceof Error ? error.message : 'Please try again or contact support.',
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -341,12 +495,27 @@ const PdfSplit = () => {
 
   const handleDownload = async () => {
     if (downloadUrl) {
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = splitSettings.outputFileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      try {
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = splitSettings.outputFileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        toast({
+          title: 'Download started',
+          description: 'Your split PDFs are being downloaded',
+          variant: "default",
+        });
+      } catch (error) {
+        toast({
+          title: 'Download failed',
+          description: 'Please try again or contact support',
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -386,7 +555,8 @@ const PdfSplit = () => {
       if (pageToDuplicate) {
         const newPage: PdfPage = {
           ...pageToDuplicate,
-          key: crypto.randomUUID()
+          key: `${pageToDuplicate.key}-duplicate-${Date.now()}`,
+          id: `${pageToDuplicate.id}-duplicate-${Date.now()}`
         };
         return {
           ...prev,
@@ -415,8 +585,12 @@ const PdfSplit = () => {
   const handleResetSettings = () => {
     setSplitSettings(prev => ({
       ...prev,
-      pageSelection: 'all'
+      splitMode: 'manual',
+      pageRanges: [],
+      pagesPerFile: 1
     }));
+
+    setShowPageSelection(false);
 
     setResultPdf(prev => {
       if (!prev) return prev;
@@ -434,65 +608,129 @@ const PdfSplit = () => {
   const handleSelectionChange = (value: string) => {
     setSplitSettings(prev => ({
       ...prev,
-      pageSelection: value as 'all' | 'manual' | 'even' | 'odd' | 'none'
+      splitMode: value as 'manual' | 'page_range' | 'fixed_pages' | 'odd_even' | 'split_half' | 'extract_all',
+      // Reset mode-specific settings when changing modes
+      pageRanges: value === 'page_range' ? prev.pageRanges : [],
+      pagesPerFile: value === 'fixed_pages' ? prev.pagesPerFile : 1
     }));
+  }
 
-    switch (value) {
-      case 'all':
-        handleSelectAll();
-        break;
-      case 'even':
-        handleSelectEven();
-        break;
-      case 'odd':
-        handleSelectOdd();
-        break;
+  const generateSplitPreview = useCallback(() => {
+    if (!resultPdf || resultPdf.pages.length === 0) {
+      setSplitPreview([]);
+      return;
+    }
+
+    const allPages = resultPdf.pages;
+    const preview: Array<{ id: string, pages: PdfPage[], title: string }> = [];
+
+    switch (splitSettings.splitMode) {
       case 'manual':
-        handleSelectManual();
+        // Group selected pages into one document
+        const selectedPages = allPages.filter(page => page.isSelected);
+        if (selectedPages.length > 0) {
+          preview.push({
+            id: 'manual-split',
+            pages: selectedPages,
+            title: `Manual Selection - ${selectedPages.length} pages`
+          });
+        }
+        break;
+
+      case 'page_range':
+        // Create documents based on page ranges
+        if (splitSettings.pageRanges && splitSettings.pageRanges.length > 0) {
+          splitSettings.pageRanges.forEach((range, rangeIndex) => {
+            preview.push({
+              id: `range-${rangeIndex}`,
+              pages: allPages.slice(range.start - 1, range.end),
+              title: `PDF ${rangeIndex + 1} - ${range.end - range.start + 1} pages (${range.start}-${range.end})`
+            });
+          });
+        } else {
+          // If no ranges specified, show all pages as one document
+          preview.push({
+            id: 'all-pages',
+            pages: allPages,
+            title: `PDF 1 - ${allPages.length} pages (All pages)`
+          });
+        }
+        break;
+
+      case 'fixed_pages':
+        // Split into chunks of fixed size
+        const pagesPerFile = splitSettings.pagesPerFile || 1;
+        for (let i = 0; i < allPages.length; i += pagesPerFile) {
+          const chunk = allPages.slice(i, i + pagesPerFile);
+          const startPage = chunk[0]?.pageNumber || i + 1;
+          const endPage = chunk[chunk.length - 1]?.pageNumber || i + pagesPerFile;
+          preview.push({
+            id: `fixed-${Math.floor(i / pagesPerFile)}`,
+            pages: chunk,
+            title: `PDF ${Math.floor(i / pagesPerFile) + 1} - ${chunk.length} pages (${startPage}-${endPage})`
+          });
+        }
+        break;
+
+      case 'odd_even':
+        // Split into odd and even pages
+        const oddPages = allPages.filter(page => page.pageNumber % 2 === 1);
+        const evenPages = allPages.filter(page => page.pageNumber % 2 === 0);
+
+        if (oddPages.length > 0) {
+          preview.push({
+            id: 'odd-pages',
+            pages: oddPages,
+            title: `PDF 1 - ${oddPages.length} pages (Odd pages)`
+          });
+        }
+
+        if (evenPages.length > 0) {
+          preview.push({
+            id: 'even-pages',
+            pages: evenPages,
+            title: `PDF 2 - ${evenPages.length} pages (Even pages)`
+          });
+        }
+        break;
+
+      case 'split_half':
+        // Split in half
+        const midPoint = Math.ceil(allPages.length / 2);
+        const firstHalf = allPages.slice(0, midPoint);
+        const secondHalf = allPages.slice(midPoint);
+
+        if (firstHalf.length > 0) {
+          preview.push({
+            id: 'first-half',
+            pages: firstHalf,
+            title: `PDF 1 - ${firstHalf.length} pages (First half)`
+          });
+        }
+
+        if (secondHalf.length > 0) {
+          preview.push({
+            id: 'second-half',
+            pages: secondHalf,
+            title: `PDF 2 - ${secondHalf.length} pages (Second half)`
+          });
+        }
+        break;
+
+      case 'extract_all':
+        // Each page becomes a separate document
+        allPages.forEach((page, index) => {
+          preview.push({
+            id: `pdf-${index + 1}`,
+            pages: [page],
+            title: `PDF ${index + 1} - 1 page (Page ${page.pageNumber})`
+          });
+        });
         break;
     }
-  }
 
-  const handleSelectAll = () => {
-    setResultPdf(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        pages: prev.pages.map(page => ({ ...page, isSelected: true }))
-      };
-    });
-  }
-
-  const handleSelectEven = () => {
-    setResultPdf(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        pages: prev.pages.map(page => ({ ...page, isSelected: page.pageNumber % 2 === 0 }))
-      };
-    });
-  }
-
-  const handleSelectOdd = () => {
-    setResultPdf(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        pages: prev.pages.map(page => ({ ...page, isSelected: page.pageNumber % 2 === 1 }))
-      };
-    });
-  }
-
-  const handleSelectManual = () => {
-    setResultPdf(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        pages: prev.pages.map(page => ({ ...page, isSelected: false }))
-      };
-    });
-  }
-
+    setSplitPreview(preview);
+  }, [resultPdf, splitSettings]);
 
   useEffect(() => {
     const allPages: PdfPage[] = [];
@@ -502,7 +740,7 @@ const PdfSplit = () => {
         pdfFile.pages.forEach((page, pageIndex) => {
           allPages.push({
             ...page,
-            key: crypto.randomUUID()
+            key: page.key || `${page.id}-${Date.now()}-${Math.random()}`
           });
         });
       }
@@ -524,6 +762,19 @@ const PdfSplit = () => {
     }
   }, [uploadedPdfs]);
 
+  useEffect(() => {
+    generateSplitPreview();
+  }, [splitSettings, resultPdf, generateSplitPreview]);
+
+  // Cleanup effect to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      // Cleanup any pending timeouts or abort controllers
+      if (downloadUrl) {
+        URL.revokeObjectURL(downloadUrl);
+      }
+    };
+  }, [downloadUrl]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -669,25 +920,93 @@ const PdfSplit = () => {
                         </table>
                       </div>
 
-                      {/* PDF Pages Grid */}
+                      {/* Split Preview Grid */}
                       <div className="mt-4">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">PDF Pages Preview</h3>
-                        {resultPdf ? (
-                          <PdfSplitGrid
-                            pdfFile={resultPdf}
-                            onPageSelectionChange={handlePageSelectionChange}
-                            onPageRotate={handlePageRotate}
-                            onPageDuplicate={handlePageDuplicate}
-                            onPageDelete={handlePageDelete}
-                            onPageZoom={handlePageZoom}
-                          />
-                        ) : (
-                          <div className="text-center py-12">
-                            <div className="text-gray-500">
-                              <p className="text-lg font-medium">No PDF pages to display</p>
-                              <p className="text-sm">Upload PDF files to see their pages here</p>
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            {splitSettings.splitMode === 'manual' && showPageSelection ? 'Page Selection' : 'Split Preview'}
+                          </h3>
+                          {splitSettings.splitMode === 'manual' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setShowPageSelection(!showPageSelection)}
+                              className="text-sm"
+                            >
+                              {showPageSelection ? 'Show Preview' : 'Show Page Selection'}
+                            </Button>
+                          )}
+                        </div>
+
+                        {/* Split Summary */}
+                        {splitPreview.length > 0 && !showPageSelection && (
+                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h4 className="text-sm font-medium text-blue-900">
+                                  Split Summary
+                                </h4>
+                                <p className="text-sm text-blue-700 mt-1">
+                                  Your PDF will be split into {splitPreview.length} document{splitPreview.length !== 1 ? 's' : ''} with a total of {splitPreview.reduce((sum, doc) => sum + doc.pages.length, 0)} pages
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <div className="text-sm font-medium text-blue-900">
+                                  {splitPreview.length} PDF{splitPreview.length !== 1 ? 's' : ''}
+                                </div>
+                                <div className="text-xs text-blue-600">
+                                  {splitPreview.map((doc, index) => `${doc.pages.length} page${doc.pages.length !== 1 ? 's' : ''}${index < splitPreview.length - 1 ? ', ' : ''}`)}
+                                </div>
+                              </div>
                             </div>
                           </div>
+                        )}
+
+                        {splitSettings.splitMode === 'manual' && showPageSelection ? (
+                          // Show page selection grid for manual mode
+                          resultPdf ? (
+                            <PdfSplitGrid
+                              pdfFile={resultPdf}
+                              onPageSelectionChange={handlePageSelectionChange}
+                              onPageRotate={handlePageRotate}
+                              onPageDuplicate={handlePageDuplicate}
+                              onPageDelete={handlePageDelete}
+                              onPageZoom={handlePageZoom}
+                            />
+                          ) : (
+                            <div className="text-center py-12">
+                              <div className="text-gray-500">
+                                <p className="text-lg font-medium">No PDF pages to display</p>
+                                <p className="text-sm">Upload PDF files to see their pages here</p>
+                              </div>
+                            </div>
+                          )
+                        ) : (
+                          // Show split preview
+                          splitPreview.length > 0 ? (
+                            <SplitPreviewGrid
+                              splitPreview={splitPreview}
+                              onPageSelectionChange={handlePageSelectionChange}
+                              onPageRotate={handlePageRotate}
+                              onPageDuplicate={handlePageDuplicate}
+                              onPageDelete={handlePageDelete}
+                              onPageZoom={handlePageZoom}
+                            />
+                          ) : resultPdf ? (
+                            <div className="text-center py-12">
+                              <div className="text-gray-500">
+                                <p className="text-lg font-medium">Select a split mode to see preview</p>
+                                <p className="text-sm">Choose how you want to split your PDF files</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-center py-12">
+                              <div className="text-gray-500">
+                                <p className="text-lg font-medium">No PDF pages to display</p>
+                                <p className="text-sm">Upload PDF files to see their pages here</p>
+                              </div>
+                            </div>
+                          )
                         )}
                       </div>
                     </div>
@@ -708,30 +1027,140 @@ const PdfSplit = () => {
                             type="text"
                             value={splitSettings.outputFileName}
                             onChange={(e) => setSplitSettings(prev => ({ ...prev, outputFileName: e.target.value }))}
-                            placeholder="merged.pdf"
+                            placeholder="split_pdfs.zip"
                             className="mt-1"
+                            aria-label="Output filename for split PDFs"
                           />
                         </div>
 
                         <div>
-                          <Label htmlFor="pageSelection" className="text-sm font-medium text-gray-700">
-                            Page Selection
+                          <Label htmlFor="splitMode" className="text-sm font-medium text-gray-700">
+                            Split Mode
                           </Label>
                           <Select
-                            value={splitSettings.pageSelection}
+                            value={splitSettings.splitMode}
                             onValueChange={handleSelectionChange}
                           >
                             <SelectTrigger className="mt-1">
-                              <SelectValue placeholder="Select page option" />
+                              <SelectValue placeholder="Select split mode" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="all">All Pages</SelectItem>
-                              <SelectItem value="even">Even Pages</SelectItem>
-                              <SelectItem value="odd">Odd Pages</SelectItem>
-                              <SelectItem value="manual">Manual Selection</SelectItem>
+                              <SelectItem value="manual">Manual Split</SelectItem>
+                              <SelectItem value="page_range">By Page Range</SelectItem>
+                              <SelectItem value="fixed_pages">Fixed Pages Per PDF</SelectItem>
+                              <SelectItem value="odd_even">Odd/Even Pages</SelectItem>
+                              <SelectItem value="split_half">Split in Half</SelectItem>
+                              <SelectItem value="extract_all">Extract All Pages</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
+
+                        {/* Split Mode Description */}
+                        <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-md">
+                          {splitSettings.splitMode === 'manual' && (
+                            <p>Select specific pages to split into individual PDF files.</p>
+                          )}
+                          {splitSettings.splitMode === 'page_range' && (
+                            <p>Split PDFs by specifying page ranges (e.g., 1-3, 5-7). Each range becomes a separate PDF.</p>
+                          )}
+                          {splitSettings.splitMode === 'fixed_pages' && (
+                            <p>Split PDFs into chunks with a fixed number of pages per file.</p>
+                          )}
+                          {splitSettings.splitMode === 'odd_even' && (
+                            <p>Split PDFs into two files: one with odd-numbered pages and one with even-numbered pages.</p>
+                          )}
+                          {splitSettings.splitMode === 'split_half' && (
+                            <p>Split PDFs into two equal halves: first half and second half.</p>
+                          )}
+                          {splitSettings.splitMode === 'extract_all' && (
+                            <p>Extract each page as a separate PDF file.</p>
+                          )}
+                        </div>
+
+                        {/* Page Range Input for page_range mode */}
+                        {splitSettings.splitMode === 'page_range' && (
+                          <div>
+                            <Label htmlFor="pageRanges" className="text-sm font-medium text-gray-700">
+                              Page Ranges (e.g., 1-3, 5-7)
+                            </Label>
+                            <Input
+                              id="pageRanges"
+                              type="text"
+                              placeholder="1-3, 5-7, 9-12"
+                              className="mt-1"
+                              aria-label="Page ranges for PDF splitting"
+                              onChange={(e) => {
+                                const inputValue = e.target.value.trim();
+                                if (!inputValue) {
+                                  setSplitSettings(prev => ({ ...prev, pageRanges: [] }));
+                                  return;
+                                }
+
+                                const ranges = inputValue.split(',').map((range, index) => {
+                                  const trimmedRange = range.trim();
+                                  if (!trimmedRange) return null;
+
+                                  // Handle single page (e.g., "5")
+                                  if (!trimmedRange.includes('-')) {
+                                    const pageNum = parseInt(trimmedRange);
+                                    if (isNaN(pageNum) || pageNum < 1) return null;
+                                    return { start: pageNum, end: pageNum };
+                                  }
+
+                                  // Handle range (e.g., "1-3")
+                                  const [startStr, endStr] = trimmedRange.split('-');
+                                  const start = parseInt(startStr);
+                                  const end = parseInt(endStr);
+
+                                  if (isNaN(start) || isNaN(end) || start < 1 || end < 1 || start > end) {
+                                    return null;
+                                  }
+
+                                  return { start, end };
+                                }).filter(range => range !== null);
+
+                                setSplitSettings(prev => ({ ...prev, pageRanges: ranges }));
+                              }}
+                            />
+                            <p className="text-xs text-gray-500 mt-1">
+                              Enter page ranges separated by commas. Each range can be a single page (e.g., "5") or a range (e.g., "1-3").
+                            </p>
+                            {splitSettings.pageRanges && splitSettings.pageRanges.length > 0 && (
+                              <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-xs">
+                                <p className="text-blue-800 font-medium mb-1">Current page ranges:</p>
+                                <div className="space-y-1">
+                                  {splitSettings.pageRanges.map((range, index) => (
+                                    <div key={index} className="text-blue-700">
+                                      Range {index + 1}: Pages {range.start}-{range.end}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Pages Per File Input for fixed_pages mode */}
+                        {splitSettings.splitMode === 'fixed_pages' && (
+                          <div>
+                            <Label htmlFor="pagesPerFile" className="text-sm font-medium text-gray-700">
+                              Pages Per PDF File
+                            </Label>
+                            <Input
+                              id="pagesPerFile"
+                              type="number"
+                              min="1"
+                              max="100"
+                              value={splitSettings.pagesPerFile}
+                              onChange={(e) => setSplitSettings(prev => ({
+                                ...prev,
+                                pagesPerFile: parseInt(e.target.value) || 1
+                              }))}
+                              className="mt-1"
+                              aria-label="Number of pages per PDF file"
+                            />
+                          </div>
+                        )}
 
                         <Button
                           variant="outline"
@@ -750,7 +1179,10 @@ const PdfSplit = () => {
                           className="w-full bg-red-200 hover:bg-red-500 hover:text-white border-red-300 text-red-600"
                         >
                           {isProcessing ? (
-                            'Splitting...'
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                              Splitting...
+                            </>
                           ) : (
                             <>
                               <Merge className="w-4 h-4 mr-2" />
