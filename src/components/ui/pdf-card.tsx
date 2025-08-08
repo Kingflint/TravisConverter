@@ -206,9 +206,9 @@ export const PdfCard: React.FC<PdfCardProps> = ({
                         {pageNumber && (
                             <span className="text-xs text-red-700 font-medium ml-2 flex-shrink-0">
                                 {pageNumber}{totalPages && `/${totalPages}`}
-                                {imageRotation && imageRotation > 0 && (
-                                    <span className="ml-1 text-red-600">({imageRotation}°)</span>
-                                )}
+                                {/* {imageRotation && imageRotation > 0 && ( */}
+                                <span className="ml-1 text-blue-600">({imageRotation}°)</span>
+                                {/* )} */}
                             </span>
                         )}
                     </div>
