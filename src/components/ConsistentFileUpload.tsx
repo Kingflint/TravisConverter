@@ -500,6 +500,7 @@ export const ConsistentFileUpload = ({
               outputFormat={selectedFileForSettings.outputFormat || 'mp4'}
               showApply={true}
               showHeader={false}
+              onApply={() => setSettingsModalOpen(false)}
             />
           );
         }
@@ -519,6 +520,7 @@ export const ConsistentFileUpload = ({
             outputFormat={selectedFileForSettings.outputFormat || 'mp3'}
             showApply={true}
             showHeader={false}
+            onApply={() => setSettingsModalOpen(false)}
           />
         );
       case 'image':
@@ -1079,10 +1081,11 @@ export const ConsistentFileUpload = ({
                     const map: Record<string, any> = {};
                     uploadedFiles.forEach(f => { map[f.id] = settingsToApply; });
                     sessionStorage.setItem(storageKey, JSON.stringify(map));
+                    setSettingsModalOpen(false);
                     toast({ title: 'Applied to all files', description: 'Advanced settings saved for every file.' });
                   }}
                 >
-                  Apply
+                  Apply Settings
                 </Button>
               </div>
             )}

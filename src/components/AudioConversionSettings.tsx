@@ -232,7 +232,7 @@ export const AudioConversionSettings: React.FC<AudioConversionSettingsProps> = (
           {/* Apply Button */}
           {showApply && (
             <Button onClick={handleApply} className="w-full">
-              Apply Audio Settings
+              Apply Settings
             </Button>
           )}
         </CardContent>

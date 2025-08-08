@@ -574,7 +574,7 @@ export const VideoConversionSettings = ({
         {/* Apply Button */}
         {showApply && (
           <Button onClick={handleApply} className="w-full">
-            Apply Video Settings
+            Apply Settings
           </Button>
         )}
       </CardContent>
