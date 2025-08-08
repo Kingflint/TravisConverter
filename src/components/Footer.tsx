@@ -3,28 +3,28 @@ export const Footer = () => {
     { name: "MP4 Converter", href: "/convert/mp4-converter" },
     { name: "Video to GIF", href: "/convert/convert/video-to-gif" },
     { name: "MOV to MP4", href: "/convert/mov-to-mp4" },
-    { name: "Video Converter", href: "/convert/video-converter" }
+    { name: "Video Converter", href: "/video-converter" }
   ];
 
   const audioConverters = [
     { name: "MP3 Converter", href: "/convert/mp3-converter" },
     { name: "MP4 to MP3", href: "/convert/mp4-to-mp3" },
     { name: "Video to MP3", href: "/convert/video-to-mp3" },
-    { name: "Audio Converter", href: "/convert/audio-converter" }
+    { name: "Audio Converter", href: "/audio-converter" }
   ];
 
   const imageConverters = [
     { name: "JPG to PDF", href: "/convert/jpg-to-pdf" },
     { name: "PDF to JPG", href: "/convert/pdf-to-jpg" },
     { name: "HEIC to JPG", href: "/convert/heic-to-jpg" },
-    { name: "Image to PDF", href: "/convert/convert/image-to-pdf" },
-    { name: "Image Converter", href: "/convert/image-converter" }
+    { name: "Image to PDF", href: "/convert/image-to-pdf" },
+    { name: "Image Converter", href: "/image-converter" }
   ];
 
   const documentEbook = [
     { name: "PDF to WORD", href: "/convert/pdf-to-word" },
     { name: "EPUB to PDF", href: "/convert/epub-to-pdf" },
-    { name: "Document Converter", href: "/convert/document-converter" }
+    { name: "Document Converter", href: "/document-converter" }
   ];
 
   const archiveTime = [

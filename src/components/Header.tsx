@@ -13,10 +13,12 @@ export const Header = () => {
         <div className="flex items-center justify-between">
           {/* Logo */}
           <Link to="/" aria-label="Home" className="flex items-center space-x-3 cursor-pointer select-none">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-sm">F</span>
-            </div>
-            <span className="font-bold text-xl text-foreground">FreeConvert</span>
+            <img
+              src="../../public/favicon.ico"
+              alt="FreeConvert Logo"
+              className="w-10 h-10 rounded-full"
+            />
+            <span className="font-bold text-xl text-foreground text-red-500 font-size-20">FreeConvert</span>
           </Link>
 
           {/* Navigation */}
