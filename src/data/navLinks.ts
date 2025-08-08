@@ -150,17 +150,5 @@ export const navigationData: NavCategory[] = [
         ]
       }
     ]
-  },
-  {
-    title: "Development",
-    sections: [
-      {
-        title: "Components",
-        items: [
-          { title: "PDF Card Demo", href: "/demo/pdf-card" },
-          { title: "PDF Card Layout Demo", href: "/demo/pdf-card-layout" },
-        ]
-      }
-    ]
   }
 ];

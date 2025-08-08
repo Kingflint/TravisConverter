@@ -1,27 +1,25 @@
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ChevronDown, Search, User } from "lucide-react";
-import { MegaMenu } from "./MegaMenu";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 
 export const Header = () => {
   const { user, signOut } = useAuth();
-
   return (
     <header className="border-b bg-background sticky top-0 z-50">
       <div className="container px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <div className="flex items-center space-x-3">
+          <Link to="/" aria-label="Home" className="flex items-center space-x-3 cursor-pointer select-none">
             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
               <span className="text-primary-foreground font-bold text-sm">F</span>
             </div>
             <span className="font-bold text-xl text-foreground">FreeConvert</span>
-          </div>
+          </Link>
 
           {/* Navigation */}
-          <MegaMenu />
+          <div />
 
           {/* Right side */}
           <div className="flex items-center space-x-3">
