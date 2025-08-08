@@ -316,6 +316,28 @@ const Homepage = () => {
                 acceptedFileTypes="*/*"
                 maxFileSize={1024 * 1024 * 1024} // 1GB
               />
+              {uploadedFiles.length > 0 && (
+                <div className="mt-8 space-y-4">
+                  <h2 className="text-xl font-semibold text-foreground">Selected files</h2>
+                  <div className="space-y-3">
+                    {uploadedFiles.map((f) => (
+                      <UploadedFileItem
+                        key={f.id}
+                        file={f.file}
+                        detectedFormat={f.detectedFormat}
+                        selectedOutputFormat={f.selectedOutputFormat}
+                        conversionResult={f.conversionResult}
+                        progress={f.progress}
+                        downloadUrl={f.downloadUrl}
+                        conversionStatus={f.conversionStatus}
+                        onRemove={() => handleRemoveFile(f.id)}
+                        onFormatSelect={(fmt) => handleFormatSelect(f.id, fmt)}
+                        onUpdateFile={(updates) => updateFile(f.id, updates)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>
