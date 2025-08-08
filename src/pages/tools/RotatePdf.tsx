@@ -185,7 +185,7 @@ const RotatePdf = () => {
     if (uploadedPdf && uploadedPdf.curPages) {
       setUploadedPdf({
         ...uploadedPdf,
-        selectedPages: uploadedPdf.curPages.map((pageNumber: number, index: number) => index % 2 === 0 ? 1 : 0)
+        selectedPages: uploadedPdf.curPages.map((pageNumber: number, index: number) => index % 2 === 1 ? 1 : 0)
       });
     }
   };
@@ -194,7 +194,7 @@ const RotatePdf = () => {
     if (uploadedPdf && uploadedPdf.curPages) {
       setUploadedPdf({
         ...uploadedPdf,
-        selectedPages: uploadedPdf.curPages.map((pageNumber: number, index: number) => index % 2 === 1 ? 1 : 0)
+        selectedPages: uploadedPdf.curPages.map((pageNumber: number, index: number) => index % 2 === 0 ? 1 : 0)
       });
     }
   };
@@ -256,9 +256,8 @@ const RotatePdf = () => {
 
     // Check if any selected pages have rotation applied
     const hasRotation = uploadedPdf.selectedPages.some((isSelected: number, index: number) => {
-      return isSelected === 1 && uploadedPdf.rotationPages[index] && uploadedPdf.rotationPages[index] > 0;
+      return isSelected === 1;
     });
-    console.log('hasRotation', hasRotation);
 
     if (!hasRotation) {
       toast({
@@ -299,7 +298,6 @@ const RotatePdf = () => {
           }
         }
       };
-      console.log('requestBody', requestBody);
 
       formData.append('input_body', JSON.stringify(requestBody));
 
