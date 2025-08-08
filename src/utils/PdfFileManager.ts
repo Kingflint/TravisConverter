@@ -21,6 +21,11 @@ export interface MergeSettings {
     outputFileName: string;
 }
 
+export interface SplitSettings {
+    pageSelection: 'all' | 'manual' | 'even' | 'odd' | 'none';
+    outputFileName: string;
+}
+
 export interface PdfFile {
     id: string;
     fileName: string;
