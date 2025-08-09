@@ -79,9 +79,16 @@ const PdfSplitWithNewCard = () => {
                 fileId: crypto.randomUUID(),
                 pages: Array.from({ length: 8 }, (_, i) => ({
                     id: crypto.randomUUID(),
+                    key: crypto.randomUUID(),
+                    file: file,
+                    fileName: file.name,
+                    fileId: crypto.randomUUID(),
+                    size: formatFileSize(file.size),
                     pageNumber: i + 1,
                     totalPages: 8,
                     previewUrl: `https://via.placeholder.com/300x400/${getRandomColor()}/FFFFFF?text=Page+${i + 1}`,
+                    order: i,
+                    rotation: 0,
                     isSelected: false
                 }))
             };

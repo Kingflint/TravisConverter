@@ -156,7 +156,7 @@ const TrimVideo = () => {
 
     if (field === 'startTime') {
       // Ensure start time doesn't exceed end time
-      const endTime = field === 'endTime' ? newValue : trimSettings.endTime;
+      const endTime = trimSettings.endTime;
       if (newValue >= endTime) {
         toast({
           title: "Invalid start time",

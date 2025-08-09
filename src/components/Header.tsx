@@ -18,7 +18,7 @@ export const Header = () => {
               alt="FreeConvert Logo"
               className="w-10 h-10 rounded-full"
             />
-            <span className="font-bold text-xl text-foreground text-red-500 font-size-20">FreeConvert</span>
+            <span className="font-bold text-xl text-foreground text-red-500 font-size-20">DivaConvert.com</span>
           </Link>
 
           {/* Navigation */}

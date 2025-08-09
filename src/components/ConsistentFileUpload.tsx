@@ -38,6 +38,7 @@ interface UploadedFile {
 interface ConsistentFileUploadProps {
   onFilesSelected: (files: File[]) => void;
   acceptedFileTypes?: string;
+  buttonTitle?: string;
   maxFileSize?: number;
   allowMultiple?: boolean;
   outputFormats?: string[];
