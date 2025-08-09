@@ -14,7 +14,7 @@ export const Header = () => {
           {/* Logo */}
           <Link to="/" aria-label="Home" className="flex items-center space-x-3 cursor-pointer select-none">
             <img
-              src="../../public/favicon.ico"
+              src="favicon.ico"
               alt="FreeConvert Logo"
               className="w-10 h-10 rounded-full"
             />
