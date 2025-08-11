@@ -39,6 +39,13 @@ export class ConversionService {
     targetFormat: string,
     filePath: string
   ): Promise<string> {
+    // Get current user - required for RLS policies
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    
+    if (authError || !user) {
+      throw new Error('Authentication required to create conversion jobs');
+    }
+
     const { data, error } = await supabase
       .from('conversion_jobs')
       .insert({
@@ -46,6 +53,7 @@ export class ConversionService {
         original_format: originalFormat,
         target_format: targetFormat,
         original_file_path: filePath,
+        user_id: user.id,
         status: 'queued'
       })
       .select('id')
