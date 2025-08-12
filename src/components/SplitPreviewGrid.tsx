@@ -1,4 +1,5 @@
 import React from 'react';
+import { BASE_URL } from '@/services/backendConversionService';
 import { PdfCard } from '@/components/ui/pdf-card';
 import { PdfPage } from '@/utils/PdfFileManager';
 
@@ -41,7 +42,7 @@ export const SplitPreviewGrid: React.FC<SplitPreviewGridProps> = ({
                                 key={page.key}
                                 id={page.key}
                                 title={page.fileName}
-                                previewUrl={page.previewUrl.startsWith('http') ? page.previewUrl : `http://localhost:5000${page.previewUrl}`}
+                                previewUrl={page.previewUrl.startsWith('http') ? page.previewUrl : `${BASE_URL}${page.previewUrl}`}
                                 pageNumber={page.pageNumber}
                                 totalPages={page.totalPages}
                                 isSelected={page.isSelected}

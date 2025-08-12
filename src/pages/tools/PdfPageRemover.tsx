@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { PdfFile } from '@/utils/PdfFileManager';
+import { BASE_URL } from '@/services/backendConversionService';
 
 const PdfPageRemover = () => {
     const [uploadedPdf, setUploadedPdf] = useState<PdfFile | null>(null);
@@ -68,9 +69,10 @@ const PdfPageRemover = () => {
             const formData = new FormData();
             formData.append('file', file);
 
-            const uploadResponse = await fetch('http://localhost:5000/api/pdf_tools/upload-pdf', {
+            const uploadResponse = await fetch(`${BASE_URL}/api/pdf_tools/upload-pdf`, {
                 method: 'POST',
-                body: formData
+                body: formData,
+                headers: { 'ngrok-skip-browser-warning': 'true' }
             });
 
             if (!uploadResponse.ok) {
@@ -85,8 +87,9 @@ const PdfPageRemover = () => {
             }
 
             // Get PDF pages from backend
-            const pdfPagesResponse = await fetch(`http://localhost:5000/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
-                method: 'GET'
+            const pdfPagesResponse = await fetch(`${BASE_URL}/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
+                method: 'GET',
+                headers: { 'ngrok-skip-browser-warning': 'true' }
             });
 
             if (!pdfPagesResponse.ok) {
@@ -109,7 +112,7 @@ const PdfPageRemover = () => {
                     id: page.id || crypto.randomUUID(),
                     pageNumber: page.page_number || index + 1,
                     totalPages: pdfPages.total_pages || pdfPages.pages.length,
-                    previewUrl: `http://localhost:5000/${page.preview_url}` || `https://via.placeholder.com/300x400/${getRandomColor()}/FFFFFF?text=Page+${index + 1}`,
+                    previewUrl: `${BASE_URL}/${page.preview_url}` || `https://via.placeholder.com/300x400/${getRandomColor()}/FFFFFF?text=Page+${index + 1}`,
                     isSelected: false
                 }))
             };
@@ -228,10 +231,11 @@ const PdfPageRemover = () => {
 
         try {
             // Send remove pages request to backend
-            const removeResponse = await fetch('http://localhost:5000/api/pdf_tools/remove-pages', {
+            const removeResponse = await fetch(`${BASE_URL}/api/pdf_tools/remove-pages`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'ngrok-skip-browser-warning': 'true'
                 },
                 body: JSON.stringify({
                     file_id: uploadedPdf!.fileId,
@@ -272,7 +276,7 @@ const PdfPageRemover = () => {
             // Ensure the download URL is properly formatted
             const fullUrl = downloadUrl.startsWith('http')
                 ? downloadUrl
-                : `http://localhost:5000${downloadUrl}`;
+                : `${BASE_URL}${downloadUrl}`;
 
             const link = document.createElement('a');
             link.href = fullUrl;

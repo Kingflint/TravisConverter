@@ -277,7 +277,7 @@ const ImageToGif = () => {
         } : null);
       }, 200);
 
-      const response = await fetch('http://localhost:5000/api/gif/image-to-gif', {
+      const response = await fetch(`${BASE_URL}/api/gif/image-to-gif`, {
         method: 'POST',
         body: formData
       });
@@ -299,7 +299,7 @@ const ImageToGif = () => {
             downloadUrl = downloadUrl.replace('/static/', '/download/');
           }
           if (!downloadUrl.startsWith('http')) {
-            downloadUrl = `http://localhost:5000${downloadUrl}`;
+            downloadUrl = `${BASE_URL}${downloadUrl}`;
           }
         }
 

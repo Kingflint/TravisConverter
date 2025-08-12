@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BASE_URL } from '@/services/backendConversionService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -83,9 +84,10 @@ const ExtractImageFromPdf = () => {
       }
 
       // Send extraction request to backend
-      const response = await fetch('http://localhost:5000/api/pdf_tools/extract-all-images', {
+      const response = await fetch(`${BASE_URL}/api/pdf_tools/extract-all-images`, {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: { 'ngrok-skip-browser-warning': 'true' }
       });
 
       if (!response.ok) {
@@ -123,7 +125,7 @@ const ExtractImageFromPdf = () => {
       // Ensure the download URL is properly formatted
       const fullUrl = downloadUrl.startsWith('http')
         ? downloadUrl
-        : `http://localhost:5000${downloadUrl}`;
+        : `${BASE_URL}${downloadUrl}`;
 
       const link = document.createElement('a');
       link.href = fullUrl;

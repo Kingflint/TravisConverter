@@ -1,4 +1,4 @@
-const BASE_URL = 'https://a352bbf987ec.ngrok-free.app';
+export const BASE_URL = 'https://66de8a7da45c.ngrok-free.app';
 
 export interface ConversionOptions {
   quality?: number;

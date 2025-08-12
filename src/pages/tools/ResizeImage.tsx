@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Toggle } from "@/components/ui/toggle";
 import { Image, Upload, RotateCw, ArrowRight, X, Lock, Unlock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { BASE_URL } from "@/services/backendConversionService";
 
 interface ResizeSettings {
   method: 'size' | 'percentage' | 'preset';
@@ -447,7 +448,7 @@ const ResizeImage = () => {
       console.log('Current resize settings:', resizeSettings);
       console.log('Uploaded image:', uploadedImage);
 
-      const response = await fetch('http://localhost:5000/api/image_tools/resize-image', {
+      const response = await fetch(`${BASE_URL}/api/image_tools/resize-image`, {
         method: 'POST',
         body: formData
       });
@@ -465,7 +466,7 @@ const ResizeImage = () => {
         setUploadedImage(prev => prev ? {
           ...prev,
           conversionStatus: 'completed',
-          downloadUrl: `http://localhost:5000${result.download_url}`
+          downloadUrl: `${BASE_URL}${result.download_url}`
         } : null);
 
         console.log('Resize result:', result);

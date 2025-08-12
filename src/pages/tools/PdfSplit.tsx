@@ -20,6 +20,7 @@ import SplitPreviewGrid from '@/components/SplitPreviewGrid';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { BASE_URL } from '@/services/backendConversionService';
 
 const PdfSplit = () => {
   const [uploadedPdfs, setUploadedPdfs] = useState<PdfFile[]>([]);
@@ -155,10 +156,11 @@ const PdfSplit = () => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-      const uploadResponse = await fetch('http://localhost:5000/api/pdf_tools/upload-pdf', {
+      const uploadResponse = await fetch(`${BASE_URL}/api/pdf_tools/upload-pdf`, {
         method: 'POST',
         body: formData,
-        signal: controller.signal
+        signal: controller.signal,
+        headers: { 'ngrok-skip-browser-warning': 'true' }
       });
 
       clearTimeout(timeoutId);
@@ -190,9 +192,10 @@ const PdfSplit = () => {
       const pagesController = new AbortController();
       const pagesTimeoutId = setTimeout(() => pagesController.abort(), 30000); // 30 second timeout
 
-      const pagesResponse = await fetch(`http://localhost:5000/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
+      const pagesResponse = await fetch(`${BASE_URL}/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
         method: 'GET',
-        signal: pagesController.signal
+        signal: pagesController.signal,
+        headers: { 'ngrok-skip-browser-warning': 'true' }
       });
 
       clearTimeout(pagesTimeoutId);
@@ -419,10 +422,11 @@ const PdfSplit = () => {
       const splitController = new AbortController();
       const splitTimeoutId = setTimeout(() => splitController.abort(), 60000); // 60 second timeout for split operation
 
-      const response = await fetch('http://localhost:5000/api/pdf_tools/split-pdfs', {
+      const response = await fetch(`${BASE_URL}/api/pdf_tools/split-pdfs`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify(requestBody),
         signal: splitController.signal
@@ -438,7 +442,7 @@ const PdfSplit = () => {
       const result = await response.json();
 
       if (result.success) {
-        setDownloadUrl(`http://localhost:5000${result.download_url}`);
+        setDownloadUrl(`${BASE_URL}${result.download_url}`);
 
         let description = '';
         switch (splitSettings.splitMode) {
@@ -792,16 +796,88 @@ const PdfSplit = () => {
           <Breadcrumb items={[{ label: "Tools" }, { label: "Split PDF" }]} />
         </div>
 
+        {/* Page title and description (consistent with Merge PDF) */}
+        <div className="container px-4">
+          <div className="max-w-3xl mx-auto text-center mt-6 mb-4">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-gray-900">Split PDF</h1>
+            <p className="mt-3 text-base md:text-lg text-muted-foreground">
+              Split a PDF into multiple files using manual selection, page ranges, fixed page sizes, odd/even pages,
+              halves, or extract every page. Upload a PDF to see a live preview and configure your split.
+            </p>
+          </div>
+        </div>
+
         <section className="pb-8 bg-gradient-subtle">
           <div className="container px-4">
             <div className="max-w-7xl mx-auto">
 
               {uploadedPdfs.length === 0 ? (
-                <ConsistentFileUpload
-                  onFilesSelected={handleFilesSelected}
-                  acceptedFileTypes=".pdf"
-                  allowMultiple={true}
-                />
+                <>
+                  <ConsistentFileUpload
+                    onFilesSelected={handleFilesSelected}
+                    acceptedFileTypes=".pdf"
+                    allowMultiple={true}
+                  />
+
+                  {/* How-to description (same width as upload zone) */}
+                  <div className="w-full max-w-4xl mx-auto mt-8">
+                    <div className="bg-white border rounded-lg shadow-sm p-6">
+                      <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-gray-900">
+                        How to Split PDF Pages with FreeConvert
+                      </h2>
+                      <p className="mt-3 text-sm md:text-base text-muted-foreground">
+                        Splitting PDF pages is simple and efficient. Use our Split PDF tool to separate pages into
+                        individual PDFs or custom page ranges. Follow these steps to get started:
+                      </p>
+
+                      <div className="mt-6 space-y-6">
+                        <div>
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900">1. Upload Your Files</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Choose PDF files from your device or paste a URL. You can upload multiple files; the
+                            process is straightforward, ensuring a hassle‑free experience.
+                          </p>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900">2. Preview and Adjust Files Using Intuitive Split Modes</h3>
+                          <ul className="mt-2 list-disc list-inside space-y-2 text-sm text-muted-foreground">
+                            <li>
+                              <span className="font-medium text-foreground">Manual Split</span>: Select specific pages to split or
+                              combine selections across files.
+                            </li>
+                            <li>
+                              <span className="font-medium text-foreground">Pages per PDF</span>: Break a PDF into multiple smaller PDFs
+                              with a fixed number of pages each.
+                            </li>
+                            <li>
+                              <span className="font-medium text-foreground">By page range</span>: Create PDFs from custom ranges such as
+                              1–3, 5–7, 10–12.
+                            </li>
+                            <li>
+                              <span className="font-medium text-foreground">Odd/Even pages</span>: Split into two PDFs—one with odd pages
+                              and one with even pages.
+                            </li>
+                            <li>
+                              <span className="font-medium text-foreground">Split in half</span>: Divide the document into two equal halves.
+                            </li>
+                            <li>
+                              <span className="font-medium text-foreground">Extract all pages</span>: Export every page as an individual PDF.
+                            </li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900">3. Download Files</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            When you’re ready, click <span className="font-medium">Split PDFs</span> to process your
+                            settings and download the results.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
               ) : (
                 <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
                   {/* PDF Files Table */}

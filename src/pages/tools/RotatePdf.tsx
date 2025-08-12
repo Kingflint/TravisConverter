@@ -27,6 +27,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { PdfFile } from '@/utils/PdfFileManager';
 import { PdfCardLayout } from '@/components/ui/pdf-card-layout';
+import { BASE_URL } from '@/services/backendConversionService';
 
 const RotatePdf = () => {
   const [uploadedPdf, setUploadedPdf] = useState<PdfFile | null>(null);
@@ -67,9 +68,10 @@ const RotatePdf = () => {
       const formData = new FormData();
       formData.append('file', file);
 
-      const uploadResponse = await fetch('http://localhost:5000/api/pdf_tools/upload-pdf', {
+      const uploadResponse = await fetch(`${BASE_URL}/api/pdf_tools/upload-pdf`, {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: { 'ngrok-skip-browser-warning': 'true' }
       });
 
       if (!uploadResponse.ok) {
@@ -84,8 +86,9 @@ const RotatePdf = () => {
       }
 
       // Get PDF pages from backend
-      const pdfPagesResponse = await fetch(`http://localhost:5000/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
-        method: 'GET'
+      const pdfPagesResponse = await fetch(`${BASE_URL}/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
+        method: 'GET',
+        headers: { 'ngrok-skip-browser-warning': 'true' }
       });
 
       if (!pdfPagesResponse.ok) {
@@ -108,7 +111,7 @@ const RotatePdf = () => {
           id: page.id || crypto.randomUUID(),
           pageNumber: page.page_number || index + 1,
           totalPages: pdfPages.total_pages || pdfPages.pages.length,
-          previewUrl: `http://localhost:5000${page.preview_url}` || `https://via.placeholder.com/300x400/${getRandomColor()}/FFFFFF?text=Page+${index + 1}`,
+          previewUrl: `${BASE_URL}${page.preview_url}` || `https://via.placeholder.com/300x400/${getRandomColor()}/FFFFFF?text=Page+${index + 1}`,
           isSelected: false
         })),
         curPages: pdfPages.pages.map((page: any, index: number) => page.page_number || index + 1),
@@ -301,9 +304,10 @@ const RotatePdf = () => {
 
       formData.append('input_body', JSON.stringify(requestBody));
 
-      const rotateResponse = await fetch(`http://localhost:5000/api/pdf_tools/rotate-pdf/${uploadedPdf.fileId}`, {
+      const rotateResponse = await fetch(`${BASE_URL}/api/pdf_tools/rotate-pdf/${uploadedPdf.fileId}`, {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: { 'ngrok-skip-browser-warning': 'true' }
       });
 
       if (!rotateResponse.ok) {
@@ -339,7 +343,7 @@ const RotatePdf = () => {
       // Ensure the download URL is properly formatted
       const fullUrl = downloadUrl.startsWith('http')
         ? downloadUrl
-        : `http://localhost:5000${downloadUrl}`;
+        : `${BASE_URL}${downloadUrl}`;
 
       const link = document.createElement('a');
       link.href = fullUrl;

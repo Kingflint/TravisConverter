@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Toggle } from "@/components/ui/toggle";
 import { Image, Upload, RotateCw, ArrowRight, X, Lock, Unlock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { BASE_URL } from "@/services/backendConversionService";
 
 interface CropSettings {
   width: number;
@@ -648,7 +649,7 @@ const CropImage = () => {
 
       console.log('Sending crop request:', inputBody);
 
-      const response = await fetch('http://localhost:5000/api/image_tools/crop-image', {
+      const response = await fetch(`${BASE_URL}/api/image_tools/crop-image`, {
         method: 'POST',
         body: formData
       });
@@ -664,7 +665,7 @@ const CropImage = () => {
         setUploadedImage(prev => prev ? {
           ...prev,
           conversionStatus: 'completed',
-          downloadUrl: `http://localhost:5000${result.download_url}`
+          downloadUrl: `${BASE_URL}${result.download_url}`
         } : null);
 
         toast({

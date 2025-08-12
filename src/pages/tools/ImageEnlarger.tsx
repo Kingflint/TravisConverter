@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ZoomIn, Download, ArrowRight, RotateCw as ResetIcon, Lock, Unlock } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { BASE_URL } from "@/services/backendConversionService";
 
 interface EnlargeSettings {
   scaleMethod: 'percentage' | 'dimensions';
@@ -250,7 +251,7 @@ const ImageEnlarger = () => {
 
       formData.append('input_body', JSON.stringify(requestBody));
 
-      const response = await fetch('http://localhost:5000/api/image_tools/enlarge-image', {
+      const response = await fetch(`${BASE_URL}/api/image_tools/enlarge-image`, {
         method: 'POST',
         body: formData
       });
@@ -266,7 +267,7 @@ const ImageEnlarger = () => {
         setUploadedImage(prev => prev ? {
           ...prev,
           conversionStatus: 'completed',
-          downloadUrl: `http://localhost:5000${result.download_url}`
+          downloadUrl: `${BASE_URL}${result.download_url}`
         } : null);
 
         const scaleFactor = enlargeSettings.scalePercentage / 100;

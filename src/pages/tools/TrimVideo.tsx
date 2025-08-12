@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Scissors, Upload, RotateCw, ArrowRight, X, Play, Pause } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { BASE_URL } from "@/services/backendConversionService";
 
 interface TrimSettings {
   startTime: number;
@@ -282,7 +283,7 @@ const TrimVideo = () => {
 
       console.log('Sending trim request:', inputBody);
 
-      const response = await fetch('http://localhost:5000/api/video_tools/trim-video', {
+      const response = await fetch(`${BASE_URL}/api/video_tools/trim-video`, {
         method: 'POST',
         body: formData
       });
@@ -298,7 +299,7 @@ const TrimVideo = () => {
         setUploadedVideo(prev => prev ? {
           ...prev,
           conversionStatus: 'completed',
-          downloadUrl: `http://localhost:5000${result.download_url}`
+          downloadUrl: `${BASE_URL}${result.download_url}`
         } : null);
 
         toast({

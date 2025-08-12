@@ -25,6 +25,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { BASE_URL } from "@/services/backendConversionService";
 
 const PdfMerge = () => {
   const [uploadedPdfs, setUploadedPdfs] = useState<PdfFile[]>([]);
@@ -150,9 +151,12 @@ const PdfMerge = () => {
       const formData = new FormData();
       formData.append('file', file);
 
-      const uploadResponse = await fetch('http://localhost:5000/api/pdf_tools/upload-pdf', {
+      const uploadResponse = await fetch(`${BASE_URL}/api/pdf_tools/upload-pdf`, {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
       });
 
       if (!uploadResponse.ok) {
@@ -160,6 +164,8 @@ const PdfMerge = () => {
       }
 
       const uploadResult = await uploadResponse.json();
+
+      console.log('Upload result:', uploadResult);
 
       if (!uploadResult.success) {
         throw new Error(uploadResult.message || 'Upload failed');
@@ -179,8 +185,11 @@ const PdfMerge = () => {
       }));
 
       // Step 2: Extract page information
-      const pagesResponse = await fetch(`http://localhost:5000/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
-        method: 'GET'
+      const pagesResponse = await fetch(`${BASE_URL}/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
+        method: 'GET',
+        headers: {
+          'ngrok-skip-browser-warning': 'true'
+        }
       });
 
       if (!pagesResponse.ok) {
@@ -311,10 +320,11 @@ const PdfMerge = () => {
         }
       };
 
-      const response = await fetch('http://localhost:5000/api/pdf_tools/merge-pdfs', {
+      const response = await fetch(`${BASE_URL}/api/pdf_tools/merge-pdfs`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify(requestBody)
       });
@@ -327,7 +337,7 @@ const PdfMerge = () => {
       const result = await response.json();
 
       if (result.success) {
-        setDownloadUrl(`http://localhost:5000${result.download_url}`);
+        setDownloadUrl(`${BASE_URL}${result.download_url}`);
         toast({
           title: 'PDFs merged successfully',
           description: `Merged ${selectedPages.length} pages from ${uploadedPdfs.length} files`,
@@ -549,16 +559,80 @@ const PdfMerge = () => {
           <Breadcrumb items={[{ label: "Tools" }, { label: "Merge PDF" }]} />
         </div>
 
+        {/* Page title and description (consistent style with Split PDF) */}
+        <div className="container px-4">
+          <div className="max-w-3xl mx-auto text-center mt-6 mb-4">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-gray-900">Merge PDF</h1>
+            <p className="mt-3 text-base md:text-lg text-muted-foreground">
+              Combine multiple PDF documents into a single file. Upload your PDFs, preview pages, select what you
+              need, and export one neatly merged PDF.
+            </p>
+          </div>
+        </div>
+
         <section className="pb-8 bg-gradient-subtle">
           <div className="container px-4">
             <div className="max-w-7xl mx-auto">
 
               {uploadedPdfs.length === 0 ? (
-                <ConsistentFileUpload
-                  onFilesSelected={handleFilesSelected}
-                  acceptedFileTypes=".pdf"
-                  allowMultiple={true}
-                />
+                <>
+                  <ConsistentFileUpload
+                    onFilesSelected={handleFilesSelected}
+                    acceptedFileTypes=".pdf"
+                    allowMultiple={true}
+                  />
+
+                  {/* How-to description (same width as upload zone) */}
+                  <div className="w-full max-w-4xl mx-auto mt-8">
+                    <div className="bg-white border rounded-lg shadow-sm p-6">
+                      <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-gray-900">
+                        How to Merge PDF Files with FreeConvert
+                      </h2>
+                      <p className="mt-3 text-sm md:text-base text-muted-foreground">
+                        Merging PDF files is simple and efficient, and you also get a range of editing options
+                        and the ability to upload files from various sources. Follow these steps to combine your
+                        PDFs into a single document:
+                      </p>
+
+                      <div className="mt-6 space-y-6">
+                        <div>
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900">1. Upload Your Files</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Choose PDF files from your device or paste a URL. You can upload multiple files; the
+                            process is straightforward for a hassle‑free experience.
+                          </p>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900">2. Preview and Adjust Files</h3>
+                          <ul className="mt-2 list-disc list-inside space-y-1 text-sm text-muted-foreground">
+                            <li>Expand PDFs to view individual pages.</li>
+                            <li>Select or deselect specific pages to include in the final merged PDF. Use All, Even, or Odd for quick selection.</li>
+                            <li>Drag and drop pages to rearrange their order.</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900">3. Customize Your PDF</h3>
+                          <ul className="mt-2 list-disc list-inside space-y-1 text-sm text-muted-foreground">
+                            <li>Rotate files or pages individually or in bulk.</li>
+                            <li>Zoom into specific pages.</li>
+                            <li>Duplicate or delete files/pages as needed.</li>
+                            <li>Add a blank page to the document.</li>
+                          </ul>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900">4. Export Your Merged PDF</h3>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Once satisfied with your adjustments, click <span className="font-medium">Merge PDFs</span>
+                            {" "}to combine your files and download your document.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
               ) : (
                 <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
                   {/* PDF Files Table */}

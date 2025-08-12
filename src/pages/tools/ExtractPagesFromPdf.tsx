@@ -13,6 +13,7 @@ import AdvancedSettings, { AdvancedSettingsData } from '@/components/ui/advanced
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PdfFile, PdfProcessingResult, PdfPage } from '@/utils/PdfFileManager';
 import { PdfCard } from '@/components/ui/pdf-card';
+import { BASE_URL } from '@/services/backendConversionService';
 import { formatFileSize } from '@/utils/formatDetection';
 import ExtractionControls, { ExtractionOptions } from '@/components/ui/ExtractionControls';
 
@@ -77,9 +78,10 @@ const ExtractPagesFromPdf = () => {
             const formData = new FormData();
             formData.append('file', file);
 
-            const uploadResponse = await fetch('http://localhost:5000/api/pdf_tools/upload-pdf', {
+            const uploadResponse = await fetch(`${BASE_URL}/api/pdf_tools/upload-pdf`, {
                 method: 'POST',
-                body: formData
+                body: formData,
+                headers: { 'ngrok-skip-browser-warning': 'true' }
             });
 
             if (!uploadResponse.ok) {
@@ -94,8 +96,9 @@ const ExtractPagesFromPdf = () => {
             }
 
             // Get PDF pages from backend
-            const pdfPagesResponse = await fetch(`http://localhost:5000/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
-                method: 'GET'
+            const pdfPagesResponse = await fetch(`${BASE_URL}/api/pdf_tools/get-pdf-pages/${uploadResult.file_id}`, {
+                method: 'GET',
+                headers: { 'ngrok-skip-browser-warning': 'true' }
             });
 
             if (!pdfPagesResponse.ok) {
@@ -118,7 +121,7 @@ const ExtractPagesFromPdf = () => {
                     id: page.id || crypto.randomUUID(),
                     pageNumber: page.page_number || index + 1,
                     totalPages: pdfPages.total_pages || pdfPages.pages.length,
-                    previewUrl: `http://localhost:5000/${page.preview_url}` || `https://via.placeholder.com/300x400/${getRandomColor()}/FFFFFF?text=Page+${index + 1}`,
+                    previewUrl: `${BASE_URL}/${page.preview_url}` || `https://via.placeholder.com/300x400/${getRandomColor()}/FFFFFF?text=Page+${index + 1}`,
                     isSelected: false
                 }))
             };
@@ -147,7 +150,7 @@ const ExtractPagesFromPdf = () => {
                 // Ensure the download URL is properly formatted
                 const fullUrl = downloadUrl.startsWith('http')
                     ? downloadUrl
-                    : `http://localhost:5000${downloadUrl}`;
+                    : `${BASE_URL}${downloadUrl}`;
 
                 // Create a more descriptive filename
                 const fileName = extractionOptions.mergeOutput
@@ -329,9 +332,10 @@ const ExtractPagesFromPdf = () => {
                 formData.append('password', advancedSettings.password);
             }
 
-            const response = await fetch('http://localhost:5000/api/pdf_tools/extract-pages', {
+            const response = await fetch(`${BASE_URL}/api/pdf_tools/extract-pages`, {
                 method: 'POST',
-                body: formData
+                body: formData,
+                headers: { 'ngrok-skip-browser-warning': 'true' }
             });
 
             if (!response.ok) {
